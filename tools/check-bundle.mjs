@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Portable Artifact contributors
+//
 // Checks an unpacked Portable Artifact bundle against spec v0.1 (section 8).
 // No dependencies. Needs Node.js 18 or later.
 //
@@ -25,7 +28,7 @@ const fail = message => errors.push(message);
 // It supports only the keywords the schemas in this repository use, and it
 // stops if a schema uses any other keyword, so nothing goes unchecked.
 
-const ANNOTATIONS = new Set(['$schema', '$id', 'title', 'description', '$defs', 'format']);
+const ANNOTATIONS = new Set(['$schema', '$id', '$comment', 'title', 'description', '$defs', 'format']);
 const KEYWORDS = new Set([
   '$ref', 'type', 'const', 'enum', 'pattern', 'minLength', 'maxLength', 'minimum',
   'items', 'minItems', 'required', 'properties',

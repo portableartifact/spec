@@ -63,4 +63,14 @@ The next milestone is two independent homes, and a demonstration of two assistan
 
 ## Licence
 
-**Not yet chosen.** The intent is that anyone can implement the protocol free of charge, including in commercial products. The working plan is a specification licence with a patent commitment for the spec, Apache 2.0 for code and CC0 for examples. Until licence files are added, no licence is granted.
+Portable Artifact is free to use. Anyone may implement the protocol, including in commercial products, without paying or asking.
+
+| Part | Licence |
+|---|---|
+| The specification | Community Specification License 1.0, which includes a patent commitment from contributors |
+| Code and schemas | Apache License 2.0 |
+| Examples | CC0 1.0 (public domain) |
+
+Artifacts that people make in this format are theirs. See [`LICENSE.md`](LICENSE.md) for the details, and [`Scope.md`](Scope.md) for what the patent commitment covers.
+
+Outside contributions are not being accepted yet. See [`Notices.md`](Notices.md).

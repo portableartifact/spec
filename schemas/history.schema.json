@@ -1,6 +1,7 @@
 {
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://portableartifact.com/schemas/0.1/history.schema.json",
+  "$id": "https://portableartifact.org/schemas/0.1/history.schema.json",
   "title": "Portable Artifact history, version 0.1",
   "description": "The history.json file of a bundle: every version record, oldest first.",
   "type": "object",

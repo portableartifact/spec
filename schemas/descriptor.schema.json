@@ -1,6 +1,7 @@
 {
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://portableartifact.com/schemas/0.1/descriptor.schema.json",
+  "$id": "https://portableartifact.org/schemas/0.1/descriptor.schema.json",
   "title": "Portable Artifact descriptor, version 0.1",
   "description": "Describes one version of an artifact. Returned by a home, and stored in a bundle as manifest.json. Unknown fields are allowed and must be ignored.",
   "type": "object",
