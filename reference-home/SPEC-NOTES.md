@@ -89,7 +89,6 @@ Judgement calls in that pass:
 - **WebRTC from a shown page.** No browser setting available to a home blocks it today. The specification says so, and it is open question 15. This home sends the `webrtc 'block'` directive, which Chrome does not yet act on.
 - **Large bundles.** Nothing says whether zip64 is allowed.
 - **The 255-byte path limit** cannot be expressed in the schema, which counts characters. The checker enforces bytes.
-- **Stale statements elsewhere.** `docs/specification/0.1/index.mdx`, `docs/docs/develop/build-home.mdx` and the root `README.md` still say that nothing implements the specification and that there is no reference home.
 
 ## What this home does not implement
 

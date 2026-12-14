@@ -2,7 +2,7 @@
 
 **An open protocol that lets an artifact made in one AI assistant be opened and edited from any other.**
 
-> **Status: early draft.** Version 0.1 is a proposal for discussion. Nothing implements it yet, and anything may change.
+> **Status: early draft.** Version 0.1 is a proposal for discussion. A [reference home](reference-home) implements it for development. No assistant or public service does yet, and anything may change.
 
 ## The problem
 
@@ -73,7 +73,8 @@ node tools/sync-site.mjs
 
 - Written: the address, the operations, access, conflicts, the bundle and the security rules.
 - Not written: comments, live editing, kinds other than a web page, and a run-time interface for pages. See "Open questions" in the spec.
-- Not built: a home, a client or a test suite.
+- Built: a [reference home](reference-home) for development and demonstration. It signs people in with test tokens, not OAuth 2.1.
+- Not built: a client, a public home or a test suite.
 
 The next milestone is two independent homes, and a demonstration of two assistants editing the same artifact.
 
