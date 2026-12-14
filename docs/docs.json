@@ -14,7 +14,7 @@
     "dark": "/logo/dark.svg"
   },
   "banner": {
-    "content": "Portable Artifact is an early draft. Nothing implements it yet. [Read the status](/specification/0.1/using-it-today).",
+    "content": "Portable Artifact is an early draft. No assistant implements it yet. [Read the status](/specification/0.1/using-it-today).",
     "dismissible": true,
     "color": {
       "light": "#09090b",
