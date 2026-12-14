@@ -1,0 +1,371 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 Portable Artifact contributors */
+
+/* The style of the viewer documents: the documents the sandboxed frame shows
+   for a format that is not itself an HTML document. It loads nothing. */
+
+:root {
+  color-scheme: light dark;
+  --text: #1c1e21;
+  --muted: #5c6370;
+  --background: #ffffff;
+  --surface: #f4f5f7;
+  --line: #d5d8de;
+  --accent: #1a5fb4;
+  --mark: #fff2a8;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e4e6ea;
+    --muted: #9da3ae;
+    --background: #16181c;
+    --surface: #22252b;
+    --line: #3a3f48;
+    --accent: #8ab4f8;
+    --mark: #5c5200;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text);
+  background: var(--background);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 1.5rem;
+  overflow-wrap: break-word;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+main.wide {
+  max-width: none;
+}
+
+/* Words of the home, not of the artifact. */
+.note {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.notice {
+  margin: 3rem auto;
+  max-width: 28rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Markdown */
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.25;
+  margin: 1.5em 0 0.5em;
+}
+
+h1 {
+  font-size: 1.875rem;
+}
+
+h2 {
+  font-size: 1.5rem;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--line);
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 1rem;
+}
+
+p,
+ul,
+ol,
+blockquote,
+pre,
+table,
+details {
+  margin: 0 0 1rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* A link that does not navigate: the text, then the address for the person to read. */
+.link-text {
+  text-decoration: underline dotted;
+}
+
+.address {
+  color: var(--muted);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+.address.long {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 6em;
+  overflow: auto;
+  vertical-align: top;
+}
+
+.image-link {
+  display: inline-block;
+  padding: 0.1em 0.5em;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+/* Not for an image with a height of its own: a style rule wins over the attribute. */
+img:not([height]),
+video {
+  height: auto;
+}
+
+img[height] {
+  object-fit: contain;
+}
+
+blockquote {
+  margin-left: 0;
+  padding: 0 1rem;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 1.5rem 0;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
+
+code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+pre {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: var(--surface);
+  overflow-x: auto;
+  line-height: 1.45;
+  tab-size: 4;
+}
+
+pre code {
+  padding: 0;
+  background: none;
+  font-size: 1em;
+}
+
+kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+mark {
+  background: var(--mark);
+  color: inherit;
+}
+
+.raw-html,
+.plain {
+  white-space: pre-wrap;
+}
+
+table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* The rule above wins over the `align` attribute of a cell in raw HTML. */
+[align='center'] {
+  text-align: center;
+}
+
+[align='right'] {
+  text-align: right;
+}
+
+th {
+  background: var(--surface);
+  font-weight: 600;
+}
+
+li.task-list-item {
+  list-style: none;
+}
+
+li.task-list-item > input,
+li.task-list-item > p:first-child > input {
+  margin: 0 0.4em 0 -1.4em;
+}
+
+summary {
+  cursor: pointer;
+}
+
+.math-block {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+  text-align: center;
+}
+
+.footnotes {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.footnote-backref {
+  text-decoration: none;
+}
+
+/* The text of an Office file, one section for each part */
+
+.part {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.part > .markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.part-label {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Sheet: each cell is text */
+
+.sheet td,
+.sheet th {
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet thead th {
+  position: sticky;
+  top: 0;
+}
+
+/* Diagram */
+
+pre.diagram {
+  white-space: pre-wrap;
+}
+
+.diagram-figure {
+  margin: 0 0 1rem;
+  text-align: center;
+  overflow-x: auto;
+}
+
+.diagram-figure img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Image, audio, video */
+
+.media {
+  text-align: center;
+}
+
+.media audio {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.media video {
+  max-height: 85vh;
+}
+
+/* Code */
+
+pre.code {
+  margin: 0;
+  white-space: pre;
+}
+
+@media (max-width: 40rem) {
+  body {
+    padding: 0.75rem;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  .part {
+    padding: 0.75rem;
+  }
+}

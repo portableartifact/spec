@@ -1,20 +1,29 @@
 ---
-title: Example artifact
-sidebarTitle: Quarterly report
-description: A report made in one assistant and edited from two others.
+title: Examples
+sidebarTitle: Examples
+description: One bundle for each standard kind, with its files and its history.
 ---
 
-This example is a complete, unpacked bundle. It shows a quarterly revenue report that was created in one assistant, updated from a second, and extended from a third.
+The [repository](https://github.com/portableartifact/spec) has one example for each standard kind. Each example is a full bundle in a folder, not in a ZIP file. A bundle holds one artifact and its history. See [The bundle](/specification/0.2/bundle).
 
-<Frame caption="The artifact itself: one self-contained page, with no network requests.">
-  <img src="/images/example-report.png" alt="A report titled Q3 revenue report, with three headline figures, a bar chart of revenue by region, and two risks to watch." />
-</Frame>
+| Example | Kind | Entry | Content |
+|---|---|---|---|
+| `quarterly-report` | `page` | `index.html` | A report page. Three assistants made its three versions. |
+| `project-brief` | `document` | `brief.md` | Markdown with a table, a task list, formulas, a Mermaid diagram and an image. |
+| `launch-deck` | `slides` | `index.html` | A deck of four slides with speaker notes. |
+| `budget` | `sheet` | `budget.csv` | A table. Its history shows a restore and a change of the title. |
+| `release-flow` | `diagram` | `flow.mmd` | A Mermaid diagram. |
+| `logo` | `image` | `logo.svg` | An SVG image. |
+| `word-count` | `code` | `word-count.mjs` | A script with a second file. |
+| `handbook` | `file` | `handbook.pdf` | A PDF file with one page. |
 
 <Note>
-  The names, figures and history in this example are invented for illustration. No assistant implements Portable Artifact yet.
+  The people, the numbers and the history in these examples are not true. This project made them only as examples. No assistant has the name "Assistant A", "Assistant B" or "Assistant C".
 </Note>
 
-## What is in the bundle
+## What is in a bundle
+
+Each example has the same parts. This is the bundle `quarterly-report`:
 
 ```
 quarterly-report/
@@ -22,22 +31,30 @@ quarterly-report/
 ├── history.json         three version records
 └── files/
     ├── index.html       the report
-    └── CONTEXT.md       guidance for the next assistant
+    └── CONTEXT.md       the context file for the next assistant
 ```
 
-## The history
+The field `spec` in `manifest.json` and in `history.json` gives the version of the specification. Its value is `"0.2"`.
 
-Three people changed this artifact, each from a different assistant.
+## A page
 
-| Version | Who | Assistant | Change |
+<Frame caption="The artifact: one page that uses only its own files.">
+  <img src="/images/example-report.png" alt="A report titled Q3 revenue report, with three headline figures, a bar chart of revenue by region, and two risks to watch." />
+</Frame>
+
+### The history
+
+Three people changed this artifact. Each person used a different assistant.
+
+| Version | Person | Assistant | Message |
 |---|---|---|---|
-| `v1` | Asha R. | Claude | Create Q3 revenue report |
-| `v2` | Ben O. | ChatGPT | Update figures to the final Q3 close |
-| `v3` | Mei T. | Grok | Add risks section |
+| `v1` | Asha R. | Assistant A | "Create Q3 revenue report" |
+| `v2` | Ben O. | Assistant B | "Update figures to the final Q3 close" |
+| `v3` | Mei T. | Assistant C | "Add risks section" |
 
 ```json history.json
 {
-  "spec": "0.1",
+  "spec": "0.2",
   "id": "https://artifacts.example.com/a/7f3c9e21",
   "versions": [
     {
@@ -46,10 +63,12 @@ Three people changed this artifact, each from a different assistant.
       "created": "2026-12-01T10:02:11Z",
       "author": {
         "name": "Asha R.",
-        "agent": { "provider": "anthropic", "client": "Claude", "verified": true }
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
       },
       "message": "Create Q3 revenue report",
-      "changed": ["index.html", "CONTEXT.md"]
+      "changed": ["index.html", "CONTEXT.md"],
+      "title": "Q3 revenue report",
+      "entry": "index.html"
     },
     {
       "version": "v2",
@@ -57,7 +76,7 @@ Three people changed this artifact, each from a different assistant.
       "created": "2026-12-03T15:40:27Z",
       "author": {
         "name": "Ben O.",
-        "agent": { "provider": "openai", "client": "ChatGPT", "verified": true }
+        "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
       },
       "message": "Update figures to the final Q3 close",
       "changed": ["index.html"]
@@ -68,7 +87,7 @@ Three people changed this artifact, each from a different assistant.
       "created": "2026-12-08T08:15:03Z",
       "author": {
         "name": "Mei T.",
-        "agent": { "provider": "xai", "client": "Grok", "verified": false }
+        "agent": { "provider": "assistant-c.example", "client": "Assistant C", "verified": false }
       },
       "message": "Add risks section",
       "changed": ["index.html", "CONTEXT.md"]
@@ -77,13 +96,17 @@ Three people changed this artifact, each from a different assistant.
 }
 ```
 
-The third record has `"verified": false`. The home could not confirm which assistant made that change, so the label is only what the assistant said about itself.
+The first record has `title` and `entry`. A subsequent record has one of these fields only when its version changed that field.
 
-## The manifest
+The record of version `v3` has `"verified": false`. The home did not make sure which assistant made that change. Thus the label is only what the assistant told the home.
+
+### The file `manifest.json`
+
+The file `manifest.json` is the descriptor of the last version.
 
 ```json manifest.json
 {
-  "spec": "0.1",
+  "spec": "0.2",
   "id": "https://artifacts.example.com/a/7f3c9e21",
   "title": "Q3 revenue report",
   "kind": "page",
@@ -102,9 +125,9 @@ The third record has `"verified": false`. The home could not confirm which assis
 }
 ```
 
-## How the page keeps data apart from layout
+### Data apart from layout
 
-Every figure in the report lives in one JSON block. A short script draws the tiles and bars from it.
+All the numbers of the report are in one JSON block. A short script makes the content of the page from that block.
 
 ```html index.html
 <!-- All figures live here. Change numbers in this block, not in the markup. -->
@@ -123,14 +146,75 @@ Every figure in the report lives in one JSON block. A short script draws the til
 </script>
 ```
 
-The context file tells the next assistant about that block, so updating the figures is a small, safe edit that leaves the design alone.
+The context file tells the next assistant about that block. Thus an assistant can update a number with a small edit, and the layout does not change.
 
-## Try it
+## A deck
 
-The example is in the repository under `examples/quarterly-report`. Check it with the [bundle checker](/docs/tools/bundle-checker):
+The entry of `launch-deck` is a deck. Each `section` child of `body` is one slide, and each slide has an `id`. The speaker notes of a slide are in an `aside` element with the attribute `data-notes`.
+
+```html index.html
+<meta name="portable-artifact-slide-size" content="1280x720">
+
+<section id="why">
+  <p class="eyebrow">Why</p>
+  <h2>People told us that they cannot find a quiet seat</h2>
+  <aside data-notes>The numbers are from the November survey, with 112 answers.</aside>
+</section>
+```
+
+The deck has no script. The host moves between the slides and adjusts them to the screen.
+
+## A sheet
+
+The history of `budget` has four versions. These are the last two records:
+
+```json history.json
+{
+  "version": "v3",
+  "parent": "v2",
+  "created": "2026-12-03T10:41:12Z",
+  "author": {
+    "name": "Rafael O.",
+    "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+  },
+  "message": "Restore the table without the travel rows",
+  "changed": ["budget.csv"],
+  "restored_from": "v1"
+},
+{
+  "version": "v4",
+  "parent": "v3",
+  "created": "2026-12-03T10:44:58Z",
+  "author": {
+    "name": "Rafael O.",
+    "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+  },
+  "message": "Change the title",
+  "changed": [],
+  "title": "Team budget, first quarter of 2027"
+}
+```
+
+Version `v3` restores the files of version `v1`. Thus its record has `restored_from`.
+
+Version `v4` changes only the title. Thus its `changed` list is empty, and its record has `title`.
+
+## A document
+
+The entry of `project-brief` is a Markdown file. It has a table, a task list, formulas and a Mermaid block.
+
+The image `images/timeline.png` is a file of the artifact. The document refers to the image by its relative path.
+
+## How to check an example
+
+Use the [bundle checker](/docs/tools/bundle-checker):
 
 ```bash
 node tools/check-bundle.mjs examples/quarterly-report
 ```
 
-Open `examples/quarterly-report/files/index.html` in a browser to see the report. The example is in the public domain, so you may copy it freely.
+To see the report, open `examples/quarterly-report/files/index.html` in a browser. To see the slides, open `examples/launch-deck/files/index.html`. The browser shows the slides one below the other.
+
+A file that you open in this procedure has no sandbox. Open only a bundle that you trust.
+
+The examples are in the public domain (CC0 1.0). You can copy them.

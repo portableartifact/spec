@@ -1,0 +1,675 @@
+---
+title: "Operations"
+description: "The MCP tools that a home gives to a client."
+---
+
+A home serves the tools of this page at the address in `home.mcp`. Each operation is one tool. This version of the specification defines the operations as MCP tools only.
+
+| Tool | Home | Changes data | Scope | Function |
+|---|---|---|---|---|
+| `artifact_describe` | MUST | no | `artifact.read` | Get the descriptor. |
+| `artifact_read` | MUST | no | `artifact.read` | Get file contents. |
+| `artifact_edit` | MUST | yes | `artifact.write` | Create a new version. |
+| `artifact_history` | MUST | no | `artifact.read` | List version records. |
+| `artifact_export` | MUST | no | `artifact.read` | Get a bundle. |
+| `artifact_create` | CAN | yes | `artifact.write` | Create an artifact. |
+| `artifact_import` | CAN | yes | `artifact.write` | Create an artifact from a bundle. |
+| `artifact_list` | CAN | no | `artifact.read` | List the artifacts that the user can open. |
+| `artifact_upload` | MUST, if the home lists a format that is not text. If not, CAN. | yes | `artifact.write` | Get a link to which the client sends the bytes of one file. |
+| `artifact_render` | CAN. MUST in the cases that [`artifact_render`](#artifact_render) gives. | no | `artifact.read` | Get a version in a different format: text for a model, images, or a file to download. |
+
+The Scope column gives the scope that is necessary for the tool. The scope `artifact.write` does not include the scope `artifact.read`. See [Scopes](/specification/0.2/access#scopes). The rules for the MCP revisions are in [MCP revisions](/specification/0.2/architecture#mcp-revisions).
+
+A home MUST set the MCP annotation `readOnlyHint: true` on each tool that the table marks "no". The annotation is for a client that does not know this specification. With the annotation, that client does not get approval from its user before it reads data. A client that knows this specification uses the table, because MCP tells a client not to trust the annotations of a server.
+
+Each tool call is independent. A home MUST NOT serve a tool call with data from a previous call, apart from data that this specification defines. Examples of that data are a version and an upload. See [Sessions](/specification/0.2/architecture#sessions).
+
+The MCP list of tools tells a client which optional tools a home gives. For a call to a tool that the home does not have, the home sends a JSON-RPC error. See [Failures that are not tool results](#failures-that-are-not-tool-results).
+
+The schemas give the fields of the input of each tool and the type of each field. They do not give the sequence of the checks that a home does. When a call has more than one error, the sequence in [Errors](#errors) gives the code.
+
+The inputs, the results and the error body are also available as JSON Schemas. See [Schema](/specification/0.2/schema). A client MUST describe these tools to its model from this specification. A client MUST NOT give its model the text that a home sends to describe a tool. See [Home content is untrusted](/specification/0.2/security#home-content-is-untrusted).
+
+## Results
+
+A home MUST put each result in the MCP tool result two times. The first is `structuredContent`. The second is one text content block that holds the same JSON. Some clients give only the text of a result to the model. Those models get no data from a home that sends structured content only.
+
+This specification publishes one input schema and one output schema for each tool. The addresses are `https://portableartifact.org/schemas/0.2/tools/<tool>.input.json` and `https://portableartifact.org/schemas/0.2/tools/<tool>.output.json`. The output schema accepts the result of a call without an error, and it accepts the [error](#errors) body. The root of each output schema has `"type": "object"`.
+
+- A home MUST declare, as the `inputSchema` of each tool of this specification, the input schema that this specification publishes for that tool.
+- A home CAN declare an `outputSchema` for a tool. If it does, that schema MUST be the output schema that this specification publishes for that tool.
+- Each result MUST agree with the output schema that this specification publishes for the tool. This rule also applies when the home does not declare an `outputSchema`.
+
+A client reads the structured content. A result of a call without an error MUST NOT have a field `error`.
+
+The root of a published input schema has no `anyOf`, `oneOf`, `allOf`, `if` or `not`. Some model interfaces reject a tool with one of these. Thus this page gives each rule that applies to two or more fields together. An example is the rule that `artifact_import` has exactly one of two fields. A home MUST send `invalid_request` for a call that does not obey such a rule, unless this page gives a different error.
+
+A home MUST ignore an argument that it does not know.
+
+In a list that this specification defines, the sequence of the items has no meaning unless this specification gives one. Examples are `files`, `changed` and `contents`. A time, for example `expires`, has the format of `created` in a [version record](/specification/0.2/artifact#versions).
+
+These rules apply to an `id` and to a version identifier:
+
+- A home MUST send `not_found` for an `id` that is not the address of one of its artifacts.
+- A home MUST NOT find an artifact from a part of an `id`, for example the last part of the path.
+- The published input schemas define `id`, `version`, `base_version` and `before` as strings with no pattern.
+- If one of these four fields has an incorrect format, the result is the same as for a value that the home does not have.
+- A call that omits a mandatory `id` is `invalid_request`.
+
+## Download links
+
+`artifact_read`, `artifact_export` and `artifact_render` can give a download link. A person or a program that has the link can get that one file or bundle without sign-in, until the link expires.
+
+- A home MUST make each download link with a value that a person or a program cannot guess.
+- A home MUST make the link stop at the time in `expires`. We recommend that this time is a maximum of one hour after the call.
+- When a client gets a full file or bundle from a valid link, the home MUST send the status `200` and the exact bytes. The response MUST NOT have a `Content-Encoding` header.
+- If a link is not valid or expired, the home MUST NOT send the bytes. We recommend that the home sends the status `404`.
+- A download link MUST give access to that one file or bundle only. It MUST NOT be the `id` of the artifact.
+- A home MUST NOT serve a download from the origin of its application.
+- A client MUST NOT write a download link into an artifact.
+- A client MUST NOT give a download link to a person or a service that is not its user. This rule does not apply to `bundle_url`. A client CAN give that link to a home that its user selected for the import.
+
+These rules apply to an upload link from [`artifact_upload`](#artifact_upload):
+
+- A home MUST make each upload link with a value that a person or a program cannot guess.
+- A home MUST make the link stop at the time in `expires`.
+- A home MUST NOT accept an upload at the origin of its application.
+- A home MUST accept the bytes at an upload link one time only. The link is used when the home starts to read the body of a request. After that, the home MUST reject each subsequent request to that link.
+- A client MUST NOT write an upload link into an artifact.
+- A client MUST NOT give an upload link to a person or a service that is not its user.
+
+## `artifact_describe`
+
+Input: `id`, and the optional `version`. The default is the current version.
+
+Result: the descriptor. See [The descriptor](/specification/0.2/artifact#the-descriptor).
+
+If the home does not have the files of the version, the error is `not_found`. This rule also applies to `artifact_read` and `artifact_render`.
+
+## `artifact_read`
+
+Input:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | The artifact. |
+| `version` | no | The version. The default is the current version. |
+| `paths` | no | The paths of the files to read. The default is all files. |
+| `max_inline_bytes` | no | A size in bytes. A text file larger than this size comes as a download link. |
+
+Result: the fields of the descriptor, and `contents`. `contents` has one item for each file that the client named.
+
+- A text file comes as `{ "path", "text" }`. The UTF-8 form of `text` MUST be equal to the stored bytes. Thus the home does not change the line ends, and a byte-order mark is in `text` as the character U+FEFF.
+- Each other file comes as `{ "path", "url", "expires" }`. `url` is a download link, and `expires` is the time at which the link stops.
+
+A file is a **text file** if its bytes are valid UTF-8. The media type of the file has no effect on this rule. A home CAN send a text file as a download link when the file is larger than a size that the home selects. It CAN also do this when the full result is larger than such a size. Thus one result does not become too large.
+
+These rules apply to `paths`:
+
+- A path that the version does not have is `not_found`.
+- If `paths` has the same path two times, the home gives that file one time.
+- An empty `paths` gives no contents.
+
+An example of a result:
+
+```json
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "version": "v3",
+  "…": "the other fields of the descriptor",
+  "contents": [
+    { "path": "index.html", "text": "<!doctype html>…" },
+    { "path": "logo.png", "url": "https://files.example.com/…", "expires": "2026-12-08T08:25:03Z" }
+  ]
+}
+```
+
+## `artifact_edit`
+
+`artifact_edit` makes a new version of an artifact. An edit can change the files, the title, the entry and the capabilities.
+
+Input:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | The artifact. |
+| `base_version` | yes | The version that the client read before it made its changes. |
+| `message` | yes | One line that describes the change. It has 1 to 200 characters. |
+| `changes` | one of four | One or more changes to the files. The home applies them in sequence. |
+| `title` | one of four | The new title. |
+| `entry` | one of four | The new entry path. |
+| `capabilities` | one of four | The new full list of capability names. |
+| `agent` | no | `provider`, `client` and the optional `model`, as the client describes them. `provider` and `client` are mandatory when the call gives `agent`. A home ignores `verified` here. See [Who made a change](/specification/0.2/access#who-made-a-change). |
+
+An edit MUST have a minimum of one of `changes`, `title`, `entry` and `capabilities`. For the role that can change a title, see [Roles](/specification/0.2/access#roles).
+
+### Changes
+
+Each change is one of these operations:
+
+| `op` | Fields | Effect |
+|---|---|---|
+| `write` | `path`, and one of `content` and `upload`. The optional `encoding` goes with `content`. | Creates or replaces a full file. |
+| `replace` | `path`, `old_text`, `new_text` | Replaces text in a file. `old_text` MUST occur exactly one time in the file as it is when the home applies this change. |
+| `delete` | `path` | Removes a file. |
+| `move` | `path`, `to` | Gives a file a new path. The bytes of the file do not change. |
+| `fetch` | `path`, `url`, and the optional `sha256` | The home gets the bytes from the address and stores them as that file. |
+| `restore` | `version` | Makes the files and the entry equal to those of that version. |
+
+### Rules for all edits
+
+- A caller who can see the artifact but is not permitted to edit it gets `forbidden`. The other errors of the call do not change this code.
+- A home CAN let only the owner change the title. At that home, an edit that has `title` from a user with the role `editor` is `forbidden`.
+- If `base_version` is not the current version, the home MUST reject the edit with `conflict` and MUST NOT change the artifact. This rule also applies to a `base_version` that was not a version of the artifact. See [Conflicts](/specification/0.2/conflicts).
+- `base_version` MUST be the `version` of the result from which the client made its changes. This rule does not apply to a `replace` that a client sends again after a `conflict`. For that `replace`, the client CAN use the `current_version` of the error. See [`replace`](/specification/0.2/conflicts#replace).
+- A home applies all the changes of an edit, or none. If the home cannot apply one change, it MUST reject the full edit with `invalid_edit`. The home MUST NOT change the artifact, and `change_index` in the error gives the change.
+- A change with an incorrect format is `invalid_request`, for example a change with an unknown `op`. [The two codes for an incorrect call](#the-two-codes-for-an-incorrect-call) gives this rule.
+- A home applies the changes after it examines `base_version`. Thus an edit from a version that is not current is `conflict`, unless a previous step in [Errors](#errors) gives a code.
+- A call that has none of `changes`, `title`, `entry` and `capabilities` is `invalid_request`. A `changes` that is not a list, or is an empty list, is `invalid_request`.
+- A `message`, an `agent`, a `title` or a `capabilities` that does not obey the rules is `invalid_request`. An `entry` that is not a valid path is also `invalid_request`.
+- A home MUST reject, with `invalid_request`, a `title` or a `message` that is empty or has only white space. This rule also applies to `artifact_create`.
+- A home MUST reject, with `invalid_edit`, an edit that changes none of the files, the title, the entry and the capabilities. No one change is the cause, thus the error has no `change_index`.
+- A version with no file change has `changed: []`.
+- When `access.edit_files` in the descriptor is `false`, an edit that has `changes` is `unsupported`.
+- We recommend that a client uses `replace`, not `write`, for a small change. A `replace` sends less data. It also stops safely if the file is not the file that the client read.
+
+### Validity checks
+
+The file at `entry` MUST be in the new version and MUST be valid for the kind.
+
+After the last change, the home applies the validity checks of the kind to the files. See [Validity checks](/specification/0.2/kinds#validity-checks). If a check finds an error, the home MUST reject the edit with `invalid_edit`. `rule` in the error gives the identifier of the check.
+
+In `artifact_edit`, an entry file with a media type that the home does not list for the kind is `invalid_edit` with the rule `K-ENTRY-2`. Such an edit sets `entry` or has a `restore`. Step 3 of [Errors](#errors) does not apply to that file. The check `K-ENTRY-2` does not apply to the kind `code`.
+
+### `write`
+
+- `encoding` is `utf8`, which is the default, or `base64`. `base64` is the encoding of section 4 of RFC 4648, with the `=` characters at the end.
+- `upload` is an identifier from [`artifact_upload`](#artifact_upload).
+- The home stores the bytes that the client sent. For a text file, a home CAN change the bytes before it stores them. See [Stored bytes](/specification/0.2/artifact#stored-bytes).
+
+### `replace`
+
+- `replace` works on a file if its bytes are valid UTF-8. On each other file it is `invalid_edit`.
+- The home compares the text exactly. The home and the client do not change the line ends, the case or the Unicode code points.
+- The home keeps a byte-order mark at the start of the file.
+- `old_text` MUST NOT be empty.
+- The home counts each position at which `old_text` starts. Thus `aa` occurs two times in `aaa`.
+
+### `delete`
+
+A home MUST reject, with `invalid_edit`, a `delete` of the entry file. A subsequent change in the same edit that writes the file again does not change this rule. This rule does not apply to an edit that also sets `entry` to a different file.
+
+### `move`
+
+A `move` is `invalid_edit` in each of these cases:
+
+- The file at `path` is not there.
+- A file at `to` is there when the home applies this change.
+- `path` is equal to `to`.
+- `path` is the entry file. This item does not apply to an edit that also sets `entry` to a different path, for example the path in `to`. The file at that path MUST be in the new version.
+- The media type that the home gives to `to` is different from the media type of `path`.
+
+`changed` in the version record lists the two paths.
+
+### `fetch`
+
+- `fetch_hosts` in the [home metadata](/specification/0.2/addressing#home-metadata) lists the host names from which the home gets files. Each host name is in lower case, with no `*` character and no port.
+- A home MUST NOT get the bytes from an address with a host name that is not in `fetch_hosts`. The home compares the full host name.
+- A home MUST use only port 443.
+- The home MUST obey the rules in [How a home gets a bundle](/specification/0.2/bundle#how-a-home-gets-a-bundle). Those rules do not let a home use a private address or send credentials. They also set limits on size and time, and they apply to each redirect.
+- The home MUST store the body only of a response with the status `200`. Each other status is a failure.
+- If the call gives `sha256`, the hash of the bytes MUST be equal to it. We recommend that a client sends `sha256` when it knows the hash of the file.
+
+| Cause | Error |
+|---|---|
+| The home does not give this operation. | `unsupported` |
+| `url` is not an `https` address, or it has a user name, a password or a port that is not 443. | `unsupported` |
+| The host name in `url` is not in `fetch_hosts`. | `unsupported` |
+| The file is larger than a limit of the home. | `too_large` |
+| Each other failure. Examples are a status that is not `200` and a different hash. More examples are a redirect that the home refuses, and a host name that resolves to an address that is not public. | `invalid_edit` |
+
+The home MUST send the same `message` for each failure in the last row. Thus the caller does not learn about the network of the home.
+
+### `restore`
+
+- A `restore` MUST be the only change in the edit. If it is not, the error is `invalid_request`.
+- A `restore` does not change the title or the capabilities, unless the same call sends `title` or `capabilities`.
+- A call that has a `restore` MUST NOT have `entry`, because the `restore` sets the entry. If it has, the error is `invalid_request`.
+- If the home does not have the files of that version, the error is `not_found`.
+- If the result is equal to the current version, the error is `invalid_edit`.
+- The version record of the new version has `restored_from`, which holds the identifier of that version.
+
+A client MUST NOT send a `restore` unless these two conditions are true:
+
+- The code of the client got the descriptor of that version in the same conversation.
+- The client showed the user the version, its author and its date, and got approval for that `restore`.
+
+A descriptor does not give the author. The version record from [`artifact_history`](#artifact_history) gives the author and the date.
+
+### Limits
+
+The limits are in the [home metadata](/specification/0.2/addressing#home-metadata).
+
+- `max_inline_bytes` applies to the decoded `content` of each `write`. A larger file goes through [`artifact_upload`](#artifact_upload), if the home gives that tool. We recommend that a home without that tool has a `max_inline_bytes` that is equal to its `max_file_bytes`.
+- The home applies `max_file_bytes` to a file when it applies a `write`, a `replace` or a `fetch` to that file. The error gives that change in `change_index`.
+- `max_files` and `max_artifact_bytes` apply to the files as they are after the last change. The rules in [Files](/specification/0.2/artifact#files) that reject two paths together apply at the same time. Thus a change in the middle of an edit can break these rules for a short time.
+- An edit that is larger than a limit is `too_large`.
+
+### The read rule
+
+A client MUST NOT send a `write` to the path of a file that is in `base_version`, unless all of these conditions are true:
+
+- The code of the client holds the full file as it is at `base_version`.
+- The code compared that file with `size` and `sha256` in the descriptor, and they agree.
+- The new bytes come from that full content. The model made them after it got the full content, or a program made them with the full content as input.
+
+If a client gives its model only a part of a file, a `write` from that model removes the other part.
+
+The three conditions do not apply when the user tells the client to replace the full file with a different file. Examples are a new PDF file and a new logo. These rules apply to such a `write`, and to each `fetch` to the path of a file that is in `base_version`:
+
+- The code of the client MUST hold the descriptor at `base_version`.
+- The client MUST get approval for that one call. A setting is not approval for such a call.
+- In the approval, the client MUST tell the user that the new file replaces the full file at that path.
+
+A client MUST NOT send a `delete`, a `move` or a `restore` unless its code holds the descriptor at `base_version`. A client CAN send a `replace` to a file that it did not read.
+
+### Result
+
+Result: the descriptor of the new version, with the optional `warnings`. Each item of `warnings` is `{ "code", "path", "message" }`, and `path` is optional. The `code` of a warning about an address on a different origin is `outside_reference`. See [The `warnings` list](/specification/0.2/kinds#the-warnings-list).
+
+The descriptor has the `sha256` of the bytes that the home stored. A client uses that hash as [Stored bytes](/specification/0.2/artifact#stored-bytes) tells.
+
+### Example
+
+This call adds a section to a page:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "base_version": "v2",
+  "message": "Add risks section",
+  "agent": { "provider": "assistant-a.example", "client": "Assistant A" },
+  "changes": [
+    { "op": "replace", "path": "index.html",
+      "old_text": "</main>",
+      "new_text": "<section id=\"risks\">…</section>\n</main>" }
+  ]
+}
+```
+
+## `artifact_history`
+
+Input: `id`, and the optional `limit` and `before`. `before` is a version identifier.
+
+Result: `versions`, and `next` if there are more records. `versions` is an array of [version records](/specification/0.2/artifact#versions), with the newest record first.
+
+- `before` gives only the versions that came before that version. A `before` that the artifact does not have is `not_found`.
+- `next` is the identifier of the last record in this result. A client sends it as `before` to get the records that came before it.
+- `limit` is the maximum number of records. A home selects the default, and CAN send a smaller number of records than `limit`.
+
+## `artifact_export`
+
+Input: `id`, and the optional `versions`, which is `current` or `all`. The default is `current`.
+
+Result: `{ "url", "expires", "size", "sha256" }` for a bundle. `url` is a download link, and `expires` is the time at which the link stops. `size` and `sha256` are the size and the hash of the bundle file.
+
+The bundle has `manifest.json`, `history.json`, `files/` and `versions/`. `manifest.json` is the descriptor without `access` and `renders`. See [The bundle](/specification/0.2/bundle).
+
+- The bundle always holds the current version.
+- With `all`, the bundle also holds the files of each previous version that the home has.
+- A caller who is not permitted to export gets `forbidden`. `access.export` in the descriptor tells the caller before the call.
+- We recommend that a client gets approval from its user before `artifact_export`. This tool gives a link to a copy of the full artifact.
+
+## `artifact_create`
+
+Input:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `title` | yes | The title. |
+| `kind` | yes | The kind. |
+| `files` | yes | The files of the first version. |
+| `entry` | for some kinds | The path of the entry file. The rules below tell when a call can omit it. |
+| `base` | no | For a custom kind only. See [Custom kinds](/specification/0.2/kinds#custom-kinds). |
+| `capabilities` | no | The list of capability names. |
+| `message` | no | As in `artifact_edit`. If the call omits it, the home writes one. |
+| `agent` | no | As in `artifact_edit`. |
+
+Each item of `files` is one of these:
+
+- A `write` change: `path`, and `content` or `upload`. A client CAN omit `op`.
+- A `fetch` change: `path`, `url`, and the optional `sha256`. A client CAN omit `op`.
+
+The rules and the limits of [`artifact_edit`](#artifact_edit) apply to each file. In an error, `change_index` is the position of the item in `files`, counted from 0.
+
+Result: the descriptor, with the optional `warnings`.
+
+- A call CAN omit `entry` for `page`, for `slides`, and for a custom kind that has one of these two as `base`. Then the entry is `index.html`.
+- For each other kind, a call without `entry` is `invalid_request`.
+- The files MUST include the entry file. If they do not, the error is `invalid_edit`.
+- Two items of `files` MUST NOT have the same `path`. If they do, the home MUST reject the call with `invalid_request`.
+- The home applies the validity checks of the kind. If a check finds an error, the error is `invalid_edit` with `rule`.
+- A `title` that does not obey the rules is `invalid_request`.
+- A kind or a format that the home does not list in `kinds` is `unsupported`. For a custom kind with `base`, this rule applies only when the home also does not list the base kind. See [Custom kinds](/specification/0.2/kinds#custom-kinds).
+- The caller becomes the owner.
+- The home selects the callers who can create an artifact. Each other caller gets `forbidden`.
+
+## `artifact_import`
+
+Input: exactly one of `bundle_url` and `bundle_upload`.
+
+- `bundle_url` is the address of a bundle. The home gets the bundle as [How a home gets a bundle](/specification/0.2/bundle#how-a-home-gets-a-bundle) tells.
+- `bundle_upload` is an identifier from [`artifact_upload`](#artifact_upload).
+
+Result: the descriptor of the new artifact, with the optional `warnings`. See [How to move an artifact](/specification/0.2/bundle#how-to-move-an-artifact).
+
+| Cause | Error |
+|---|---|
+| The caller is not permitted to import. The home selects the callers who can import. | `forbidden` |
+| `bundle_url` is not an address, or the home does not get bundles from that address. | `unsupported` |
+| The call has `bundle_upload`, and the home does not give `artifact_upload`. | `unsupported` |
+| The home does not list the kind or the format in `kinds`. For a custom kind with `base`, this row applies only when the home also does not list the base kind. See [Custom kinds](/specification/0.2/kinds#custom-kinds). | `unsupported` |
+| The home does not know the value of `spec` in the bundle. | `unsupported` |
+| The call does not have exactly one of the two fields. | `invalid_request` |
+| The bundle is larger than a limit of the home, for example `max_bundle_files` or `max_bundle_bytes`. The message names the limit. | `too_large` |
+| The home cannot get the bundle, or a different check finds an error in the bundle. | `invalid_request` |
+| A validity check of the kind finds an error in the files of the exported version. The error has `rule`. | `invalid_request` |
+
+## `artifact_list`
+
+Input: the optional `query` and `cursor`.
+
+Result: `items`, and `next` if there are more items. The artifact with the newest change is first.
+
+| Field of an item | Meaning |
+|---|---|
+| `id` | The address of the artifact. |
+| `title` | The title. |
+| `kind` | The kind. |
+| `entry_type` | The media type of the entry file. |
+| `updated` | The time of the current version. |
+| `access` | As in the descriptor. |
+
+- `query` limits the list to the artifacts that have `query` in the title. Case has no effect. A home CAN also compare `query` with other data.
+- `next` is a string that has a meaning only for the home. A client sends it back as `cursor`.
+
+## `artifact_upload`
+
+`artifact_upload` gives a link to which a client sends the bytes of one file. A client uses it for a file that is not text, or that is larger than `max_inline_bytes` in the home metadata.
+
+Input:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `size` | yes | The size of the file in bytes. |
+| `sha256` | yes | The hash of the bytes of the file. |
+| `id` | no | The artifact that the file is for. |
+
+Result: `{ "upload", "url", "expires" }`. `upload` is the identifier of the upload. `url` is the upload link. `expires` is the time at which the link stops.
+
+A client does these steps:
+
+1. Call `artifact_upload` with the size and the hash of the file.
+2. Send the bytes to `url` with HTTP `PUT` and a `Content-Length` header, and without an access token. The code of the client does this step.
+3. Give the value of `upload` in a `write`, in a file of `artifact_create`, or as `bundle_upload` in `artifact_import`.
+
+These rules apply to the call:
+
+- If the call has `id`, the home makes sure that the user can edit that artifact. If the user cannot, the error is `not_found` or `forbidden`.
+- If the call has no `id`, the user CAN use the upload in each location that step 3 gives.
+- If the call has `id`, or if the home does not give `artifact_import`, the limit for `size` is `max_file_bytes`.
+- For each other call, the file is possibly a bundle. Then the home MUST accept a `size` up to the maximum size of a bundle that it imports.
+- A `size` that is larger than the limit is `too_large`.
+- The home applies `max_file_bytes` to the upload when a `write` or a file of `artifact_create` uses it.
+- If the user has too many uploads that no call used, the error is `too_large`.
+
+These rules apply to the `PUT` request:
+
+- The rules for the upload link are in [Download links](#download-links).
+- The home MUST compare the bytes with `size` and `sha256`.
+- At the time in `expires`, the home stops a `PUT` that is not complete.
+- The home uses the link when it starts to read the body. After a failure at that time or after it, the client calls `artifact_upload` again to get a new link.
+- If the `PUT` stops before the home has all the bytes, the home sends no status, and the link is used.
+- After status `400`, the link is not used. The client can send the `PUT` again with the correct length.
+
+The home MUST send the status that this table gives:
+
+| Status | Meaning |
+|---|---|
+| `204` | The home has the file. |
+| `400` | The request gives no length, or the length is different from `size`. |
+| `404` | The link is not valid, or it expired. |
+| `409` | A previous request used the link. |
+| `413` | The body has more bytes than the length in the request. Usually, the HTTP server of the home prevents this. |
+| `422` | The hash of the bytes is different from `sha256`. |
+
+These rules apply to the value of `upload`:
+
+- The value is a string of 1 to 255 characters. It has no meaning for a client.
+- The home keeps each upload for the user who made it. A home MUST accept the value of `upload` from that user only.
+- If the `artifact_upload` call had `id`, the home MUST NOT accept the value in a call that is not an `artifact_edit` of that artifact.
+- A home MUST accept a value of `upload` one time only: in one `write`, in one file of `artifact_create`, or in one `artifact_import`.
+- The value is used when a new version or a new artifact stores the upload. A call that the home rejects, for example with `conflict`, does not use the value.
+- A value that the home does not accept is `invalid_edit` in a `write` and in `artifact_create`, and `invalid_request` in `artifact_import`.
+- The home does not accept a value that it does not know, or that is expired or used. It also does not accept the value of an upload that is not complete, or that is from a different user.
+- The home sends the same error code for each of these causes. The message MUST NOT tell that the upload is from a different user.
+- At the time in `expires`, the home removes an upload that no call used.
+
+The call:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "size": 48213,
+  "sha256": "9f2b6c1e4a7d03f58b1c6e2a94d7f0b3c5e8a1d2f4b6978c0e3a5d7f9b1c2e4a"
+}
+```
+
+The result:
+
+```json
+{
+  "upload": "up_5c1d7a90",
+  "url": "https://uploads.example.com/u/Zk3vQ9…",
+  "expires": "2026-12-08T09:15:03Z"
+}
+```
+
+The `artifact_edit` call that uses the upload, after the client sent the bytes:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "base_version": "v3",
+  "message": "Add the logo",
+  "agent": { "provider": "assistant-a.example", "client": "Assistant A" },
+  "changes": [
+    { "op": "write", "path": "logo.png", "upload": "up_5c1d7a90" }
+  ]
+}
+```
+
+## `artifact_render`
+
+`artifact_render` gives a version in a different format: text for a model, images, or a file to download. It does not make a version.
+
+Input:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | The artifact. |
+| `version` | no | The version. The default is the current version. |
+| `format` | yes | A media type from `renders` in the descriptor. |
+| `from` | no | The number of the first part to give, counted from 1. The default is 1. |
+| `count` | no | The maximum number of parts to give. |
+| `width` | no | The width of each image in pixels. |
+| `inline` | no | A boolean. See `image/png` below. |
+
+Result: `{ "version", "parts_total", "items" }`. `parts_total` is the number of parts that the version has in this format. It CAN be 0.
+
+| Field of an item | Meaning |
+|---|---|
+| `part` | The number of the part, counted from 1. |
+| `text` or `url` | The content of the part as text, or a download link to it. |
+| `expires` | The time at which the link stops. A home MUST give `expires` in each item that has `url`. |
+| `width`, `height` | Optional. The size of an image in pixels. |
+| `hidden` | Optional. It is `true` when the part is a hidden worksheet or a hidden slide. Without this field, the part is not hidden. |
+
+### Parts
+
+The rules in this section apply to the formats `text/markdown` and `image/png`.
+
+- An artifact of the kind `slides` has one part for each slide, in the deck form and in the `.pptx` format. The part includes the notes of the slide.
+- An `.xlsx` file has one part for each worksheet. A CSV file has one part.
+- A file that has pages, for example a PDF file, has one part for each page. A `.docx` file has pages only in a format that shows its layout, for example `image/png`.
+- Each other artifact has one part.
+
+A home MUST give each hidden worksheet and each hidden slide as a part. In the item for such a part, the home MUST set `hidden` to `true`.
+
+### Formats
+
+- `text/markdown` gives the text content, for a model to read. `text` in each item holds it.
+- `image/png` gives one image of each part. The home renders a page at a viewport of 1280 by 800 pixels. It makes the image 2 seconds after the browser loads the page. The home renders a slide at the slide size.
+- With `inline: true`, the home also adds each image to the result as an image content block of MCP. The home selects the maximum number of these blocks.
+- Each other media type gives one file to download. Examples are `application/pdf`, and the `.pptx` media type for a deck. In such a format, the version has one part, and that part is the full file. Thus `parts_total` is 1, also for a deck with many slides. That file is not a version. It is possible that no home can read it back.
+
+These rules apply to the Markdown that a home makes:
+
+- The Markdown of a worksheet gives each formula as text. We recommend that it also gives the value that the file stores for that formula. In some files, many cells share one formula, and only one cell holds its text. For each other cell, the home gives the formula with the correct references, or only the stored value.
+- We recommend that a home adds a `\` character to the text from a file where this is necessary. Then a reader cannot think that the text is a heading or a notice of the home.
+
+### When a home MUST give this tool
+
+- A home that lists `.docx`, `.xlsx` or `.pptx` MUST give `artifact_render` with `text/markdown` for those formats.
+- A home that lists `application/pdf` for the kind `file` MUST give `artifact_render` with `text/markdown` for that format.
+- A home that hosts a custom kind without `base` MUST give `artifact_render` for it. See [Custom kinds](/specification/0.2/kinds#custom-kinds).
+- If these rules make a render mandatory for a format and the home cannot render that format, the home MUST NOT list the format.
+
+### Rules
+
+- A `format` that is not in `renders` is `unsupported`.
+- If the home cannot render the version, the error is `unsupported`, and `message` gives the cause. Examples are an encrypted file, a damaged file, and a render that is at a limit on time or memory.
+- If the home knows before the call that it cannot render a version in a format, `renders` does not have that format.
+- A `from` that is larger than `parts_total` gives an empty `items`. A home CAN give a smaller number of parts than `count`.
+- Each link in the result is a download link and obeys the rules in [Download links](#download-links).
+- The result is outside content. See [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted).
+- The home gives no capability to a page that it renders.
+
+A home MUST obey these rules for the software that renders:
+
+- The software has no access to a network. The home applies this rule outside the browser.
+- The software has no file system other than the files of the artifact.
+- The software has no cookies and no tokens.
+- The software uses a new browser profile each time it renders an artifact.
+- The software has limits on time, memory and CPU.
+- The software does not run on the computers that serve the application of the home.
+
+The call:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "format": "image/png",
+  "from": 1,
+  "count": 2,
+  "width": 1280
+}
+```
+
+The result:
+
+```json
+{
+  "version": "v3",
+  "parts_total": 12,
+  "items": [
+    { "part": 1, "url": "https://files.example.com/…", "expires": "2026-12-08T08:25:03Z", "width": 1280, "height": 720 },
+    { "part": 2, "url": "https://files.example.com/…", "expires": "2026-12-08T08:25:03Z", "width": 1280, "height": 720 }
+  ]
+}
+```
+
+## Errors
+
+When a call gives an error, the home sends an MCP tool result with `isError: true` and this body. The body is there as structured content and as text, as for each other [result](#results).
+
+```json
+{ "error": { "code": "conflict", "message": "The artifact changed after v2.", "current_version": "v3" } }
+```
+
+`message` is for people and for the model. We recommend that it tells the reader the next step. For a client, `message` is data, as is all content from a home. See [Home content is untrusted](/specification/0.2/security#home-content-is-untrusted).
+
+A home MUST send the code that this table gives for each case:
+
+| Code | Meaning |
+|---|---|
+| `not_found` | The artifact or the version is not there, or the caller is not permitted to see it. |
+| `forbidden` | The caller can see the artifact but is not permitted to do this operation. |
+| `conflict` | `base_version` is not the current version. The body has `current_version`. |
+| `invalid_edit` | A change has the correct format, but the home cannot apply it to this artifact. Or the full edit is not permitted. The body has `change_index`, counted from 0, when one change is the cause. The body has `rule` when a validity check found an error. |
+| `invalid_request` | The call does not agree with the published input schema of the tool, or it does not obey a different rule that gives this code. Or the home cannot get a bundle, or a check finds an error in the bundle. The body has `rule` when a validity check found an error in the files of a bundle. |
+| `too_large` | The call, a file or a bundle is larger than a limit of the home, for example `max_file_bytes` or `max_bundle_bytes`. Or the user has too many uploads that no call used. The body has `change_index` when one change is the cause. The message names the limit. We recommend that the message also gives the value of the limit. |
+| `unsupported` | The home does not give this kind, format or change operation, or does not accept the address. Or the home cannot render the version in this format. Or the home does not know the value of `spec` in a bundle. |
+
+### The two codes for an incorrect call
+
+A home MUST send `invalid_request` for a call that does not agree with the input schema that this specification publishes for the tool. These are examples:
+
+- a change with an unknown `op` or an unknown `encoding`
+- a change in which a mandatory field is not there, or a field has an incorrect type
+- a `replace` with an empty `old_text`
+- a `restore` together with a different change
+
+Thus a home can examine the arguments of a call with the published schema and send this one code. If a previous check in [the sequence](#the-sequence-of-the-checks) finds a problem, that check gives the code.
+
+The code `invalid_edit` is for a change that agrees with the schema. A home sends this code when it cannot apply the change to this artifact, or when the result does not obey a check. These are examples:
+
+- an `old_text` that is not in the file
+- a path that does not obey the rules in [Files](/specification/0.2/artifact#files)
+- content that is not valid in its encoding
+
+### The sequence of the checks
+
+Before these checks, a home examines the access token. See [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token). Then the home MUST do the checks in this sequence, and the first check that finds a problem gives the code:
+
+1. The caller can see the artifact. If not: `not_found`.
+2. The caller is permitted to do the operation. If not: `forbidden`.
+3. The home gives the kind, the format and each change operation. If not: `unsupported`.
+4. The call agrees with the published input schema, and it obeys each other rule that gives this code. If not: `invalid_request`.
+5. `base_version` is the current version. If not: `conflict`.
+6. The home can apply each change, and the result obeys the limits. If not: `invalid_edit` or `too_large`. In this step, a `restore` is `not_found` if the home does not have the files of that version.
+7. The validity checks find no error in the files after the last change. If not: `invalid_edit` with `rule`. For `artifact_import`, the code is `invalid_request` with `rule`.
+
+The `url` of a `fetch` and the value of `access.edit_files` are part of step 3. In step 3, a change operation is one that this specification defines, for example `fetch`. An `op` that this specification does not define is `invalid_request` in step 4.
+
+For the kind `code`, the media type of the entry is not a cause of `unsupported`. A home that lists `code` accepts each entry that is valid UTF-8.
+
+A client MUST use an error code that it does not know as a failure of the call. After that code, the client MUST NOT send the same call again without a change.
+
+### Failures that are not tool results
+
+These failures are not tool results:
+
+- **A failure in the home.** The home sends a JSON-RPC error, as MCP defines. The error gives no data about the internal operation of the home.
+- **A tool that the home does not have.** The home sends the JSON-RPC error `-32602`, as MCP defines.
+- **A request with no valid access token.** The home sends HTTP status `401` in the cases that [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token) gives. For a request with no access token, this status replaces `not_found` and `forbidden`.
+- **An access token without the scope of the tool.** The home sends HTTP status `403`. See [Scopes](/specification/0.2/access#scopes).
+- **A version that the home does not list.** A call can declare a version of this specification that is not in `spec_versions` of the home. For such a call to a tool of this specification, the home MUST send the JSON-RPC error `-32602`.
+- **A rate limit.** The home sends HTTP status `429` with a `Retry-After` header.
+
+In the error for a version, `data` has two fields. `supported` is the list of the versions that the home serves, and `requested` is the version that the call declared:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "error": {
+    "code": -32602,
+    "message": "This home does not serve version 0.3.",
+    "data": { "supported": ["0.2"], "requested": "0.3" }
+  }
+}
+```
+
+In the legacy revision of MCP, a call cannot declare a version. [The declaration of a client](/specification/0.2/architecture#the-declaration-of-a-client) tells how a call declares a version.

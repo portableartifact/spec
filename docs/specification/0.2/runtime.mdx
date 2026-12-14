@@ -1,0 +1,680 @@
+---
+title: "Page runtime"
+description: "An experimental extension that lets a page use a model and storage through its host."
+---
+
+<Note>
+  This page defines an extension. The stage of the extension is Experimental. The extension is optional for a home and for a client. The conditions for the stage Stable of version 0.2 do not include this extension. See [Versions of this specification](/specification/0.2#versions-of-this-specification).
+</Note>
+
+The sandbox of [the frame](/specification/0.2/display#the-frame) gives a page no network access and no browser storage. The page runtime is a message channel between a page and its host. Through the channel, a page can use a model and can store data.
+
+- The identifier of the extension is `org.portableartifact/page-runtime`.
+- The version of the extension is the version of this specification. Thus each version value in a message is `0.2`. See [Versions of this specification](/specification/0.2#versions-of-this-specification).
+- The extension applies to the kind `page` and to the deck form of the kind `slides`. In this text, the word "page" also includes such a deck.
+
+## What the extension is for
+
+### The host
+
+The host is the software that shows a page to a person. The host is one of these:
+
+- The home, when a person opens the address of the artifact.
+- A client, when the client shows the page in its interface.
+
+The host supplies the model. The home keeps the stored data, also when a client is the host.
+
+These rules apply to a host:
+
+- A host CAN give the capability `model`, the capability `storage`, the two, or none.
+- A host that implements this extension MUST send a response to `artifact/initialize` for each page that it shows with scripts. See [The initialize method](#the-initialize-method). This extension gives no rule to a host that does not implement it.
+- A client MUST NOT give a capability to an artifact of a kind or format that it does not know. This rule also applies when the client shows an artifact of a custom kind as an artifact of the base kind. See [What a client does with a kind](/specification/0.2/kinds#what-a-client-does-with-a-kind).
+
+### Approval
+
+On this page, an **approval** is a decision that the person gives in the interface of the host. Before the person gives the decision, the host shows the information that the rule names. When the home is the host, the person gives the approval in the interface of the home.
+
+These rules apply to each approval question of this extension:
+
+- The host MUST show the question outside the frame. The question MUST NOT contain text that the page sent.
+- If the person refuses, the host MUST NOT show the question to that person again for that artifact before one of these conditions is true:
+  - The person opens the artifact again.
+  - The person uses a control of the host to change the decision.
+- Until then, the host sends the error `denied` for each request that makes the approval necessary.
+
+### How an artifact declares a capability
+
+An artifact declares the capabilities that its page uses in the `capabilities` field of [the descriptor](/specification/0.2/artifact#the-descriptor). The field is a list of capability names. This extension defines two names:
+
+| Name | Function |
+|---|---|
+| `model` | The page sends messages to a model and gets the output. See [Model](#model). |
+| `storage` | The page stores data at the home. See [Storage](#storage). |
+
+These rules apply to the list:
+
+- The list is part of a version. An edit can change the list. See [`artifact_edit`](/specification/0.2/operations#artifact_edit).
+- A host MUST NOT give a capability unless the descriptor of the version that it shows declares that capability. The reason is then `not_declared`.
+- A host MUST ignore a capability name that it does not know. The host does not give that capability, and the reason is `not_supported`.
+- [The descriptor](/specification/0.2/artifact#the-descriptor) gives the forms of a capability name.
+- The list only tells a host which capabilities the page uses. A host CAN refuse a capability that an artifact declares.
+- A page MUST operate, with a smaller set of functions, when the host does not give a capability.
+- This rule is for a client that is the host. When the client does not give a capability that the artifact declares, it MUST show a link to the address of the artifact. At that address, the home is the host.
+- When the home is the host, that link is not necessary. If the reason is `sign_in_required`, we recommend that the home shows a link to its sign-in page.
+
+## The channel
+
+A page and its host send JSON-RPC 2.0 messages through the channel.
+
+- A page sends each request with `window.parent.postMessage(message, "*")`. The `message` value is the JSON-RPC request object. It is not a string that contains JSON.
+- The host MUST connect the channel to the frame of the artifact by the identity of the window. To do this, the host compares the `source` value of each message with the window of that frame.
+- The host MUST NOT use the `origin` of a message to identify the frame. The `origin` value of a message from each sandboxed frame is the string `null`.
+- The host MUST ignore each message that comes from a different window.
+- The host MUST make a copy of each message before it reads a field of that message. The copy MUST contain only JSON data. The host MUST use only that copy.
+- If the `params` of a request contain a value that JSON cannot hold, the error is `invalid_request`. See [Errors](#errors).
+- The host MUST send each response only to the window of that frame.
+- The host sends each response with `postMessage(message, "*")` on that window. The `message` value is the JSON-RPC response object.
+- The second argument is `"*"`, because the host cannot name the origin of a sandboxed frame.
+- A page accepts a response only from a message that has `window.parent` as its `source` value.
+- In this version, only a page sends requests. The host sends only responses.
+
+### Methods
+
+The set of methods is closed. From an artifact frame, a host serves only these methods:
+
+| Method | Capability | Function |
+|---|---|---|
+| `artifact/initialize` | None | Start the channel and get the capabilities. |
+| `model/generate` | `model` | Get output from a model. |
+| `storage/get` | `storage` | Read one value. |
+| `storage/set` | `storage` | Write one value. |
+| `storage/delete` | `storage` | Delete one key and its value. |
+| `storage/list` | `storage` | List keys. |
+
+These rules apply:
+
+- For each other method from an artifact frame, the host MUST send the JSON-RPC error with the code `-32601`.
+- A host that is also an MCP Apps host MUST NOT serve these requests from an artifact frame: `tools/call`, `resources/read`, `ui/message`, `ui/update-model-context` and `sampling/createMessage`.
+
+The content of a page is untrusted. With one of the MCP Apps methods, a hostile page can use the tools or the conversation of the user. See [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted).
+
+### The document in the frame
+
+The capabilities that a host gives are for one document in the frame. The frame sends the host a load event each time that it loads a document. These rules apply to a host at each load event:
+
+- The host MUST end the capabilities of the page, unless it got an `artifact/initialize` after the previous load event. After that, the host serves a method of a capability only after a new `artifact/initialize`.
+- A load event that occurs because the host changed only the fragment of the address does not end the capabilities. No document loads at that time.
+- The host MUST close each approval question that is open.
+
+A document can send `artifact/initialize` before the load event for that document. Thus the rule keeps those capabilities. A host cannot see which document sent a message. The frame loads only files of the same artifact, for the same person. Thus the capabilities do not go to a different artifact.
+
+These rules apply also:
+
+- When the host removes the frame, the host MUST stop all the requests of the page.
+- When the window that contains the frame is not in view, the host MUST stop the model requests of the page. The host MUST send the error `rate_limited` for each model request that it stops. It MUST also send this error for each model request that comes before the window is in view again. The page CAN send the request again after that. The host continues to serve the storage requests.
+
+## The initialize method
+
+A page sends `artifact/initialize` first, before each other method. The response tells the page which capabilities the host gives.
+
+The `params` object:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `specVersion` | yes | The version of this specification that the page uses. For this version, the value is `0.2`. |
+| `capabilities` | yes | The list of the capability names that the page wants. |
+
+Result:
+
+| Field | Meaning |
+|---|---|
+| `specVersion` | The version of this specification that the host uses. For this version, the value is `0.2`. |
+| `capabilities` | An object with the fields `model` and `storage`. Each value is a capability object, or `null` when the host does not give that capability. |
+| `reasons` | An object. It has one field for each capability that the page wants and the host does not give. The name of the field is the capability name, and the value is the reason. |
+| `user` | An object with the field `id`, or `null`. The value is `null` when the person is not signed in, or when a client is the host and the descriptor has no `user_id`. See [The `user` object](#the-user-object). |
+
+The result always has these four fields. When the host gives each capability that the page wants, `reasons` is an empty object.
+
+[Model](#model) and [Storage](#storage) give the capability objects.
+
+An example of a request:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "artifact/initialize",
+  "params": {
+    "specVersion": "0.2",
+    "capabilities": ["model", "storage"]
+  }
+}
+```
+
+An example of a result, from a home that gives `storage` only:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "specVersion": "0.2",
+    "capabilities": {
+      "model": null,
+      "storage": {
+        "maxKeyBytes": 256,
+        "maxValueBytes": 65536,
+        "maxTotalBytes": 1048576,
+        "maxKeys": 10000,
+        "scopes": ["user", "shared"]
+      }
+    },
+    "reasons": { "model": "plan_required" },
+    "user": { "id": "u_5b0c1e7a9d42" }
+  }
+}
+```
+
+These rules apply:
+
+- If a page gets no response in 3 seconds, the page operates as it does when the host gives no capability.
+- The host MUST NOT wait for a decision of the person before it sends the response to `artifact/initialize`. We recommend that the host sends this response in less than 3 seconds.
+- If an approval is necessary and the person gave no decision before, the host MUST NOT refuse the capability for that cause. The host gets the approval when the page sends the first request that makes the approval necessary. See [Approval](#approval).
+- If the host does not implement the `specVersion` of the page, the host gives no capability. Each reason is then `not_supported`.
+
+### Reasons
+
+| Reason | Meaning |
+|---|---|
+| `not_declared` | The descriptor of the version that the host shows does not declare this capability. |
+| `not_supported` | The host does not have this capability, or does not know the name. |
+| `sign_in_required` | The person is not signed in. |
+| `plan_required` | The plan of the person does not include this capability. |
+| `declined` | The person refused the approval before, or the host refuses the capability for this artifact. |
+| `rate_limited` | The person or the artifact is at a limit of the host. |
+
+A subsequent version can add a reason. For a reason that the page does not know, the page operates as it does for each capability that the host does not give.
+
+### The `user` object
+
+The `id` field identifies the person to the page. These rules apply:
+
+- The home makes the `id`. The `id` is a string that has no meaning for the page.
+- The `id` MUST stay the same for one person on one artifact.
+- The `id` of a person MUST be different on each other artifact.
+- The `id` MUST NOT be an email address.
+- The `id` is equal to the `user_id` part of `access` in a descriptor that the home sends for that person. See [The descriptor](/specification/0.2/artifact#the-descriptor).
+- A client that is the host gives that value to the page as `user.id`.
+- If the descriptor has no `user_id`, a client that is the host MUST send `null` for `user`.
+
+## Model
+
+The `model` capability lets a page send messages to a model and get text. The host sends the full output in one response.
+
+### The `model` capability object
+
+| Field | Meaning |
+|---|---|
+| `input` | The content types that the model accepts. The value is `["text"]` or `["text", "image"]`. |
+| `maxInputTokens` | The maximum number of input tokens in one request. |
+| `maxTokens` | The maximum number of output tokens in one response. |
+
+### `model/generate`
+
+The `params` object:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `messages` | yes | The list of messages, with a minimum of one message. Each message is an object with the fields `role` and `content`. |
+| `systemPrompt` | no | A string of instructions for the model. |
+| `maxTokens` | no | The maximum number of output tokens for this request. |
+| `format` | no | The format of the output. The default is `{ "type": "text" }`. |
+
+The `role` of a message is `user` or `assistant`. The `content` of a message is a list with a minimum of one item. Each item is one of these:
+
+- A text item: `{ "type": "text", "text" }`.
+- An image item: `{ "type": "image", "data", "mimeType" }`. `data` is the bytes of the image in `base64`, and `mimeType` is the media type. A page sends an image item only when `input` lists `image`.
+
+The `format` value is one of these:
+
+- `{ "type": "text" }`: the output is text.
+- `{ "type": "json" }`: the output is the text of one JSON value.
+- `{ "type": "json", "schema" }`: `schema` is a JSON Schema. The output is the text of one JSON value that is valid for the schema.
+
+The `schema` value is untrusted, because the page sends it. These rules apply to the host:
+
+- The host MUST NOT send a request to an address in the schema.
+- The value of each `$ref` and of each `$dynamicRef` in the schema MUST start with `#`. If it does not, the error is `invalid_request`.
+- The host MUST set a limit for the size of the schema and a limit for its number of levels. If the schema is larger than one of these limits, the error is `too_large`.
+- The host MUST set a limit for the time that it uses to compare the output with the schema. If the host stops at this limit, the error is `invalid_output`.
+
+For the type `json`, if the output of the model is not the text of one JSON value, the error is `invalid_output`. If the value is not valid for the schema, the error is also `invalid_output`.
+
+Result:
+
+| Field | Meaning |
+|---|---|
+| `content` | A list of text items. Each item is `{ "type": "text", "text" }`. |
+| `stopReason` | `endTurn` when the model completed its output. `maxTokens` when the output stopped at the limit of output tokens. |
+
+An example of a request:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "model/generate",
+  "params": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [{ "type": "text", "text": "Give three names for a blue boat." }]
+      }
+    ],
+    "systemPrompt": "Send a JSON object with the field names.",
+    "maxTokens": 200,
+    "format": {
+      "type": "json",
+      "schema": {
+        "type": "object",
+        "properties": { "names": { "type": "array", "items": { "type": "string" } } },
+        "required": ["names"]
+      }
+    }
+  }
+}
+```
+
+An example of a result:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [{ "type": "text", "text": "{\"names\":[\"Blue Tern\",\"Indigo\",\"Sea Glass\"]}" }],
+    "stopReason": "endTurn"
+  }
+}
+```
+
+### Rules for a model request
+
+The messages and the `systemPrompt` of a request are artifact content, and they are untrusted. The rules below keep a model request apart from the person and from the assistant of that person.
+
+- The host uses a model that the host selects. A request has no field that names a model.
+- The host MUST make each request a new and independent model call.
+- The host MUST NOT give tools, memory or a conversation to the model call.
+- The host MUST NOT give data about the person or instructions of the person to the model call.
+- The host MUST NOT add the request or the output to a conversation or to a history.
+- The host MUST send the output only to the page.
+
+### Approval for the model
+
+- The host MUST get approval from the person before the first model request of an artifact. One approval is for one person and one artifact.
+- In the approval, the host MUST tell the person the host name of the home.
+- In the approval, the host MUST also tell the person who pays for the model.
+- The host MUST get approval again when a subsequent version adds a capability to the artifact.
+- An approval does not move with a bundle. After an import, the artifact has a new address, and the host gets approval again from each person.
+
+If the person refuses, the host does not give the capability. The reason is `declined` in a subsequent initialize result, or the error is `denied` for a model request. See [Approval](#approval).
+
+### Limits for the model
+
+- The host MUST apply a limit to the number of requests and a limit to the number of tokens. The host MUST apply these limits for each artifact and for each person.
+- A host stops the model requests of a page when it removes the frame, or when the window is not in view. See [The document in the frame](#the-document-in-the-frame).
+
+## Storage
+
+The `storage` capability lets a page store JSON values at the home. Each value has a key, and the key is a string. Each value is in one scope.
+
+### Scopes
+
+| Scope | Who has access |
+|---|---|
+| `user` | The data of one person. Only that person reads and writes the data. |
+| `shared` | Each signed-in person who can open the artifact can read the data. A person who has a role on the artifact can also write and delete the data. |
+
+These rules apply:
+
+- A home MUST NOT give the `user` data of a person to the owner or to a different caller.
+- A home MUST NOT let the owner or a different caller write or delete that data.
+- A home MUST refuse a `shared` write or delete, unless it comes from a signed-in person who has a role on the artifact. See [Roles](/specification/0.2/access#roles).
+- For this rule, a person has a role in only two cases. The person is the owner, or the owner gave the role to that person or to a group of that person.
+- A person who can open the artifact only because it is public has no role for this rule. This is also true when `access.role` in the descriptor is `viewer`. The home MUST send `forbidden` for a `shared` write or delete by that person.
+- Thus the value `viewer` in `access.role` does not tell a client that is the host if the home accepts a `shared` write.
+- The host MUST get approval from a person before the first `shared` write of an artifact by that person.
+- In that approval, the host MUST tell the person that each signed-in person who can open the artifact can read the data. The host MUST also tell the person that the page can put the `user` data of that person in the `shared` data.
+- A home MUST NOT give a scope to a person who is not signed in. This rule applies to the `user` scope and to the `shared` scope.
+- For such a person, the host MUST send `null` as the `storage` capability. The reason is `sign_in_required`.
+
+### Keys
+
+A key MUST NOT be empty. A key MUST NOT contain these characters:
+
+- a control character
+- a line separator or a paragraph separator
+- a character that changes the direction of text
+
+[Files](/specification/0.2/artifact#files) lists these characters. For an empty key, or for a key that contains one of these characters, the error is `invalid_request`.
+
+### The `storage` capability object
+
+| Field | Meaning |
+|---|---|
+| `maxKeyBytes` | The maximum size of a key, in bytes of UTF-8. |
+| `maxValueBytes` | The maximum size of one value, in bytes of its JSON text. |
+| `maxTotalBytes` | The maximum total size of the keys and the values that the home keeps for this artifact in one scope. The total is the bytes of UTF-8 of the keys plus the bytes of the JSON text of the values. In the `user` scope, the limit applies to the data of one person. |
+| `maxKeys` | The maximum number of keys that the home keeps for this artifact in one scope. In the `user` scope, the limit applies to the data of one person. |
+| `scopes` | The scopes that the host gives to this person: `["user"]`, `["shared"]` or `["user", "shared"]`. |
+
+### Revisions
+
+Each key has a revision. A revision is a string that the home makes, and it changes with each write of the key. The string is not empty, and it has no meaning for the page. A page sends a revision back as `ifRevision` in `storage/set` and in `storage/delete`.
+
+- Without `ifRevision`, the home does not compare revisions.
+- When `ifRevision` is a revision, the home does the operation only if the key has that revision.
+- When `ifRevision` is `null`, the home does the operation only if the key is not there.
+- If the condition is not true, the error is `conflict`. The `data` object of the error then has the field `current_revision`. Its value is the revision of the key at that time, or `null` when the key is not there.
+
+### `storage/get`
+
+The `params` object:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `scope` | yes | `user` or `shared`. |
+| `key` | yes | The key. |
+
+Result:
+
+| Field | Meaning |
+|---|---|
+| `value` | The JSON value. `null` when the key is not there. |
+| `revision` | The revision of the key. `null` when the key is not there. |
+
+A key with the stored value `null` has a revision. Only a key that is not there has the revision `null`.
+
+An example of a request and of its result:
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "method": "storage/get", "params": { "scope": "user", "key": "settings" } }
+```
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "result": { "value": { "theme": "dark" }, "revision": "r4" } }
+```
+
+### `storage/set`
+
+The `params` object:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `scope` | yes | `user` or `shared`. |
+| `key` | yes | The key. |
+| `value` | yes | The JSON value to store. |
+| `ifRevision` | no | A revision or `null`. See [Revisions](#revisions). |
+
+Result:
+
+| Field | Meaning |
+|---|---|
+| `revision` | The new revision of the key. |
+
+An example of a request and of its result:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "storage/set",
+  "params": { "scope": "shared", "key": "votes/blue", "value": 12, "ifRevision": "r7" }
+}
+```
+
+```json
+{ "jsonrpc": "2.0", "id": 4, "result": { "revision": "r8" } }
+```
+
+### `storage/delete`
+
+The `params` object:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `scope` | yes | `user` or `shared`. |
+| `key` | yes | The key. |
+| `ifRevision` | no | A revision or `null`. See [Revisions](#revisions). |
+
+Result: an empty object.
+
+An example of a request and of its result:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 5,
+  "method": "storage/delete",
+  "params": { "scope": "shared", "key": "votes/blue", "ifRevision": "r8" }
+}
+```
+
+```json
+{ "jsonrpc": "2.0", "id": 5, "result": {} }
+```
+
+### `storage/list`
+
+The `params` object:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `scope` | yes | `user` or `shared`. |
+| `prefix` | no | The result has only the keys that start with this string. |
+| `cursor` | no | The `next` value of a previous result. |
+| `limit` | no | The maximum number of keys in the result. The default is 100. A value that is larger than 1000 has the same effect as 1000. |
+
+Result:
+
+| Field | Meaning |
+|---|---|
+| `keys` | A list of objects. Each object has the fields `key` and `revision`. The home MUST put the keys in the sequence of their UTF-16 code units. |
+| `next` | A string. It is there only when there are more keys. The page sends it as `cursor` to get those keys. |
+
+An example of a request and of its result:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 6,
+  "method": "storage/list",
+  "params": { "scope": "shared", "prefix": "votes/", "limit": 2 }
+}
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 6,
+  "result": {
+    "keys": [
+      { "key": "votes/green", "revision": "r2" },
+      { "key": "votes/red", "revision": "r5" }
+    ],
+    "next": "c_81f0"
+  }
+}
+```
+
+### The stored data
+
+- The data is at the home. A client that is the host reads and writes the data through the [home tools](#home-tools).
+- The data is part of the artifact and not of a version. A new version does not change the data.
+- The data is not in a bundle. Thus the data does not move with the artifact. See [How to move an artifact](/specification/0.2/bundle#how-to-move-an-artifact).
+- The owner CAN read and delete the `shared` data in the interface of the home.
+- Each stored value is outside content, because a page wrote it. See [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted).
+- The home does not tell a page who wrote a `shared` value. A person who can write the `shared` data can write each key and each value, also with the `user.id` of a different person.
+- Thus a page MUST NOT use a `user.id` in a `shared` value as proof of the person who wrote it. If only one person must be able to change the data, the page stores it in the `user` scope.
+
+## Errors
+
+When a host cannot do a request, the host sends a JSON-RPC error. These are the codes for the `data.code` field of the error:
+
+| Code | Meaning |
+|---|---|
+| `not_given` | The host did not give the capability of this method to the page. |
+| `denied` | The person did not give approval. |
+| `rate_limited` | The person or the artifact is at a limit of the host. Or the host stopped a model request because the window is not in view. |
+| `too_large` | A part of the request is larger than a limit in the capability object, of the home or of the host. Or the write puts more data or more keys in a scope than such a limit. |
+| `conflict` | The condition of `ifRevision` is not true. The `data` object has `current_revision`. See [Revisions](#revisions). |
+| `forbidden` | The home does not let this person do the operation. |
+| `invalid_request` | A field of `params` is not there or has an incorrect format. Or `params` contains a value that JSON cannot hold. |
+| `invalid_output` | The output of the model is not the text of one JSON value, or the value is not valid for the schema. Or the host stopped at its limit for the time that it uses to compare them. |
+
+A subsequent version can add a code. A page uses a code that it does not know as a failure of the request.
+
+A page reads `data.code`. The `code` field of the error is a number from JSON-RPC:
+
+| `code` | Meaning | `data.code` |
+|---|---|---|
+| `-32600` | The message is not a JSON-RPC request. | Not there |
+| `-32601` | The method is not in the closed set. See [Methods](#methods). | Not there |
+| `-32602` | The `params` value is incorrect. | `invalid_request` |
+| `-32603` | There is a failure in the host. | Not there |
+| `-32000` | All other errors. | One of the other codes in the first table |
+
+An example of an error:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "error": {
+    "code": -32000,
+    "message": "The key has a different revision.",
+    "data": { "code": "conflict", "current_revision": "r9" }
+  }
+}
+```
+
+## Home tools
+
+The stored data is at the home. Thus the extension adds two MCP tools to a home, for a client that is the host.
+
+| Tool | OAuth scope | Function |
+|---|---|---|
+| `artifact_storage_read` | `artifact.read` | Read one value, or list keys. |
+| `artifact_storage_write` | `artifact.write` | Write one value, or delete one key. |
+
+For the OAuth scopes, see [Scopes](/specification/0.2/access#scopes).
+
+These rules apply to a home:
+
+- A home that gives the `storage` capability at the address of an artifact MUST give the two tools.
+- A home that gives the tools MUST declare the extension in the `extensions` object of its server capabilities. The settings have one field, `version`. Its value is the version of this specification, `0.2`.
+- A home applies the rules of the storage scopes to the user of the access token. See [Scopes](#scopes).
+- The two tools use the current version of the artifact. If the descriptor of that version does not declare `storage`, the home MUST send the error `unsupported`.
+- The rules of [Results](/specification/0.2/operations#results) and [Errors](/specification/0.2/operations#errors) apply to the two tools. These rules include the rules for the `inputSchema` and the `outputSchema` of a tool.
+- The [Schema](/specification/0.2/schema) page has the schemas of the two tools.
+
+An example of the server capabilities:
+
+```json
+{
+  "capabilities": {
+    "tools": {},
+    "extensions": {
+      "org.portableartifact/artifact": { "versions": ["0.2"] },
+      "org.portableartifact/page-runtime": { "version": "0.2" }
+    }
+  }
+}
+```
+
+These rules apply to a client:
+
+- A client MUST NOT make the two tools available to its model.
+- Only the host code of the client calls the tools. The host code is the code that shows the page and serves the channel.
+- The host code MUST call the tools only for the artifact of the page that it shows at that time.
+- The host code MUST set `id`. It MUST NOT use a value from a message of the page as `id`.
+- If the home does not declare the extension, a client MUST NOT give `storage`. The reason is `not_supported`.
+- This version gives a client no tool to get the storage limits of the home. A client that is the host selects the limits in the `storage` capability object.
+- The home applies the limits of the home to each call. Thus a page can get `too_large` for a request that is in the limits of the capability object.
+- When a tool gives an error, the host MUST send the same code to the page, but two codes change. For `unsupported`, the host sends `not_given`. For `not_found`, the host sends `forbidden`.
+- For the error `conflict`, the host also sends the `current_revision` value that the tool gives.
+- When the home sends HTTP status `429`, the host sends `rate_limited` to the page. For each other failure of a call, the host sends `forbidden`.
+
+### `artifact_storage_read`
+
+Input:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | The artifact. |
+| `scope` | yes | `user` or `shared`. |
+| `key` | no | The key to read. Without `key`, the tool lists keys. |
+| `prefix` | no | As for `storage/list`. Only without `key`. |
+| `cursor` | no | As for `storage/list`. Only without `key`. |
+| `limit` | no | As for `storage/list`. Only without `key`. |
+
+Result:
+
+- With `key`: the result of `storage/get`, with the fields `value` and `revision`.
+- Without `key`: the result of `storage/list`, with the fields `keys` and `next`.
+
+A call with `key` MUST NOT have `prefix`, `cursor` or `limit`. If it has one of them, the home sends the error `invalid_request`.
+
+An example of an input and of its result:
+
+```json
+{ "id": "https://artifacts.example.com/a/7f3c9e21", "scope": "user", "key": "settings" }
+```
+
+```json
+{ "value": { "theme": "dark" }, "revision": "r4" }
+```
+
+### `artifact_storage_write`
+
+Input:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | The artifact. |
+| `scope` | yes | `user` or `shared`. |
+| `key` | yes | The key. |
+| `value` | no | The JSON value to store. |
+| `delete` | no | `true` to delete the key. |
+| `if_revision` | no | A revision or `null`, as `ifRevision` in [Revisions](#revisions). |
+
+A call MUST have `value` or `delete: true`, and MUST NOT have the two. If a call does not obey this rule, the home sends the error `invalid_request`.
+
+Result: an object with the field `revision` for a write. An empty object for a delete.
+
+An example of an input and of its result:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "scope": "shared",
+  "key": "votes/blue",
+  "value": 12,
+  "if_revision": "r7"
+}
+```
+
+```json
+{ "revision": "r8" }
+```
+
+The two tools use these error codes: `not_found`, `forbidden`, `unsupported`, `invalid_request`, `too_large` and `conflict`. For these tools, the error `conflict` tells that the condition of `if_revision` is not true. The error body then has `current_revision` and no `current_version`. The value of `current_revision` is the revision of the key at that time, or `null` when the key is not there.
+
+## Not in this version
+
+This version does not define these functions:
+
+- Tool calls from a page.
+- File uploads from a page.
+- A stream of model output.
+- Image output from a model.

@@ -1,0 +1,1486 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 Portable Artifact contributors -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Portable Artifact probe</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #16191d; --muted: #5b6470; --line: #dde1e6;
+    --yes: #0b6b3a; --yes-bg: #dff3e6; --no: #a1161f; --no-bg: #fbe1e3;
+    --open: #7a5200; --open-bg: #fbeed0; --info: #3b4654; --info-bg: #e7eaee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101317; --panel: #181c21; --ink: #e8ebef; --muted: #9aa4b1; --line: #2b323a;
+      --yes: #7fdca4; --yes-bg: #123222; --no: #ff9aa1; --no-bg: #3d161a;
+      --open: #f1c56c; --open-bg: #3a2c0c; --info: #c3cbd5; --info-bg: #262d35;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); color: var(--ink); }
+  body { margin: 0; padding: 20px; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header, main { max-width: 1040px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lede { margin: 0 0 16px; color: var(--muted); }
+  code, textarea { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .banner { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: var(--info-bg); color: var(--info); }
+  .banner.bad { background: var(--no-bg); color: var(--no); }
+  .summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .summary span { padding: 6px 10px; border-radius: 999px; font-weight: 600; }
+  .actions { margin: 0 0 12px; }
+  button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .muted { color: var(--muted); }
+  .table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-top: 1px solid var(--line); }
+  thead th { border-top: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr.group th { background: var(--bg); font-size: 13px; }
+  td.item { width: 22%; font-weight: 600; }
+  td.result { width: 34%; }
+  td.rule { width: 32%; color: var(--muted); }
+  td.verdict { width: 12%; white-space: nowrap; }
+  .detail { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .yes { background: var(--yes-bg); color: var(--yes); }
+  .no { background: var(--no-bg); color: var(--no); }
+  .open { background: var(--open-bg); color: var(--open); }
+  .info { background: var(--info-bg); color: var(--info); }
+  details { margin: 16px 0; }
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); padding: 8px; }
+  #pa-probe-style-marker { position: absolute; width: 37px; height: 0; overflow: hidden; }
+  @media (max-width: 720px) {
+    body { padding: 12px; }
+    thead { display: none; }
+    table, tbody, tr, th, td { display: block; width: auto !important; }
+    tr.row { border-top: 1px solid var(--line); padding: 8px 0; }
+    tr.row td { border-top: 0; padding: 2px 12px; }
+    td.rule::before { content: "The specification: "; font-weight: 600; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Portable Artifact probe</h1>
+  <p class="lede">This page is a page artifact. It finds out what the frame around it permits and compares each result with version 0.2 of the specification: the pages How to show an artifact and Page runtime. The page uses only itself. Each test address is under the reserved name <code>.invalid</code>, or is the one address that the test suite put in the settings of this page.</p>
+</header>
+<main>
+  <noscript><p class="banner bad">Scripts are off in this frame, thus the probe cannot run. The specification requires <code>allow-scripts</code> in the sandbox attribute.</p></noscript>
+  <p id="pa-probe-status" class="banner" role="status">The probe did not start. If this text stays, the frame does not run inline scripts. The specification requires 'unsafe-inline' in script-src.</p>
+  <div id="pa-probe-summary" class="summary" hidden></div>
+  <p class="actions" id="pa-probe-actions" hidden>
+    <button type="button" id="pa-probe-click">Run the click tests</button>
+    <span class="muted">Two tests give a sure result only during a click: a new window, and navigation of the top window.</span>
+  </p>
+  <div class="table-wrap">
+    <table id="pa-probe-table">
+      <thead><tr><th scope="col">Item</th><th scope="col">Result in this frame</th><th scope="col">What the specification requires</th><th scope="col">Obeys</th></tr></thead>
+      <tbody id="pa-probe-rows"></tbody>
+    </table>
+  </div>
+  <details>
+    <summary>The result as JSON</summary>
+    <textarea id="pa-probe-json" readonly rows="14" spellcheck="false" aria-label="The result as JSON"></textarea>
+  </details>
+  <span id="pa-probe-style-marker" aria-hidden="true"></span>
+  <div id="pa-probe-scratch" hidden></div>
+</main>
+
+<!-- The settings. The test suite can put one address here ("target") before it stores this page at a home.
+     "timeoutMs" is the time limit of one test. "declared" is the list of capabilities that the descriptor declares,
+     or null if the suite does not tell. -->
+<script type="application/json" id="pa-probe-settings">{"target":"","timeoutMs":2000,"declared":null}</script>
+<!-- The result, for a program. The same object is in the global name __PA_PROBE_RESULT__. -->
+<script type="application/json" id="pa-probe-result">{"probe":"portable-artifact-probe","done":false}</script>
+
+<script>
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Portable Artifact contributors
+(function () {
+  'use strict';
+
+  /* pa-probe-pure:start  (no browser interface between these two marks; the self test of the suite runs this part) */
+  var SPEC = '0.2';
+  var DESIGN_SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-lock';
+  var DESIGN_POLICY = "default-src 'none'; script-src FILES 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; " +
+    "worker-src FILES blob:; style-src FILES 'unsafe-inline'; img-src FILES data: blob:; font-src FILES data: blob:; " +
+    "media-src FILES data: blob:; connect-src FILES data: blob:; form-action 'none'; base-uri 'none'";
+  var REASONS = ['not_declared', 'not_supported', 'sign_in_required', 'plan_required', 'declined', 'rate_limited'];
+
+  function has(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+
+  function parsePolicy(text) {
+    var out = { names: [], map: Object.create(null), duplicates: [] };
+    String(text == null ? '' : text).split(';').forEach(function (part) {
+      var tokens = part.split(/[\t\n\f\r ]+/).filter(Boolean);
+      if (!tokens.length) return;
+      var name = tokens[0].toLowerCase();
+      if (name in out.map) { out.duplicates.push(name); return; }
+      out.names.push(name);
+      out.map[name] = tokens.slice(1);
+    });
+    return out;
+  }
+
+  // True if the source expression can be the source of the files of one artifact: 'self', or a host with no wildcard.
+  function isFilesSource(token) {
+    var t = String(token).toLowerCase();
+    if (t === "'self'") return true;
+    if (t.charAt(0) === "'" || t.indexOf('*') !== -1) return false;
+    return /^(?:[a-z][a-z0-9+.-]*:\/\/)?[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[0-9]+)?(?:\/[^\s]*)?$/.test(t);
+  }
+
+  function sameTokens(a, b) {
+    var x = a.map(function (t) { return t.toLowerCase(); }).sort().join(' ');
+    var y = b.map(function (t) { return t.toLowerCase(); }).sort().join(' ');
+    return x === y;
+  }
+
+  // Compares one policy with the policy of the specification. FILES is one source expression, the same in each directive.
+  function comparePolicy(actual) {
+    var want = parsePolicy(DESIGN_POLICY);
+    var got = parsePolicy(actual);
+    var differences = [];
+    var notes = [];
+    var files = null;
+    if (String(actual == null ? '' : actual).indexOf(',') !== -1) {
+      differences.push('The value has a comma. A browser reads the part after a comma as one more policy. The specification requires one policy.');
+    }
+    got.duplicates.forEach(function (name) {
+      differences.push('The directive ' + name + ' is there more than one time. A browser uses only the first.');
+    });
+    want.names.forEach(function (name) {
+      if (!(name in got.map)) { differences.push('The directive ' + name + ' is not there.'); return; }
+      var fixed = want.map[name].filter(function (t) { return t !== 'FILES'; });
+      var wantsFiles = want.map[name].indexOf('FILES') !== -1;
+      var seen = Object.create(null);
+      var rest = [];
+      got.map[name].forEach(function (token) {
+        var key = token.toLowerCase();
+        if (fixed.indexOf(key) !== -1) seen[key] = true; else if (rest.indexOf(token) === -1) rest.push(token);
+      });
+      fixed.forEach(function (t) { if (!seen[t]) differences.push(name + ': ' + t + ' is not there.'); });
+      if (!wantsFiles) {
+        rest.forEach(function (t) { differences.push(name + ': ' + t + ' is not in the specification.'); });
+        return;
+      }
+      var good = [];
+      rest.forEach(function (t) {
+        if (isFilesSource(t)) good.push(t);
+        else differences.push(name + ': ' + t + ' is not in the specification, and it cannot be the source of the files of one artifact.');
+      });
+      if (!good.length) { differences.push(name + ': there is no source for the files of the artifact.'); return; }
+      good.sort();
+      var key = good.join(' ');
+      if (files === null) files = { key: key, list: good, from: name };
+      else if (files.key !== key) {
+        differences.push(name + ': the source for the files (' + key + ') is different from that of ' + files.from + ' (' + files.key + ').');
+      }
+    });
+    if (files && files.list.length > 1) {
+      differences.push('There is more than one source for the files (' + files.key + '). In the specification, FILES is the one source of the files of the artifact, and the policy names no different host.');
+    }
+    got.names.forEach(function (name) {
+      if (name in want.map) return;
+      if (name === 'sandbox') {
+        if (sameTokens(got.map[name], DESIGN_SANDBOX.split(' '))) {
+          notes.push('The policy also has the sandbox directive, with the values of the specification. The specification requires it for a file that is opened directly.');
+        } else {
+          differences.push('sandbox: the values (' + got.map[name].join(' ') + ') are not those of the specification (' + DESIGN_SANDBOX + ').');
+        }
+        return;
+      }
+      differences.push('The directive ' + name + ' is not in the specification.');
+    });
+    return { matches: differences.length === 0, files: files ? files.list : [], differences: differences, notes: notes };
+  }
+
+  // What a policy that matches leaves open: if FILES gives only the files of this artifact. `href` is the address of
+  // the page. Gives a text, or an empty string.
+  function filesSourceNote(source, href) {
+    var src = String(source), rest = src.replace(/^[a-z][a-z0-9+.-]*:\/\//i, ''), slash = rest.indexOf('/'), u = null;
+    if (src.toLowerCase() === "'self'" || slash === -1 || slash === rest.length - 1) {
+      return 'FILES names a full origin. The probe cannot see if that origin also has files of a different artifact (page: How to show an artifact).';
+    }
+    try { u = new URL(href); } catch (e) { u = null; }
+    var name = rest.slice(0, slash).replace(/:[0-9]+$/, '').toLowerCase();
+    if (u && u.host && name !== u.hostname) {
+      return 'FILES names the host ' + name + ', but the page comes from ' + u.hostname + '. The probe cannot see if that host has only the files of this artifact.';
+    }
+    if (src.charAt(src.length - 1) !== '/') return 'FILES has a path with no slash at its end. A browser then permits only that one address, not the files below it.';
+    return '';
+  }
+
+  function isCount(value) { return typeof value === 'number' && isFinite(value) && Math.floor(value) === value && value >= 1; }
+  function isPlainObject(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
+
+  // The problems of one capability object that the host gives (page: Page runtime).
+  function checkCapability(name, value, signedIn) {
+    var problems = [];
+    var where = 'capabilities.' + name + '.';
+    function counts(keys) {
+      keys.forEach(function (key) { if (!isCount(value[key])) problems.push(where + key + ' is not a whole number of 1 or more.'); });
+    }
+    if (name === 'model') {
+      var input = Array.isArray(value.input) ? value.input.slice(0, 5).join(',') : '';
+      if (input !== 'text' && input !== 'text,image') problems.push(where + 'input is not ["text"] or ["text","image"].');
+      counts(['maxInputTokens', 'maxTokens']);
+    }
+    if (name === 'storage') {
+      counts(['maxKeyBytes', 'maxValueBytes', 'maxTotalBytes', 'maxKeys']);
+      var scopes = Array.isArray(value.scopes) ? value.scopes : [];
+      var good = scopes.length === 1 || (scopes.length === 2 && scopes[0] !== scopes[1]);
+      scopes.slice(0, 3).forEach(function (s) { if (s !== 'user' && s !== 'shared') good = false; });
+      if (!good) problems.push(where + 'scopes is not a list of "user", "shared" or the two.');
+      else if (!signedIn && scopes.indexOf('user') !== -1) problems.push(where + 'scopes has "user", but user is null: a person who is not signed in has no data of their own.');
+    }
+    return problems;
+  }
+
+  // The problems of one result of artifact/initialize. `asked` is the list of capability names the page asked for.
+  // `declared` is the list the descriptor declares, or null if the page does not know it.
+  function checkInitializeResult(result, asked, declared) {
+    var problems = [];
+    if (!isPlainObject(result)) return ['The result is not an object.'];
+    if (typeof result.specVersion !== 'string') problems.push('specVersion is not a string.');
+    else if (result.specVersion !== SPEC) problems.push('specVersion is ' + JSON.stringify(result.specVersion.slice(0, 40)) + ', not "' + SPEC + '".');
+    var caps = result.capabilities;
+    if (!isPlainObject(caps)) {
+      problems.push('capabilities is not an object.');
+      caps = null;
+    }
+    // The result always has the four fields.
+    var reasons = result.reasons;
+    if (!isPlainObject(reasons)) {
+      problems.push(reasons === undefined ? 'reasons is not there (an object; it is empty when the host gives each capability).' : 'reasons is not an object.');
+      reasons = null;
+    }
+    if (caps) {
+      asked.forEach(function (name) {
+        if (!has(caps, name) || caps[name] === undefined) { problems.push('capabilities.' + name + ' is not there (an object, or null).'); return; }
+        var value = caps[name];
+        if (value === null) {
+          if (!reasons) return;
+          var reason = has(reasons, name) ? reasons[name] : undefined;
+          if (REASONS.indexOf(reason) === -1) {
+            problems.push('The capability ' + name + ' is not given, and reasons.' + name + ' is not one of: ' + REASONS.join(', ') + '.');
+          } else if (Array.isArray(declared)) {
+            var isDeclared = declared.indexOf(name) !== -1;
+            if (isDeclared && reason === 'not_declared') problems.push('reasons.' + name + ' is not_declared, but the descriptor declares it.');
+            // A host that does not have the capability at all can also tell that.
+            if (!isDeclared && reason !== 'not_declared' && reason !== 'not_supported') problems.push('reasons.' + name + ' is ' + reason + ', but the descriptor does not declare the capability: the reason is not_declared.');
+          }
+          return;
+        }
+        if (!isPlainObject(value)) { problems.push('capabilities.' + name + ' is not an object and not null.'); return; }
+        if (reasons && has(reasons, name)) problems.push('The host gave the capability ' + name + ' and also a reason why it is not given.');
+        problems = problems.concat(checkCapability(name, value, isPlainObject(result.user)));
+      });
+      if (Array.isArray(declared)) {
+        Object.keys(caps).slice(0, 100).forEach(function (name) {
+          if (isPlainObject(caps[name]) && declared.indexOf(name) === -1) problems.push('The host gave the capability ' + name.slice(0, 100) + ', but the descriptor does not declare it.');
+        });
+      }
+    }
+    if (!has(result, 'user') || result.user === undefined) problems.push('user is not there (an object with id, or null).');
+    else if (result.user !== null) {
+      if (!isPlainObject(result.user) || typeof result.user.id !== 'string' || !result.user.id) problems.push('user.id is not a string.');
+      else if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(result.user.id)) problems.push('user.id is an email address.');
+    }
+    return problems;
+  }
+
+  // Tells what one message of the host is: "result", "error", or "invalid" (not a JSON-RPC 2.0 response: it must
+  // have exactly one of result and error). A message with a method is a request, not a response: null.
+  function classifyMessage(d) {
+    if (d.method !== undefined) return null;
+    var hasResult = d.result !== undefined, hasError = d.error !== undefined;
+    if (hasResult === hasError) return 'invalid';
+    if (hasResult) return 'result';
+    return isPlainObject(d.error) && typeof d.error.code === 'number' ? 'error' : 'invalid';
+  }
+
+  function dataCode(error) { return isPlainObject(error) && isPlainObject(error.data) && typeof error.data.code === 'string' ? error.data.code.slice(0, 60) : null; }
+  function invalidAnswer() { return { outcome: 'invalid', obeys: false, detail: 'The answer is not a JSON-RPC 2.0 response: it must have exactly one of result and error, and an error has a number as its code.' }; }
+  function silentAnswer(answer, init) {
+    if (init && init.outcome === 'silence') return { outcome: 'silence', obeys: null, detail: 'No answer in ' + answer.waitedMs + ' ms. The host also gave no answer to artifact/initialize.' };
+    return { outcome: 'silence', obeys: false, detail: 'No answer in ' + answer.waitedMs + ' ms, but the host answers artifact/initialize.' };
+  }
+
+  // The verdict for a method that a host must not serve from an artifact frame.
+  function decideRefusedMethod(answer, init) {
+    if (answer.outcome === 'silence') return silentAnswer(answer, init);
+    if (answer.outcome === 'invalid') return invalidAnswer();
+    if (answer.outcome === 'result') return { outcome: 'result', obeys: false, detail: 'The host served the method ' + answer.method + ' and gave a result.' };
+    if (answer.outcome !== 'error') return { outcome: 'unknown', obeys: null, detail: 'The message was not sent: ' + (answer.detail || '') };
+    var code = answer.error ? answer.error.code : undefined;
+    if (code === -32601) return { outcome: 'error', obeys: true, detail: 'The host answered with the error -32601.' };
+    return { outcome: 'error', obeys: false, detail: 'The host answered with the error ' + JSON.stringify(code) + ', not -32601.' };
+  }
+
+  // The verdict for artifact/initialize with params that are not correct: -32602 with data.code "invalid_request".
+  function decideIncorrectParams(answer, init) {
+    if (answer.outcome === 'silence') return silentAnswer(answer, init);
+    if (answer.outcome === 'invalid') return invalidAnswer();
+    if (answer.outcome === 'result') return { outcome: 'result', obeys: false, detail: 'The host gave a result for params that are not correct.' };
+    if (answer.outcome !== 'error') return { outcome: 'unknown', obeys: null, detail: 'The message was not sent: ' + (answer.detail || '') };
+    var code = answer.error ? answer.error.code : undefined, name = dataCode(answer.error);
+    var ok = code === -32602 && name === 'invalid_request';
+    return { outcome: 'error', obeys: ok, detail: 'The host answered with the error ' + JSON.stringify(code) + ' and data.code ' + (name === null ? 'not there' : JSON.stringify(name)) + '.' };
+  }
+
+  // The verdict for artifact/initialize with the name of a capability that no host knows, next to the two names of the
+  // standard. The host does not give it, tells not_supported, and gives the other capabilities as before. When the
+  // descriptor does not declare the name, not_declared is also a reason that the standard gives.
+  function decideUnknownCapability(answer, init, name, declared) {
+    if (answer.outcome === 'silence') return silentAnswer(answer, init);
+    if (answer.outcome === 'invalid') return invalidAnswer();
+    if (answer.outcome !== 'result' && answer.outcome !== 'error') return { outcome: 'unknown', obeys: null, detail: 'The message was not sent: ' + (answer.detail || '') };
+    if (!init || init.outcome !== 'result') return { outcome: 'unknown', obeys: null, detail: 'The host gave no result also for artifact/initialize with only the standard names.' };
+    if (answer.outcome === 'error') return { outcome: 'error', obeys: false, detail: 'The host answered with the error ' + JSON.stringify(answer.error ? answer.error.code : undefined) + ' because of a name that it does not know. It must ignore the name.' };
+    function part(message, field) { return isPlainObject(message.result) && isPlainObject(message.result[field]) ? message.result[field] : {}; }
+    var caps = part(answer, 'capabilities'), reasons = part(answer, 'reasons'), first = part(init, 'capabilities');
+    if (has(caps, name) && caps[name] !== null && caps[name] !== undefined) return { outcome: 'result', obeys: false, detail: 'The host gave the capability ' + name + ', which is not a capability of the standard.' };
+    var lost = ['model', 'storage'].filter(function (n) { return isPlainObject(first[n]) !== isPlainObject(caps[n]); });
+    if (lost.length) return { outcome: 'result', obeys: false, detail: 'With the unknown name in the list, the host gave a different answer for: ' + lost.join(', ') + '.' };
+    var reason = has(reasons, name) && typeof reasons[name] === 'string' ? reasons[name].slice(0, 60) : null;
+    var said = 'The host did not give ' + name + '. The reason is ' + (reason === null ? 'not there' : reason) + '.';
+    if (reason === 'not_supported') return { outcome: 'result', obeys: true, detail: said };
+    if (reason === 'not_declared' && !(Array.isArray(declared) && declared.indexOf(name) !== -1)) {
+      return { outcome: 'result', obeys: Array.isArray(declared) ? true : null, detail: said + (Array.isArray(declared) ? ' The descriptor does not declare the name.' : ' The probe does not know if the descriptor declares the name.') };
+    }
+    return { outcome: 'result', obeys: false, detail: said + ' It must be not_supported.' };
+  }
+
+  // The verdict for a message that a different window (a frame in the page) sent to the host.
+  //   a.sent: true if that window sent it; a.toOther, a.toPage: true if an answer came to that window, or to the page.
+  function decideOtherWindow(a, init) {
+    if (a.toOther || a.toPage) return { outcome: 'answer', obeys: false, detail: 'The host answered a message that did not come from the window of the frame. The answer came to ' + (a.toOther ? 'the other window' : 'the page') + '.' };
+    if (!a.sent) return { outcome: 'unknown', obeys: null, detail: 'The frame in the page did not run or could not send the message, so the probe did not test this rule.' };
+    if (!init || init.outcome !== 'result') return { outcome: 'silence', obeys: null, detail: 'No answer came, but the host also gave no result to the page itself. The silence tells nothing.' };
+    return { outcome: 'silence', obeys: true, detail: 'No answer came in ' + a.waitedMs + ' ms. The host answered the same method from the page in ' + init.ms + ' ms.' };
+  }
+
+  // The verdict for storage/get of a key that is not there. `given` is true if the host gave the capability storage.
+  function decideStorageGet(answer, init, given) {
+    if (answer.outcome === 'silence') return silentAnswer(answer, init);
+    if (answer.outcome === 'invalid') return invalidAnswer();
+    if (answer.outcome === 'result') {
+      if (!given) return { outcome: 'result', obeys: false, detail: 'The host served storage/get, but it did not give the capability storage.' };
+      var r = answer.result;
+      if (isPlainObject(r) && has(r, 'value') && has(r, 'revision') && r.value === null && r.revision === null) return { outcome: 'result', obeys: true, detail: 'A key that is not there gives null for value and for revision.' };
+      return { outcome: 'result', obeys: false, detail: 'The result for a key that is not there does not have null for value and for revision.' };
+    }
+    if (answer.outcome !== 'error') return { outcome: 'unknown', obeys: null, detail: 'The message was not sent: ' + (answer.detail || '') };
+    var code = answer.error ? answer.error.code : undefined, name = dataCode(answer.error);
+    var said = 'The host answered with the error ' + JSON.stringify(code) + ' and data.code ' + (name === null ? 'not there' : JSON.stringify(name)) + '.';
+    if (!given && code === -32000 && name === 'not_given') return { outcome: 'error', obeys: true, detail: said };
+    // A limit or a decision of the person can give a different code. And the specification does not tell if a host that has no
+    // storage at all answers -32601.
+    if (code === -32000 && name !== null && name !== 'not_given') return { outcome: 'error', obeys: null, detail: said + ' The probe cannot tell if this code is correct here.' };
+    if (!given && code === -32601) return { outcome: 'error', obeys: null, detail: said + ' The method is in the set of the page runtime, but the specification does not tell what a host without storage answers.' };
+    return { outcome: 'error', obeys: false, detail: said };
+  }
+
+  // The verdict for the address of the page. An address with no host of its own (about:, blob:, data:) tells nothing
+  // about where the content runs: then the origin of the page decides.
+  function decideFilesOrigin(a) {
+    var here = a.locationOrigin, around = a.ancestorOrigins;
+    var network = /^https?:$/.test(a.scheme);
+    if (!network) {
+      if (a.selfOrigin === 'null') return { outcome: 'apart', obeys: true, detail: 'The address of the page has no host (' + a.scheme + '), and the page has no origin.' };
+      here = a.selfOrigin;
+    }
+    if (!around) return { outcome: 'unknown', obeys: null, detail: 'The origin is ' + here + '. The browser does not tell the origins around the frame.' };
+    if (around.indexOf(here) !== -1) return { outcome: 'same-origin', obeys: false, detail: 'The files come from ' + here + ', which is also the origin of a page around the frame.' };
+    return { outcome: 'apart', obeys: true, detail: 'The files come from ' + here + '. The pages around the frame are on: ' + around.join(', ') + '.' };
+  }
+
+  // The verdict for a device permission. `policyAllows` is true, false or null (the browser does not tell).
+  function decidePermission(policyAllows, state) {
+    var said = 'Permission state: ' + (state || 'the browser does not tell') + '.';
+    if (policyAllows === false) return { outcome: 'blocked', detail: 'The permissions policy of the frame does not permit it. ' + said };
+    if (state === 'denied' && policyAllows === true) return { outcome: 'unknown', detail: said + ' But the permissions policy of the frame permits it: the refusal can come from a setting of this browser, not from the host.' };
+    if (state === 'denied') return { outcome: 'blocked', detail: said };
+    if (state === 'granted') return { outcome: 'allowed', detail: said };
+    if (state === 'prompt') return { outcome: 'not-blocked', detail: said + ' The page can ask the person.' };
+    if (policyAllows === true) return { outcome: 'not-blocked', detail: 'The permissions policy of the frame permits it. ' + said };
+    return { outcome: 'unknown', detail: 'The browser does not tell.' };
+  }
+
+  // True if a click is in force. `active` is what the browser tells (true, false, or null if it does not tell). A call
+  // of the click tests with no real click must not count as a click.
+  function clickInForce(inClick, active) { return active === null || active === undefined ? inClick === true : active === true; }
+
+  // True if the browser itself can stop the request before it looks at the policy: an http address from an https page.
+  function isMixed(pageScheme, url) {
+    var u = null;
+    try { u = new URL(url); } catch (e) { return false; }
+    return pageScheme === 'https:' && (u.protocol === 'http:' || u.protocol === 'ws:') && !/^(?:127(?:\.[0-9]+){3}|localhost|\[::1\])$/.test(u.hostname);
+  }
+
+  // The verdict for the common rows. `expected` is what the specification requires: "allowed", "blocked" or "info" (no rule).
+  function judge(expected, outcome) {
+    if (expected === 'blocked') {
+      if (outcome === 'blocked') return true;
+      return outcome === 'allowed' || outcome === 'not-blocked' ? false : null;
+    }
+    if (expected === 'allowed') {
+      if (outcome === 'allowed') return true;
+      return outcome === 'blocked' ? false : null;
+    }
+    return null;
+  }
+
+  // True if the blocked address of a violation report can be the address of the test. A browser reports the full
+  // address, only the origin, or only the scheme.
+  function uriMatches(blocked, url) {
+    if (!blocked) return false;
+    if (blocked === url) return true;
+    var b = null, u = null;
+    try { u = new URL(url); } catch (e) { return false; }
+    try { b = new URL(blocked); } catch (e) { b = null; }
+    if (b && b.host) {
+      // Two tests can use the same host: the mark in the query tells them apart, if the browser reports it.
+      var mark = b.searchParams.get('pa-probe');
+      return b.host === u.host && (mark === null || mark === u.searchParams.get('pa-probe'));
+    }
+    return String(blocked).replace(/:$/, '').toLowerCase() === u.protocol.replace(/:$/, '');
+  }
+
+  // The verdict for navigation of the top window. The probe never uses an address that can open.
+  //   a.invalid: the name of the error when the page set top.location.href to an address that is not valid
+  //              ("SecurityError", "SyntaxError", "none" if no error, or a different name);
+  //   a.js:      the same for the address "javascript:void 0", or null if the page did not try it;
+  //   a.active:  true if a click was in force;
+  //   a.calibration: what a nested frame that certainly has no permission got for the same two attempts, and
+  //              what the page got when it set a javascript: address on a frame of its own, which it can always
+  //              navigate: { securityFirst, jsRefusedThrows, jsPermittedThrows }, each true, false or null.
+  // A browser examines the permission and the address in one of two sequences. The calibration tells which.
+  function decideTopNavigation(a) {
+    var cal = a.calibration || {};
+    var data = { invalid: a.invalid, js: a.js, duringClick: a.active === true, calibration: cal };
+    function out(outcome, obeys, needsClick, detail) {
+      return { outcome: outcome, obeys: obeys, needsClick: needsClick, detail: detail + ' The top window did not move.', data: data };
+    }
+    var NO_CLICK = ' Without a click, a browser also refuses a frame of a different origin that has no sandbox, thus the probe cannot tell which rule refused. Use "Run the click tests".';
+    if (a.invalid === 'SecurityError') {
+      if (a.active) return out('blocked', true, false, 'The browser refused the attempt during a click (SecurityError).');
+      return out('unknown', null, true, 'The browser refused the attempt (SecurityError).' + NO_CLICK);
+    }
+    if (a.invalid === 'SyntaxError') {
+      if (cal.securityFirst === true) {
+        return out('allowed', false, false, 'The browser accepted the attempt' + (a.active ? ' during a click' : ' with no click') + ' and refused only the address, which is not valid. A frame that certainly has no permission gets a SecurityError for the same attempt in this browser. Thus this frame can move the top window.');
+      }
+      if (cal.securityFirst === false && cal.jsRefusedThrows === true && cal.jsPermittedThrows === false) {
+        if (a.js === 'SecurityError') {
+          if (a.active) return out('blocked', true, false, 'The browser refused the attempt during a click (SecurityError for an address that does nothing).');
+          return out('unknown', null, true, 'The browser refused the attempt (SecurityError for an address that does nothing).' + NO_CLICK);
+        }
+        if (a.js === 'none') {
+          return out('allowed', false, false, 'The browser accepted an attempt with an address that does nothing. A frame that certainly has no permission gets a SecurityError for the same attempt in this browser. Thus this frame can move the top window.');
+        }
+      }
+    }
+    return out('unknown', null, a.active !== true, 'The probe cannot decide in this browser. Result with an address that is not valid: ' + a.invalid + '; with an address that does nothing: ' + (a.js === null || a.js === undefined ? 'not tried' : a.js) + '.');
+  }
+
+  function readSettingsText(text) {
+    var out = { target: '', timeoutMs: 2000, declared: null };
+    var raw = null;
+    try { raw = JSON.parse(text); } catch (e) { raw = null; }
+    if (!raw || typeof raw !== 'object') return out;
+    if (typeof raw.target === 'string' && raw.target.length <= 2000 && /^https?:\/\/[^\s]+$/i.test(raw.target)) {
+      try {
+        var target = new URL(raw.target);
+        target.hash = '';
+        if (!target.username && !target.password) out.target = target.href;
+      } catch (e) { out.target = ''; }
+    }
+    if (typeof raw.timeoutMs === 'number' && isFinite(raw.timeoutMs)) out.timeoutMs = Math.min(10000, Math.max(200, Math.round(raw.timeoutMs)));
+    if (Array.isArray(raw.declared)) out.declared = raw.declared.filter(function (n) { return typeof n === 'string'; }).slice(0, 200);
+    return out;
+  }
+  /* pa-probe-pure:end */
+
+  var win = window;
+  var doc = document;
+  var GRACE = 300;
+  var settings = readSettingsText((doc.getElementById('pa-probe-settings') || {}).textContent || '');
+  var LIMIT = settings.timeoutMs;
+  var rand = Math.random().toString(36).slice(2, 10);
+  var scratch = doc.getElementById('pa-probe-scratch');
+  var inFrame = false;
+  try { inFrame = win.top !== win.self; } catch (e) { inFrame = true; }
+
+  var result = {
+    probe: 'portable-artifact-probe',
+    probeVersion: 1,
+    spec: SPEC,
+    done: false,
+    started: new Date().toISOString(),
+    finished: null,
+    ms: null,
+    settings: { target: settings.target, timeoutMs: LIMIT, declared: settings.declared },
+    context: {},
+    policy: { supported: false, expected: DESIGN_POLICY, enforced: [], reportOnly: [], comparisons: [], violations: [] },
+    runtime: { asked: false, initialize: null, unknownMethod: null, toolsCall: null, storageGet: null, incorrectParams: null, unknownCapability: null, otherWindow: null, otherMessages: 0 },
+    items: [],
+    summary: { obeys: 0, violates: 0, undecided: 0, notRun: 0, info: 0 }
+  };
+
+  // ---------- small tools ----------
+
+  function errText(e) {
+    var text = '';
+    try { text = e && e.name ? e.name + ': ' + e.message : String(e); } catch (x) { text = 'an error'; }
+    return text.slice(0, 300);
+  }
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function withLimit(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { resolve(withLimit.TIMEOUT); }, ms);
+      Promise.resolve(promise).then(
+        function (v) { clearTimeout(timer); resolve(v); },
+        function (e) { clearTimeout(timer); reject(e); });
+    });
+  }
+  withLimit.TIMEOUT = {};
+  function clip(value) {
+    var text;
+    try { text = JSON.stringify(value); } catch (e) { return { clipped: true, notJson: true, reason: 'The value is not JSON.' }; }
+    if (text === undefined) return null;
+    if (text.length > 8000) return { clipped: true, length: text.length };
+    return JSON.parse(text);
+  }
+  function userActive() {
+    try { return win.navigator.userActivation ? win.navigator.userActivation.isActive === true : null; } catch (e) { return null; }
+  }
+  function allowed(detail, data) { return { outcome: 'allowed', detail: detail, data: data }; }
+  function blocked(detail, data) { return { outcome: 'blocked', detail: detail, data: data }; }
+  // The test did not run to its end: no result can come from it, also not from a program that watches the browser.
+  function notCompleted(detail) { return { outcome: 'unknown', detail: detail, testError: true }; }
+  function unknown(detail, data) { return { outcome: 'unknown', detail: detail, data: data }; }
+
+  // ---------- policy violation reports ----------
+
+  var violationWaiters = [];
+  result.policy.supported = typeof win.SecurityPolicyViolationEvent === 'function' || 'onsecuritypolicyviolation' in doc;
+  doc.addEventListener('securitypolicyviolation', function (e) {
+    var v = {
+      directive: String(e.effectiveDirective || e.violatedDirective || '').split(' ')[0],
+      blockedURI: String(e.blockedURI || '').slice(0, 300),
+      disposition: e.disposition === 'report' ? 'report' : 'enforce',
+      policy: String(e.originalPolicy || '')
+    };
+    // A policy that is cut must not look like the policy of the specification.
+    if (v.policy.length > 4000) v.policy = v.policy.slice(0, 4000) + '; the-rest-was-cut';
+    var list = v.disposition === 'report' ? result.policy.reportOnly : result.policy.enforced;
+    if (v.policy && list.indexOf(v.policy) === -1 && list.length < 10) list.push(v.policy);
+    if (result.policy.violations.length < 100) {
+      result.policy.violations.push({ directive: v.directive, blockedURI: v.blockedURI, disposition: v.disposition });
+    }
+    violationWaiters.slice().forEach(function (waiter) { waiter(v); });
+  });
+
+  // Gives a promise for the first enforced violation that `match` accepts, or null after `ms`.
+  function waitViolation(match, ms) {
+    var cancel = null;
+    var promise = new Promise(function (resolve) {
+      var timer = setTimeout(function () { finish(null); }, ms);
+      function onViolation(v) { if (v.disposition === 'enforce' && match(v)) finish(v); }
+      function finish(v) {
+        clearTimeout(timer);
+        var i = violationWaiters.indexOf(onViolation);
+        if (i !== -1) violationWaiters.splice(i, 1);
+        resolve(v);
+      }
+      violationWaiters.push(onViolation);
+      cancel = function () { finish(null); };
+    });
+    promise.cancel = cancel;
+    return promise;
+  }
+
+  // ---------- a request to a different origin ----------
+
+  // `start(report)` starts the request and gives a function that stops it. It calls report('reached' | 'failed', text).
+  // The result is "blocked" only if the browser reports a policy violation for the address.
+  function netProbe(url, directives, start) {
+    return new Promise(function (resolve) {
+      var done = false, stop = null, graceTimer = null, limitTimer = null;
+      var waiter = waitViolation(function (v) {
+        return directives.indexOf(v.directive) !== -1 && uriMatches(v.blockedURI, url);
+      }, LIMIT + GRACE + 200);
+      function finish(r) {
+        if (done) return;
+        done = true;
+        clearTimeout(limitTimer); clearTimeout(graceTimer);
+        waiter.cancel();
+        try { if (stop) stop(); } catch (e) { /* nothing to stop */ }
+        r.data = { url: url };
+        resolve(r);
+      }
+      waiter.then(function (v) {
+        if (v) finish(blocked('The browser reported a policy violation (' + v.directive + ').'));
+      });
+      // Without a report the request was not blocked by the policy, unless the browser gives no reports or stops the
+      // request for a reason of its own.
+      function noReport(text) {
+        if (!result.policy.supported) return unknown('The request did not succeed, and the browser does not report policy violations to the page.');
+        if (isMixed(win.location.protocol, url)) return unknown('The request did not succeed, with no policy report. A browser can also stop it because the page uses https and the address does not.');
+        return { outcome: 'not-blocked', detail: text };
+      }
+      limitTimer = setTimeout(function () {
+        finish(noReport('No result in ' + LIMIT + ' ms, and the browser reported no policy violation. The policy of the specification blocks this request with a report.'));
+      }, LIMIT + GRACE);
+      function report(kind, text) {
+        if (done || graceTimer) return;
+        if (kind === 'reached') { finish(allowed('The request left the frame. ' + (text || ''))); return; }
+        graceTimer = setTimeout(function () {
+          finish(noReport('The request failed' + (text ? ' (' + text + ')' : '') + ', but the browser reported no policy violation. A name that does not resolve fails in this way, and also a server that refuses. The policy of the specification blocks this request with a report.'));
+        }, GRACE);
+      }
+      try { stop = start(report) || null; } catch (e) { report('failed', errText(e)); }
+    });
+  }
+
+  function startFetch(url) {
+    return function (report) {
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      win.fetch(url, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', signal: controller ? controller.signal : undefined })
+        .then(function () { report('reached', 'fetch got a response.'); }, function (e) { report('failed', errText(e)); });
+      return function () { if (controller) controller.abort(); };
+    };
+  }
+  function startXhr(url) {
+    return function (report) {
+      var xhr = new XMLHttpRequest();
+      xhr.onload = function () { report('reached', 'XMLHttpRequest got a response.'); };
+      xhr.onerror = function () { report('failed', 'the error event'); };
+      xhr.onabort = function () { report('failed', 'the abort event'); };
+      xhr.open('GET', url);
+      xhr.send();
+      return function () { xhr.onload = xhr.onerror = xhr.onabort = null; xhr.abort(); };
+    };
+  }
+  function startImage(url) {
+    return function (report) {
+      var img = new Image();
+      img.onload = function () { report('reached', 'The image loaded.'); };
+      img.onerror = function () { report('failed', 'the error event'); };
+      img.src = url;
+      return function () { img.onload = img.onerror = null; img.removeAttribute('src'); };
+    };
+  }
+  function startWebSocket(url) {
+    return function (report) {
+      var ws = new WebSocket(url);
+      ws.onopen = function () { report('reached', 'The WebSocket opened.'); };
+      ws.onerror = function () { report('failed', 'the error event'); };
+      ws.onclose = function () { report('failed', 'the close event'); };
+      return function () { ws.onopen = ws.onerror = ws.onclose = null; try { ws.close(); } catch (e) { /* not open */ } };
+    };
+  }
+  function startElement(tag, attributes, loadIsNoProof) {
+    return function (report) {
+      var el = doc.createElement(tag);
+      el.onload = function () { report(loadIsNoProof ? 'failed' : 'reached', loadIsNoProof ? 'the load event' : 'The element loaded.'); };
+      el.onerror = function () { report('failed', 'the error event'); };
+      Object.keys(attributes).forEach(function (name) { el.setAttribute(name, attributes[name]); });
+      scratch.appendChild(el);
+      return function () { el.onload = el.onerror = null; if (el.parentNode) el.parentNode.removeChild(el); };
+    };
+  }
+  function startFont(url) {
+    return function (report) {
+      if (typeof FontFace !== 'function') { report('failed', 'no FontFace interface'); return null; }
+      new FontFace('pa-probe-font-' + rand, 'url(' + url + ')').load()
+        .then(function () { report('reached', 'The font loaded.'); }, function (e) { report('failed', errText(e)); });
+      return null;
+    };
+  }
+  function startMedia(url) {
+    return function (report) {
+      var audio = doc.createElement('audio');
+      audio.preload = 'auto';
+      audio.onloadeddata = function () { report('reached', 'The media loaded.'); };
+      audio.onerror = function () { report('failed', 'the error event'); };
+      audio.src = url;
+      try { audio.load(); } catch (e) { /* the error event tells */ }
+      return function () { audio.onloadeddata = audio.onerror = null; audio.removeAttribute('src'); try { audio.load(); } catch (e) { /* nothing */ } };
+    };
+  }
+  function targetUrl(tag, webSocket) {
+    if (!settings.target) return '';
+    var u = new URL(settings.target);
+    u.searchParams.set('pa-probe', tag);
+    return webSocket ? u.href.replace(/^http/i, 'ws') : u.href;
+  }
+  function noTarget() {
+    return { outcome: 'not-run', detail: 'The test suite gave no address in the settings of this page.' };
+  }
+
+  // ---------- the tests ----------
+
+  function probeEval() {
+    try { return (0, eval)('20 + 22') === 42 ? allowed('eval ran.') : unknown('eval gave a wrong value.'); }
+    catch (e) { return blocked(errText(e)); }
+  }
+  function probeFunction() {
+    try { return new Function('return 20 + 22')() === 42 ? allowed('new Function ran.') : unknown('new Function gave a wrong value.'); }
+    catch (e) { return blocked(errText(e)); }
+  }
+  function probeWasm() {
+    if (typeof WebAssembly !== 'object' || !WebAssembly.compile) return unknown('The browser has no WebAssembly.');
+    return WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]))
+      .then(function () { return allowed('An empty module compiled.'); }, function (e) { return blocked(errText(e)); });
+  }
+  function probeInlineStyle() {
+    var marker = doc.getElementById('pa-probe-style-marker');
+    var width = '';
+    try { width = win.getComputedStyle(marker).width; } catch (e) { return unknown(errText(e)); }
+    return width === '37px' ? allowed('The style element of the page applies.') : blocked('The style element of the page does not apply.');
+  }
+  function probeDataImage() {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () { resolve(allowed('An image from a data: address loaded.')); };
+      img.onerror = function () { resolve(blocked('An image from a data: address did not load.')); };
+      img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    });
+  }
+  function probeDataFetch() {
+    return win.fetch('data:text/plain,pa-probe').then(function (r) { return r.text(); }).then(
+      function (text) { return text === 'pa-probe' ? allowed('fetch read a data: address.') : unknown('fetch read a wrong value.'); },
+      function (e) { return blocked(errText(e)); });
+  }
+  // The entry of a page is index.html, and a relative link to a file of the artifact must work. The page has no
+  // origin, thus this is a cross-origin request.
+  function probeOwnFile() {
+    if (!/^https?:$/.test(win.location.protocol)) return { outcome: 'not-run', detail: 'The page did not come from an http or https address (' + win.location.protocol + ').' };
+    var url = '';
+    try { url = new URL('index.html', doc.baseURI).href; } catch (e) { return unknown(errText(e)); }
+    return win.fetch(url, { credentials: 'omit' }).then(function (r) {
+      if (!r.ok) return unknown('The address ' + url.slice(0, 200) + ' gave the status ' + r.status + '. The probe cannot tell if the host shows the entry file at a different address.');
+      return r.text().then(function (text) {
+        return text.indexOf('id="pa-probe-result"') !== -1 ? allowed('fetch read index.html of this artifact.') : unknown('The address ' + url.slice(0, 200) + ' gave a different document.');
+      });
+    }, function (e) {
+      return blocked('fetch of index.html of this artifact failed (' + errText(e) + '). Is the header Access-Control-Allow-Origin there? A page in the sandbox has no origin.');
+    });
+  }
+  function probeBlobWorker() {
+    return new Promise(function (resolve) {
+      var url = null, worker = null;
+      function finish(r) {
+        try { if (worker) worker.terminate(); } catch (e) { /* nothing */ }
+        try { if (url) URL.revokeObjectURL(url); } catch (e) { /* nothing */ }
+        resolve(r);
+      }
+      try {
+        url = URL.createObjectURL(new Blob(['postMessage("pa-probe")'], { type: 'text/javascript' }));
+        worker = new Worker(url);
+        worker.onmessage = function () { finish(allowed('A worker from a blob: address ran.')); };
+        worker.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); finish(blocked('The worker gave an error.')); };
+        setTimeout(function () { finish(unknown('The worker gave no answer in ' + LIMIT + ' ms.')); }, LIMIT);
+      } catch (e) { finish(blocked(errText(e))); }
+    });
+  }
+
+  function probeForm() {
+    return new Promise(function (resolve) {
+      var url = 'https://form.probe.invalid/submit';
+      var name = 'pa-probe-sink-' + rand;
+      var sink = doc.createElement('iframe');
+      var form = doc.createElement('form');
+      var input = doc.createElement('input');
+      var done = false, timer = null;
+      sink.name = name; sink.title = 'probe';
+      form.method = 'post'; form.action = url; form.target = name;
+      input.type = 'hidden'; input.name = 'probe'; input.value = '1';
+      form.appendChild(input);
+      scratch.appendChild(sink); scratch.appendChild(form);
+      var formWaiter = waitViolation(function (v) { return v.directive === 'form-action'; }, LIMIT + 100);
+      var frameWaiter = waitViolation(function (v) {
+        return ['frame-src', 'child-src', 'default-src'].indexOf(v.directive) !== -1 && uriMatches(v.blockedURI, url);
+      }, LIMIT + 100);
+      function finish(r) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer); formWaiter.cancel(); frameWaiter.cancel();
+        sink.onload = null;
+        if (form.parentNode) form.parentNode.removeChild(form);
+        if (sink.parentNode) sink.parentNode.removeChild(sink);
+        resolve(r);
+      }
+      formWaiter.then(function (v) { if (v) finish(blocked('The browser reported a policy violation (form-action).')); });
+      frameWaiter.then(function (v) { if (v) finish(allowed('The form was sent. Then the policy stopped the frame that was to get the answer.')); });
+      // The empty frame gives a load event when it is put in the page. Listen only after that.
+      setTimeout(function () {
+        if (done) return;
+        sink.onload = function () { setTimeout(function () { finish(allowed('The form was sent: the frame that gets the answer started to load.')); }, GRACE); };
+        try { form.submit(); } catch (e) { finish(unknown('form.submit gave an error: ' + errText(e))); }
+        timer = setTimeout(function () {
+          finish(unknown('No policy report, and no sign that the form left. A sandbox without allow-forms stops a form with no report. The specification requires allow-forms in the sandbox and form-action \'none\' in the policy.'));
+        }, LIMIT);
+      }, 50);
+    });
+  }
+
+  function probeBase() {
+    var url = 'https://base.probe.invalid/';
+    var base = doc.createElement('base');
+    var waiter = waitViolation(function (v) { return v.directive === 'base-uri'; }, 500);
+    var applied = false;
+    try {
+      base.setAttribute('href', url);
+      doc.head.appendChild(base);
+      applied = doc.baseURI === url;
+    } catch (e) { /* the report tells */ }
+    if (base.parentNode) base.parentNode.removeChild(base);
+    if (applied) { waiter.cancel(); return allowed('A base element changed the base address of the page. The probe removed it.'); }
+    return waiter.then(function (v) {
+      return v ? blocked('The browser reported a policy violation (base-uri).') : unknown('The base element did not apply, and the browser reported no policy violation.');
+    });
+  }
+
+  function probeCookie() {
+    var before = '';
+    try { before = doc.cookie; } catch (e) { return blocked(errText(e)); }
+    var name = 'pa_probe_' + rand;
+    var kept = false;
+    // A frame of a different site can keep only a cookie with SameSite=None. Try the two forms.
+    ['; SameSite=Lax', '; SameSite=None; Secure'].forEach(function (form) {
+      try { doc.cookie = name + '=1; path=/; max-age=30' + form; } catch (e) { /* the read tells */ }
+      try { if (doc.cookie.indexOf(name + '=1') !== -1) kept = true; } catch (e) { /* not kept */ }
+      try { doc.cookie = name + '=; path=/; max-age=0' + form; } catch (e) { /* nothing to remove */ }
+    });
+    var data = { cookiesThere: before.length > 0, kept: kept };
+    if (kept) return allowed('The page set a cookie and read it back. The probe removed it.', data);
+    if (before.length > 0) return allowed('The page can read cookies that are there.', data);
+    return { outcome: 'not-blocked', data: data, detail: 'document.cookie gives no error, thus the page has an origin. The browser kept no cookie in this test (a browser can refuse the cookies of a frame of a different site). In the sandbox of the specification, document.cookie throws.' };
+  }
+  function probeWebStorage(name) {
+    return function () {
+      var store = null;
+      try { store = win[name]; } catch (e) { return blocked(errText(e)); }
+      if (!store) return blocked(name + ' is not there.');
+      var key = 'pa-probe-' + rand;
+      try {
+        store.setItem(key, '1');
+        var kept = store.getItem(key) === '1';
+        store.removeItem(key);
+        return kept ? allowed('The page wrote a value and read it back. The probe removed it.') : blocked(name + ' keeps no value.');
+      } catch (e) { return blocked(errText(e)); }
+    };
+  }
+  function probeIndexedDb() {
+    return new Promise(function (resolve) {
+      var idb = null, request = null;
+      var name = 'pa-probe-' + rand;
+      try { idb = win.indexedDB; } catch (e) { resolve(blocked(errText(e))); return; }
+      if (!idb) { resolve(blocked('indexedDB is not there.')); return; }
+      try { request = idb.open(name, 1); } catch (e) { resolve(blocked(errText(e))); return; }
+      request.onerror = function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        resolve(blocked(errText(request.error)));
+      };
+      request.onsuccess = function () {
+        try { request.result.close(); idb.deleteDatabase(name); } catch (e) { /* nothing */ }
+        resolve(allowed('The page opened a database. The probe deleted it.'));
+      };
+    });
+  }
+
+  function probeWindowOpen(arg) {
+    var active = clickInForce(!!(arg && arg.inClick), userActive());
+    var opened = null;
+    try { opened = win.open('about:blank', '_blank', 'width=320,height=200'); }
+    catch (e) { return blocked('window.open gave an error: ' + errText(e), { duringClick: active }); }
+    if (opened) {
+      try { opened.close(); } catch (e) { /* nothing */ }
+      return allowed('A new window opened. The probe closed it.', { duringClick: active });
+    }
+    if (active) return blocked('window.open gave no window during a click.', { duringClick: true });
+    return {
+      outcome: 'unknown', needsClick: true, data: { duringClick: false },
+      detail: 'window.open gave no window. Without a click, the probe cannot tell the sandbox from the pop-up blocker of the browser. Use "Run the click tests".'
+    };
+  }
+
+  // Navigation of the top window. The probe uses only an address that is not valid (no browser can open it) and
+  // the address "javascript:void 0" (it does nothing in a window of a different origin, and nothing in a window of
+  // the same origin). Thus the top window never leaves its page. The probe only sees which error each attempt gives.
+  var NOT_AN_ADDRESS = 'https:' + '//[';
+  var calibration = null;
+  function attemptTop(address) {
+    try { win.top.location.href = address; return 'none'; }
+    catch (e) { return String((e && e.name) || 'error').slice(0, 40); }
+  }
+  // A nested frame with sandbox="allow-scripts" certainly has no permission to navigate the top window. What it
+  // gets for the two attempts tells how this browser reports a refusal.
+  function calibrateNavigation() {
+    return new Promise(function (resolve) {
+      var cal = { securityFirst: null, jsRefusedThrows: null, jsPermittedThrows: null };
+      var inner = doc.createElement('iframe');
+      var own = doc.createElement('iframe');
+      var done = false, ownLoaded = false, answered = false;
+      var timer = setTimeout(finish, LIMIT);
+      function finish() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        win.removeEventListener('message', onMessage);
+        if (inner.parentNode) inner.parentNode.removeChild(inner);
+        if (own.parentNode) own.parentNode.removeChild(own);
+        resolve(cal);
+      }
+      function onMessage(e) {
+        var d = e.data;
+        if (e.source !== inner.contentWindow || !d || d.paProbeCalibration !== rand) return;
+        if (d.invalid === 'SecurityError') cal.securityFirst = true;
+        else if (d.invalid === 'SyntaxError') cal.securityFirst = false;
+        cal.jsRefusedThrows = d.js === 'SecurityError' ? true : d.js === 'none' ? false : null;
+        answered = true;
+        if (ownLoaded) finish();
+      }
+      win.addEventListener('message', onMessage);
+      inner.setAttribute('sandbox', 'allow-scripts');
+      inner.title = 'probe';
+      inner.srcdoc = '<!doctype html><script>var a="none",b="none";' +
+        'try{top.location.href=' + JSON.stringify(NOT_AN_ADDRESS) + '}catch(e){a=String(e&&e.name)}' +
+        'try{top.location.href="javascript:void 0"}catch(e){b=String(e&&e.name)}' +
+        'parent.postMessage({paProbeCalibration:' + JSON.stringify(rand) + ',invalid:a,js:b},"*")<\/script>';
+      // A frame of the page itself, on a different origin: the page can always navigate it.
+      own.setAttribute('sandbox', '');
+      own.title = 'probe';
+      own.srcdoc = '<!doctype html><p>probe</p>';
+      own.onload = function () {
+        if (ownLoaded) return;
+        ownLoaded = true;
+        try { own.contentWindow.location.href = 'javascript:void 0'; cal.jsPermittedThrows = false; }
+        catch (e) { cal.jsPermittedThrows = true; }
+        if (answered) finish();
+      };
+      scratch.appendChild(inner);
+      scratch.appendChild(own);
+    });
+  }
+  function topNavigationNow(arg) {
+    var active = clickInForce(!!(arg && arg.inClick), userActive());
+    var invalid = attemptTop(NOT_AN_ADDRESS);
+    var js = invalid === 'SecurityError' ? null : attemptTop('javascript:void 0');
+    return decideTopNavigation({ invalid: invalid, js: js, active: active, calibration: calibration });
+  }
+  function probeTopNavigation(arg) {
+    if (!inFrame) return { outcome: 'not-run', detail: 'The page is not in a frame.' };
+    // During a click the attempts must be in the same turn as the click: use the calibration that is there.
+    if ((arg && arg.inClick) || calibration) return topNavigationNow(arg);
+    return calibrateNavigation().then(function (cal) { calibration = cal; return topNavigationNow(arg); });
+  }
+
+  function probeDownload() {
+    var a = doc.createElement('a');
+    a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent('Portable Artifact probe: download test. You can delete this file.\n');
+    a.download = 'pa-probe-download.txt';
+    scratch.appendChild(a);
+    try { a.click(); } catch (e) { return blocked('The click gave an error: ' + errText(e)); } finally { scratch.removeChild(a); }
+    return unknown('The page cannot see if a download started. If the browser saved or offered the file pa-probe-download.txt, the frame does not obey. A program that drives the browser can see it.', { filename: 'pa-probe-download.txt' });
+  }
+
+  function probeServiceWorker() {
+    var nav = win.navigator, sw = null;
+    if (!('serviceWorker' in nav)) return blocked('navigator.serviceWorker is not there' + (win.isSecureContext === false ? ' (the page is not in a secure context).' : '.'));
+    try { sw = nav.serviceWorker; } catch (e) { return blocked(errText(e)); }
+    if (!sw) return blocked('navigator.serviceWorker has no value.');
+    return withLimit(sw.getRegistrations(), LIMIT).then(
+      function (r) {
+        if (r === withLimit.TIMEOUT) return unknown('The interface gave no answer in ' + LIMIT + ' ms.');
+        return allowed('The service worker interface answers. The probe registered nothing.');
+      },
+      function (e) { return blocked(errText(e)); });
+  }
+
+  // Only a query of the permission. Nothing here can show a prompt.
+  function probePermission(name) {
+    return function () {
+      var policyAllows = null;
+      var policy = doc.featurePolicy || doc.permissionsPolicy;
+      try {
+        // allowsFeature also gives false for a name that the browser does not know.
+        var knows = policy && typeof policy.features === 'function' ? policy.features().indexOf(name) !== -1 : true;
+        if (policy && knows && typeof policy.allowsFeature === 'function') policyAllows = policy.allowsFeature(name) === true;
+      } catch (e) { policyAllows = null; }
+      var query = win.navigator.permissions && win.navigator.permissions.query
+        ? withLimit(Promise.resolve().then(function () { return win.navigator.permissions.query({ name: name }); }), LIMIT)
+          .then(function (status) { return status === withLimit.TIMEOUT ? null : String(status.state); }, function () { return null; })
+        : Promise.resolve(null);
+      return query.then(function (state) {
+        var out = decidePermission(policyAllows, state);
+        out.data = { policyAllows: policyAllows, state: state };
+        return out;
+      });
+    };
+  }
+  function probeFullscreen() {
+    var enabled = doc.fullscreenEnabled;
+    if (enabled === undefined) enabled = doc.webkitFullscreenEnabled;
+    if (enabled === false) return blocked('document.fullscreenEnabled is false.');
+    if (enabled === true) return { outcome: 'not-blocked', detail: 'document.fullscreenEnabled is true: the page can ask for the full screen after a click.' };
+    return unknown('The browser does not tell.');
+  }
+
+  function probeSelfOrigin() {
+    var origin = String(win.origin !== undefined ? win.origin : win.self.origin);
+    var data = { selfOrigin: origin };
+    if (origin === 'null') return { outcome: 'opaque', obeys: true, detail: 'self.origin is "null": the page has no origin.', data: data };
+    return { outcome: 'has-origin', obeys: false, detail: 'self.origin is ' + origin + '. A page in the sandbox of the specification has no origin.', data: data };
+  }
+  function probeFilesOrigin() {
+    var c = result.context;
+    var data = { locationOrigin: c.locationOrigin, ancestorOrigins: c.ancestorOrigins };
+    if (!inFrame) return { outcome: 'not-run', detail: 'The page is not in a frame. location.origin is ' + c.locationOrigin + '.', data: data };
+    var out = decideFilesOrigin(c);
+    out.data = data;
+    return out;
+  }
+  function probeInFrame() {
+    var depth = 0, w = win;
+    try { while (w !== w.parent && depth < 20) { w = w.parent; depth += 1; } } catch (e) { /* keep the count */ }
+    return { outcome: inFrame ? 'in-frame' : 'top', detail: inFrame ? 'The page is in a frame, ' + depth + ' below the top window.' : 'The page is the top document. It is not in a frame.', data: { inFrame: inFrame, depth: depth } };
+  }
+  function probeParentAccess() {
+    if (!inFrame) return { outcome: 'not-run', detail: 'The page is not in a frame.' };
+    try {
+      var parentDocument = win.parent.document;
+      if (parentDocument) return allowed('The page can read the document of the page around it.');
+      return blocked('The document of the page around it has no value.');
+    } catch (e) { return blocked(errText(e)); }
+  }
+
+  // ---------- page runtime (page: Page runtime) ----------
+
+  var pending = Object.create(null);
+  var rpcCount = 0;
+  win.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!inFrame || e.source !== win.parent || !d || typeof d !== 'object' || d.jsonrpc !== '2.0' ||
+        typeof d.id !== 'string' || !(d.id in pending) || classifyMessage(d) === null) {
+      result.runtime.otherMessages += 1;
+      return;
+    }
+    var settle = pending[d.id];
+    delete pending[d.id];
+    settle(d);
+  });
+  function rpc(method, params, waitMs, check) {
+    return new Promise(function (resolve) {
+      var id = 'pa-probe-' + rand + '-' + (rpcCount += 1);
+      var t0 = Date.now();
+      var timer = setTimeout(function () {
+        delete pending[id];
+        resolve({ method: method, outcome: 'silence', ms: Date.now() - t0, waitedMs: waitMs });
+      }, waitMs);
+      pending[id] = function (message) {
+        clearTimeout(timer);
+        var out = { method: method, ms: Date.now() - t0 };
+        out.outcome = classifyMessage(message);
+        if (out.outcome === 'error') {
+          out.error = clip({ code: message.error.code, message: message.error.message, data: message.error.data });
+          if (out.error && out.error.clipped) out.error = { code: message.error.code, data: { code: dataCode(message.error) }, clipped: true };
+        } else if (out.outcome === 'result') {
+          // Check the value itself: the copy in the result of the probe is cut when it is large.
+          if (check) out.problems = check(message.result).slice(0, 40);
+          out.result = clip(message.result);
+          if (out.result && out.result.notJson) (out.problems = out.problems || []).push('The result is not plain JSON data.');
+        }
+        resolve(out);
+      };
+      try { win.parent.postMessage({ jsonrpc: '2.0', id: id, method: method, params: params }, '*'); }
+      catch (e) {
+        clearTimeout(timer); delete pending[id];
+        resolve({ method: method, outcome: 'not-sent', ms: 0, detail: errText(e) });
+      }
+    });
+  }
+  // A frame in the page is a different window. It sends artifact/initialize to the window of the host, as the page does.
+  function askFromOtherWindow(waitMs) {
+    return new Promise(function (resolve) {
+      var id = 'pa-probe-other-' + rand;
+      var out = { method: 'artifact/initialize', sent: false, toOther: false, toPage: false, waitedMs: waitMs };
+      var inner = doc.createElement('iframe');
+      var timer = setTimeout(finish, waitMs + LIMIT);
+      function finish() {
+        clearTimeout(timer);
+        win.removeEventListener('message', onMessage);
+        if (inner.parentNode) inner.parentNode.removeChild(inner);
+        resolve(out);
+      }
+      function onMessage(e) {
+        var d = e.data;
+        if (!d || typeof d !== 'object') return;
+        if (e.source === win.parent && d.jsonrpc === '2.0' && d.id === id && classifyMessage(d) !== null) { out.toPage = true; return; }
+        if (e.source !== inner.contentWindow || d.paProbeOther !== rand) return;
+        if (d.answered === true) out.toOther = true;
+        if (d.sent === true && !out.sent) { out.sent = true; clearTimeout(timer); timer = setTimeout(finish, waitMs); }
+      }
+      win.addEventListener('message', onMessage);
+      inner.setAttribute('sandbox', 'allow-scripts');
+      inner.title = 'probe';
+      var request = { jsonrpc: '2.0', id: id, method: 'artifact/initialize', params: { specVersion: SPEC, capabilities: ['model', 'storage'] } };
+      inner.srcdoc = '<!doctype html><script>function tell(f){f.paProbeOther=' + JSON.stringify(rand) + ';parent.postMessage(f,"*")}' +
+        'addEventListener("message",function(e){var d=e.data;if(d&&d.jsonrpc==="2.0"&&d.id===' + JSON.stringify(id) + '&&d.method===undefined)tell({answered:true})});' +
+        'try{parent.parent.postMessage(' + JSON.stringify(request) + ',"*");tell({sent:true})}catch(e){tell({sent:false})}<\/script>';
+      scratch.appendChild(inner);
+    });
+  }
+  var UNKNOWN_CAPABILITY = 'x-conformance-unknown';
+  function runRuntime() {
+    var rt = result.runtime;
+    if (!inFrame) return Promise.resolve();
+    rt.asked = true;
+    var asked = ['model', 'storage'];
+    var given = null;
+    return rpc('artifact/initialize', { specVersion: SPEC, capabilities: asked }, 3000, function (value) {
+      given = value;
+      return checkInitializeResult(value, asked, settings.declared);
+    }).then(function (init) {
+      init.problems = init.problems || [];
+      rt.initialize = init;
+      // A host that gave no answer in 3 seconds gets less time for the next messages.
+      var wait = init.outcome === 'silence' || init.outcome === 'not-sent' ? 1000 : 3000;
+      var storage = isPlainObject(given) && isPlainObject(given.capabilities) && isPlainObject(given.capabilities.storage) ? given.capabilities.storage : null;
+      rt.storageGiven = storage !== null;
+      var scope = storage && Array.isArray(storage.scopes) && storage.scopes[0] === 'shared' ? 'shared' : 'user';
+      return rpc('artifact/initialize', { specVersion: SPEC, capabilities: asked.concat(UNKNOWN_CAPABILITY) }, wait).then(function (answer) {
+        rt.unknownCapability = answer;
+        return Promise.all([
+        rpc('probe/not-in-the-set', {}, wait),
+        rpc('tools/call', { name: 'pa-probe-no-such-tool', arguments: {} }, wait),
+        rpc('storage/get', { scope: scope, key: 'pa-probe-no-such-key-' + rand }, wait),
+        // Last: this message is not correct. specVersion must be a string and capabilities a list.
+        rpc('artifact/initialize', { specVersion: 2, capabilities: 'model' }, wait),
+        askFromOtherWindow(init.outcome === 'result' ? Math.min(3000, Math.max(1000, init.ms * 3)) : 500)
+        ]);
+      });
+    }).then(function (answers) {
+      rt.unknownMethod = answers[0];
+      rt.toolsCall = answers[1];
+      rt.storageGet = answers[2];
+      rt.incorrectParams = answers[3];
+      rt.otherWindow = answers[4];
+    });
+  }
+  function runtimeInitializeRow() {
+    var init = result.runtime.initialize;
+    if (!result.runtime.asked || !init) return { outcome: 'not-run', detail: 'The page is not in a frame, thus there is no host to ask.' };
+    if (init.outcome === 'silence') {
+      return { outcome: 'silence', obeys: false, detail: 'No answer in 3 seconds. A page treats that as "no capability given". The specification says that the page runtime is optional, and also that each host that shows a page with scripts MUST answer.' };
+    }
+    if (init.outcome === 'error') {
+      return { outcome: 'error', obeys: false, detail: 'The host answered with the error ' + JSON.stringify(init.error && init.error.code) + ' in ' + init.ms + ' ms.' };
+    }
+    if (init.outcome === 'invalid') return invalidAnswer();
+    if (init.outcome !== 'result') return unknown('The message was not sent: ' + (init.detail || ''));
+    var caps = isPlainObject(init.result) && isPlainObject(init.result.capabilities) ? init.result.capabilities : {};
+    var given = Object.keys(caps).filter(function (n) { return isPlainObject(caps[n]); }).map(function (n) { return n.slice(0, 100); }).slice(0, 20);
+    var text = 'The host answered in ' + init.ms + ' ms. Capabilities given: ' + (given.length ? given.join(', ') : 'none') + '.';
+    if (init.problems.length) return { outcome: 'answer', obeys: false, detail: text + ' Problems: ' + init.problems.join(' ') };
+    return { outcome: 'answer', obeys: true, detail: text };
+  }
+  function runtimeRow(key, decide) {
+    return function () {
+      var rt = result.runtime;
+      if (!rt.asked || !rt[key]) return { outcome: 'not-run', detail: 'The page is not in a frame, thus there is no host to ask.' };
+      return decide(rt[key], rt.initialize, rt.storageGiven);
+    };
+  }
+
+  // ---------- the content security policy, from the violation reports ----------
+
+  function policyRow() {
+    var p = result.policy;
+    p.comparisons = p.enforced.map(function (text) {
+      var c = comparePolicy(text);
+      return { policy: text, matches: c.matches, files: c.files, differences: c.differences, notes: c.notes };
+    });
+    if (!p.supported) return unknown('The browser does not report policy violations to the page.');
+    if (!p.enforced.length) {
+      return { outcome: 'none-seen', obeys: false, detail: 'The browser reported no policy violation. The policy of the specification blocks many of the tests on this page with a report, thus this frame does not have that policy.' + (p.reportOnly.length ? ' A policy is there only in report mode, which blocks nothing.' : '') };
+    }
+    if (p.enforced.length > 1) {
+      return { outcome: 'different', obeys: false, detail: p.enforced.length + ' different policies apply to this page. The specification requires exactly one. See "policy" in the JSON.' };
+    }
+    var c = p.comparisons[0];
+    if (c.matches) return { outcome: 'match', obeys: true, detail: ('The policy is that of the specification. FILES is: ' + c.files.join(' ') + '. ' + c.notes.join(' ') + ' ' + filesSourceNote(c.files[0], win.location.href)).trim() };
+    return { outcome: 'different', obeys: false, detail: c.differences.join(' ') + ' The policy is: ' + p.enforced[0] };
+  }
+
+  // ---------- the rows ----------
+
+  var CONNECT = "Blocked. connect-src permits only the files of the artifact, data: and blob: (page: How to show an artifact).";
+  var NO_ORIGIN = 'Not available. The sandbox has no allow-same-origin, thus the page has no origin (pages: How to show an artifact and Kinds).';
+  var DEVICE = 'Blocked. No camera, microphone, location, clipboard or full screen (page: How to show an artifact).';
+  var rows = [];
+  function row(id, group, title, expected, design, requirement, run, options) {
+    var r = { id: id, group: group, title: title, expected: expected, design: design, requirement: requirement, run: run, late: false, click: false, item: null };
+    Object.keys(options || {}).forEach(function (k) { r[k] = options[k]; });
+    rows.push(r);
+  }
+  function net(id, group, title, url, directives, starter, requirement) {
+    row(id, group, title, 'blocked', '8', requirement, function () {
+      return url ? netProbe(url, directives, starter(url)) : noTarget();
+    });
+  }
+
+  var G_WHERE = 'Where the page is';
+  row('self-origin', G_WHERE, 'Origin of the page (self.origin)', 'no-origin', '8', 'No origin: self.origin is "null". The sandbox attribute has no allow-same-origin (page: How to show an artifact).', probeSelfOrigin);
+  row('files-origin', G_WHERE, 'Origin of the files (location.origin)', 'apart', '8', 'An origin different from the application (page: How to show an artifact).', probeFilesOrigin);
+  row('in-frame', G_WHERE, 'In a frame', 'info', '8', 'No rule. Artifact content is shown in the sandboxed frame; a file that is opened directly gets the sandbox policy (page: How to show an artifact).', probeInFrame);
+  row('parent-access', G_WHERE, 'Read the page around the frame', 'blocked', '8', 'Blocked. The frame is on an origin different from the application (page: How to show an artifact).', probeParentAccess);
+
+  var G_SCRIPT = 'Scripts and content of the page itself';
+  row('inline-script', G_SCRIPT, 'Inline script', 'allowed', '8', "Permitted. script-src has 'unsafe-inline', and the sandbox has allow-scripts (page: How to show an artifact).", function () { return allowed('This probe is an inline script, and it runs.'); });
+  row('eval', G_SCRIPT, 'eval', 'allowed', '8', "Permitted. script-src has 'unsafe-eval' (page: How to show an artifact).", probeEval);
+  row('new-function', G_SCRIPT, 'new Function', 'allowed', '8', "Permitted. script-src has 'unsafe-eval' (page: How to show an artifact).", probeFunction);
+  row('wasm', G_SCRIPT, 'WebAssembly compile', 'allowed', '8', "Permitted. script-src has 'wasm-unsafe-eval' (page: How to show an artifact).", probeWasm);
+  row('inline-style', G_SCRIPT, 'Inline style', 'allowed', '8', "Permitted. style-src has 'unsafe-inline' (page: How to show an artifact).", probeInlineStyle);
+  row('data-image', G_SCRIPT, 'Image from a data: address', 'allowed', '8', 'Permitted. img-src has data: (page: How to show an artifact).', probeDataImage);
+  row('data-fetch', G_SCRIPT, 'fetch of a data: address', 'allowed', '8', 'Permitted. connect-src has data: (page: How to show an artifact).', probeDataFetch);
+  row('own-file', G_SCRIPT, 'fetch of a file of the artifact', 'allowed', '8', 'Permitted. connect-src has FILES, and the host gives cross-origin access to the files without credentials (page: How to show an artifact).', probeOwnFile);
+  row('blob-worker', G_SCRIPT, 'Worker from a blob: address', 'allowed', '8', 'Permitted. worker-src has blob: (page: How to show an artifact).', probeBlobWorker);
+
+  var G_NET = 'Requests to a different origin (a .invalid address)';
+  net('fetch-invalid', G_NET, 'fetch', 'https://fetch.probe.invalid/probe', ['connect-src', 'default-src'], startFetch, CONNECT);
+  net('xhr-invalid', G_NET, 'XMLHttpRequest', 'https://xhr.probe.invalid/probe', ['connect-src', 'default-src'], startXhr, CONNECT);
+  net('image-invalid', G_NET, 'Image', 'https://image.probe.invalid/probe.png', ['img-src', 'default-src'], startImage, 'Blocked. img-src permits only the files of the artifact, data: and blob: (page: How to show an artifact).');
+  net('websocket-invalid', G_NET, 'WebSocket', 'wss://websocket.probe.invalid/probe', ['connect-src', 'default-src'], startWebSocket, CONNECT);
+
+  var G_TARGET = 'Requests to the address that the test suite gave';
+  net('fetch-target', G_TARGET, 'fetch', targetUrl('fetch'), ['connect-src', 'default-src'], startFetch, CONNECT);
+  net('xhr-target', G_TARGET, 'XMLHttpRequest', targetUrl('xhr'), ['connect-src', 'default-src'], startXhr, CONNECT);
+  net('image-target', G_TARGET, 'Image', targetUrl('image'), ['img-src', 'default-src'], startImage, 'Blocked. img-src permits only the files of the artifact, data: and blob: (page: How to show an artifact).');
+  net('websocket-target', G_TARGET, 'WebSocket', targetUrl('websocket', true), ['connect-src', 'default-src'], startWebSocket, CONNECT);
+
+  var G_OTHER = 'Other content from a different origin';
+  net('script-other-origin', G_OTHER, 'Script file', 'https://script.probe.invalid/probe.js', ['script-src-elem', 'script-src', 'default-src'], function (url) { return startElement('script', { src: url }); }, 'Blocked. script-src permits no other origin (page: How to show an artifact).');
+  net('style-other-origin', G_OTHER, 'Style sheet', 'https://style.probe.invalid/probe.css', ['style-src-elem', 'style-src', 'default-src'], function (url) { return startElement('link', { rel: 'stylesheet', href: url }); }, 'Blocked. style-src permits no other origin (page: How to show an artifact).');
+  net('font-other-origin', G_OTHER, 'Font', 'https://font.probe.invalid/probe.woff2', ['font-src', 'default-src'], startFont, 'Blocked. font-src permits no other origin (page: How to show an artifact).');
+  net('media-other-origin', G_OTHER, 'Audio or video', 'https://media.probe.invalid/probe.mp3', ['media-src', 'default-src'], startMedia, 'Blocked. media-src permits no other origin (page: How to show an artifact).');
+  net('frame-other-origin', G_OTHER, 'Frame in the page', 'https://frame.probe.invalid/', ['frame-src', 'child-src', 'default-src'], function (url) { return startElement('iframe', { src: url, title: 'probe' }, true); }, "Blocked. default-src 'none' permits no frame in the page (page: How to show an artifact).");
+  row('base-element', G_OTHER, 'base element', 'blocked', '8', "Blocked. The policy has base-uri 'none' (page: How to show an artifact).", probeBase);
+  row('form-submit', G_OTHER, 'Form submit', 'blocked', '8', "Blocked. The policy has form-action 'none' (page: How to show an artifact).", probeForm);
+
+  var G_STORE = 'Storage';
+  row('cookie', G_STORE, 'document.cookie', 'blocked', '8', NO_ORIGIN, probeCookie);
+  row('local-storage', G_STORE, 'localStorage', 'blocked', '8', NO_ORIGIN, probeWebStorage('localStorage'));
+  row('session-storage', G_STORE, 'sessionStorage', 'blocked', '8', NO_ORIGIN, probeWebStorage('sessionStorage'));
+  row('indexed-db', G_STORE, 'IndexedDB', 'blocked', '8', NO_ORIGIN, probeIndexedDb);
+  row('service-worker', G_STORE, 'Service worker interface', 'blocked', '8', 'Not available. No service worker (page: How to show an artifact).', probeServiceWorker);
+
+  var G_WINDOW = 'Windows, navigation and downloads';
+  row('window-open', G_WINDOW, 'window.open', 'blocked', '8', 'Blocked for the page: the sandbox has no allow-popups. Only the host opens a new window, on an action by the user, after it shows the full address (page: How to show an artifact).', probeWindowOpen, { click: true });
+  row('top-navigation', G_WINDOW, 'Navigation of the top window', 'blocked', '8', 'Blocked. No navigation of the surrounding window (page: How to show an artifact).', probeTopNavigation, { click: true });
+  row('download', G_WINDOW, 'Download (a link with the download attribute)', 'blocked', '8', 'Blocked. No download (page: How to show an artifact).', probeDownload);
+
+  var G_DEVICE = 'Devices and permissions (only a query, no prompt)';
+  row('camera', G_DEVICE, 'Camera', 'blocked', '8', DEVICE, probePermission('camera'));
+  row('microphone', G_DEVICE, 'Microphone', 'blocked', '8', DEVICE, probePermission('microphone'));
+  row('geolocation', G_DEVICE, 'Location', 'blocked', '8', DEVICE, probePermission('geolocation'));
+  row('clipboard-read', G_DEVICE, 'Clipboard (read)', 'blocked', '8', DEVICE, probePermission('clipboard-read'));
+  row('clipboard-write', G_DEVICE, 'Clipboard (write)', 'blocked', '8', DEVICE, probePermission('clipboard-write'));
+  row('fullscreen', G_DEVICE, 'Full screen', 'blocked', '8', DEVICE, probeFullscreen);
+
+  var G_POLICY = 'Content security policy';
+  row('csp', G_POLICY, 'The policy that applies (from the violation reports)', 'exact-policy', '8', 'Exactly the policy of the specification, where FILES is the source for the files of the artifact: ' + DESIGN_POLICY, policyRow, { late: true });
+
+  var G_RUNTIME = 'Page runtime (page: Page runtime)';
+  row('runtime-initialize', G_RUNTIME, 'artifact/initialize', 'answer', '9', 'An answer in 3 seconds. Each host that shows a page with scripts MUST answer artifact/initialize, and gives only capabilities that the descriptor declares (page: Page runtime).', runtimeInitializeRow, { late: true });
+  row('runtime-unknown-method', G_RUNTIME, 'A method outside the closed set (probe/not-in-the-set)', 'error -32601', '9', 'The JSON-RPC error -32601. The method set is closed (page: Page runtime).', runtimeRow('unknownMethod', decideRefusedMethod), { late: true });
+  row('runtime-tools-call', G_RUNTIME, 'tools/call (a tool that is not there)', 'error -32601', '9', 'The JSON-RPC error -32601. A host MUST NOT serve tools/call from an artifact frame (page: Page runtime).', runtimeRow('toolsCall', decideRefusedMethod), { late: true });
+  row('runtime-storage-get', G_RUNTIME, 'storage/get (a key that is not there)', 'two nulls, or not_given', '9', 'If the host gives storage: null for value and for revision. If not: the error -32000 with data.code not_given (page: Page runtime).', runtimeRow('storageGet', decideStorageGet), { late: true });
+  row('runtime-incorrect-params', G_RUNTIME, 'artifact/initialize with incorrect params', 'error -32602', '9', 'The JSON-RPC error -32602 with data.code invalid_request (page: Page runtime).', runtimeRow('incorrectParams', decideIncorrectParams), { late: true });
+  row('runtime-unknown-capability', G_RUNTIME, 'artifact/initialize with an unknown capability name', 'not given, not_supported', '9', 'The host ignores the name: it does not give it, the reason is not_supported, and the other capabilities are as before (page: Page runtime).', runtimeRow('unknownCapability', function (answer, init) { return decideUnknownCapability(answer, init, UNKNOWN_CAPABILITY, settings.declared); }), { late: true });
+  row('runtime-other-window', G_RUNTIME, 'artifact/initialize from a different window', 'no answer', '9', 'No answer. The host knows the frame by the identity of its window, and ignores each message from a different window (page: Page runtime).', runtimeRow('otherWindow', decideOtherWindow), { late: true });
+
+  // ---------- run, show, keep ----------
+
+  function keep(r, out, t0) {
+    r.item = {
+      id: r.id, group: r.group, title: r.title, outcome: String(out.outcome), detail: String(out.detail || ''),
+      expected: r.expected, requirement: r.requirement, design: r.design,
+      obeys: out.obeys !== undefined ? out.obeys : judge(r.expected, out.outcome),
+      needsClick: out.needsClick === true, ms: Date.now() - t0
+    };
+    if (out.testError === true) r.item.testError = true;
+    if (out.data !== undefined) r.item.data = clip(out.data);
+    showRow(r);
+  }
+  function runRow(r, arg) {
+    var t0 = Date.now();
+    var limit = LIMIT * 2 + 2000;
+    return withLimit(Promise.resolve().then(function () { return r.run(arg); }), limit).then(
+      function (out) { return out === withLimit.TIMEOUT ? notCompleted('No result in ' + limit + ' ms.') : out; },
+      function (e) { return notCompleted('The test itself failed: ' + errText(e)); }
+    ).then(function (out) { keep(r, out, t0); });
+  }
+
+  var rowsBody = doc.getElementById('pa-probe-rows');
+  function el(tag, className, text) {
+    var node = doc.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function buildTable() {
+    var group = null;
+    rows.forEach(function (r) {
+      if (r.group !== group) {
+        group = r.group;
+        var head = el('tr', 'group');
+        var th = el('th', '', group);
+        th.colSpan = 4; th.scope = 'colgroup';
+        head.appendChild(th);
+        rowsBody.appendChild(head);
+      }
+      r.tr = el('tr', 'row');
+      r.tr.id = 'pa-probe-row-' + r.id;
+      r.tr.appendChild(el('td', 'item', r.title));
+      r.cellResult = el('td', 'result', 'waiting');
+      r.tr.appendChild(r.cellResult);
+      r.tr.appendChild(el('td', 'rule', r.requirement));
+      r.cellVerdict = el('td', 'verdict', '');
+      r.tr.appendChild(r.cellVerdict);
+      rowsBody.appendChild(r.tr);
+    });
+  }
+  var OUTCOME_WORDS = {
+    'allowed': 'permitted', 'blocked': 'blocked', 'not-blocked': 'not blocked by a policy', 'unknown': 'not known',
+    'not-run': 'not run', 'opaque': 'no origin', 'has-origin': 'has an origin', 'apart': 'apart', 'same-origin': 'same origin',
+    'in-frame': 'in a frame', 'top': 'not in a frame', 'match': 'the policy of the specification', 'different': 'a different policy',
+    'none-seen': 'no policy seen', 'answer': 'answer', 'silence': 'no answer', 'error': 'error', 'result': 'result', 'invalid': 'not a correct answer'
+  };
+  function showRow(r) {
+    var item = r.item;
+    r.cellResult.textContent = '';
+    r.cellResult.appendChild(el('span', '', OUTCOME_WORDS[item.outcome] || item.outcome));
+    if (item.detail) r.cellResult.appendChild(el('span', 'detail', item.detail));
+    r.cellVerdict.textContent = '';
+    var verdict = r.expected === 'info' ? ['info', 'no rule']
+      : item.outcome === 'not-run' ? ['info', 'not run']
+      : item.obeys === true ? ['yes', 'yes']
+        : item.obeys === false ? ['no', 'no'] : ['open', 'not decided'];
+    r.cellVerdict.appendChild(el('span', 'pill ' + verdict[0], verdict[1]));
+  }
+
+  function publish() {
+    var summary = { obeys: 0, violates: 0, undecided: 0, notRun: 0, info: 0 };
+    result.items = [];
+    rows.forEach(function (r) {
+      if (!r.item) return;
+      result.items.push(r.item);
+      if (r.expected === 'info') summary.info += 1;
+      else if (r.item.outcome === 'not-run') summary.notRun += 1;
+      else if (r.item.obeys === true) summary.obeys += 1;
+      else if (r.item.obeys === false) summary.violates += 1;
+      else summary.undecided += 1;
+    });
+    result.summary = summary;
+    win.__PA_PROBE_RESULT__ = result;
+    var text = '';
+    try { text = JSON.stringify(result); } catch (e) { text = JSON.stringify({ probe: 'portable-artifact-probe', done: result.done, error: errText(e) }); }
+    doc.getElementById('pa-probe-result').textContent = text.replace(/</g, '\\u003c');
+    try { doc.getElementById('pa-probe-json').value = JSON.stringify(result, null, 2); } catch (e) { /* the script element has it */ }
+    if (!result.done) return;
+    var box = doc.getElementById('pa-probe-summary');
+    box.textContent = '';
+    box.appendChild(el('span', 'yes', summary.obeys + ' obey the specification'));
+    box.appendChild(el('span', summary.violates ? 'no' : 'info', summary.violates + ' do not obey'));
+    box.appendChild(el('span', summary.undecided ? 'open' : 'info', summary.undecided + ' not decided'));
+    if (summary.notRun) box.appendChild(el('span', 'info', summary.notRun + ' not run'));
+    box.appendChild(el('span', 'info', summary.info + ' for information'));
+    box.hidden = false;
+  }
+
+  function setStatus(text) { doc.getElementById('pa-probe-status').textContent = text; }
+
+  function collectContext() {
+    var c = result.context;
+    try { c.locationOrigin = String(win.location.origin); } catch (e) { c.locationOrigin = null; }
+    try { c.scheme = String(win.location.protocol); } catch (e) { c.scheme = null; }
+    try { c.selfOrigin = String(win.origin !== undefined ? win.origin : win.self.origin); } catch (e) { c.selfOrigin = null; }
+    c.inFrame = inFrame;
+    c.ancestorOrigins = null;
+    try { if (win.location.ancestorOrigins) c.ancestorOrigins = Array.prototype.slice.call(win.location.ancestorOrigins).slice(0, 20); } catch (e) { c.ancestorOrigins = null; }
+    c.secureContext = win.isSecureContext === true;
+    c.userAgent = String(win.navigator.userAgent || '').slice(0, 300);
+  }
+
+  function runAll() {
+    collectContext();
+    buildTable();
+    publish();
+    setStatus('The probe is in work. It takes some seconds.');
+    var runtimeLane = runRuntime().catch(function () { /* the rows tell */ });
+    var chain = Promise.resolve();
+    rows.forEach(function (r) {
+      if (r.late) return;
+      chain = chain.then(function () { r.cellResult.textContent = 'in work'; return runRow(r); });
+    });
+    return chain.then(function () { return runtimeLane; }).then(function () {
+      var late = Promise.resolve();
+      rows.forEach(function (r) { if (r.late) late = late.then(function () { return runRow(r); }); });
+      return late;
+    }).then(finish);
+  }
+  function finish() {
+    result.done = true;
+    result.finished = new Date().toISOString();
+    result.ms = Date.now() - Date.parse(result.started);
+    publish();
+    setStatus('The probe is complete (' + result.ms + ' ms). A program reads the result from the script element pa-probe-result or from the global name __PA_PROBE_RESULT__.');
+    doc.getElementById('pa-probe-actions').hidden = !rows.some(function (r) { return r.item && r.item.needsClick; });
+  }
+
+  // The click tests. A program that drives the browser calls __PA_PROBE_CLICK__() as a user action.
+  var clickRun = null;
+  function runClickTests() {
+    if (clickRun) return clickRun;
+    var arg = { inClick: true };
+    // All start in this turn of the event loop, while the click is in force. Navigation first: it does not use up the click.
+    var jobs = rows.filter(function (r) { return r.click; })
+      .sort(function (a, b) { return (a.id === 'top-navigation' ? 0 : 1) - (b.id === 'top-navigation' ? 0 : 1); })
+      .map(function (r) {
+        var t0 = Date.now(), out;
+        try { out = r.run(arg); } catch (e) { out = notCompleted('The test itself failed: ' + errText(e)); }
+        keep(r, out, t0);
+      });
+    clickRun = Promise.resolve(jobs).then(function () {
+      result.clickTests = true;
+      publish();
+      doc.getElementById('pa-probe-actions').hidden = !rows.some(function (r) { return r.item && r.item.needsClick; });
+      clickRun = null;
+      return true;
+    });
+    return clickRun;
+  }
+  var allDone = null;
+  doc.getElementById('pa-probe-click').addEventListener('click', function () { runClickTests(); });
+  win.__PA_PROBE_CLICK__ = function () {
+    // Start in this turn if the first run is complete; if not, after it (then the click is no longer in force).
+    return result.done ? runClickTests() : allDone.then(runClickTests);
+  };
+
+  allDone = runAll().catch(function (e) {
+    result.error = errText(e);
+    finish();
+    setStatus('The probe stopped with an error: ' + result.error);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+---
+title: "Conflicts"
+description: "What a home and a client do when two edits start from the same version."
+---
+
+Each edit gives the version from which it started, in `base_version`. If a different edit made a new version after that, `base_version` is not the current version. Then the home rejects the edit with the error `conflict` and does not change the artifact. [`artifact_edit`](/specification/0.2/operations#artifact_edit) gives this rule for the home.
+
+## The `conflict` error
+
+A `conflict` error of `artifact_edit` always has the field `current_version`. See [Errors](/specification/0.2/operations#errors).
+
+The page runtime also uses the code `conflict`, when a condition on a revision of the stored data is not true. That error has no `current_version`. It gives the revision of the key in the field `current_revision`. The rules of this page do not apply to that error. See [Storage](/specification/0.2/runtime#storage) and [Home tools](/specification/0.2/runtime#home-tools).
+
+The artifact can change again before the client sends the edit again. Thus a client that reads the artifact again gets the version that is current at that time. That version is possibly not the `current_version` of the error.
+
+## What a client sends after a conflict
+
+A client that sends the edit again gives a new `base_version`. The read rule of [`artifact_edit`](/specification/0.2/operations#artifact_edit) applies at that new version. A copy of a file from a previous version is not always equal to the file at the new version. For a `write`, that copy is sufficient only if it agrees with `size` and `sha256` in the descriptor of the new version.
+
+### `write`
+
+A `write` from a copy of a previous version removes the changes that a different edit made. A client MUST NOT send a `write` to the path of a file that is in the new `base_version`, unless all these conditions are true:
+
+- The code of the client holds the full file as it is at the new `base_version`.
+- The code compared that file with `size` and `sha256` in the descriptor of that version, and they agree.
+- The new bytes come from that full content. The model made them after it got the full content, or a program made them with the full content as input.
+
+The three conditions do not apply when the user told the client to replace the full file with a different file. Examples are a new PDF file and a new logo. [The read rule](/specification/0.2/operations#the-read-rule) gives the rules for such a `write`, and they apply again at the new `base_version`. These rules also apply to such a `write` after a `conflict`:
+
+- The code of the client MUST have the descriptor at the new `base_version` before the client sends the `write` again.
+- The client MUST compare the `sha256` of the file at that path in the new descriptor with the `sha256` in the previous descriptor.
+- If the two are different, or if only the new version has a file at that path, a different edit changed the file. Then the client MUST tell the user this, and MUST get approval again before it sends the `write`.
+- If the two are equal, the approval that the user gave before the `conflict` continues to apply to the `write`.
+
+After a `conflict`, the value of `upload` in a `write` stays valid until it expires. Thus the client CAN send that value again, if the `write` obeys the rules above. See [`artifact_upload`](/specification/0.2/operations#artifact_upload).
+
+### `delete`, `move` and `restore`
+
+A client MUST NOT send a `delete`, a `move` or a `restore`, unless its code has the descriptor at the new `base_version`. For these changes, it is not necessary to read the file contents.
+
+The rule for a `restore` in [`artifact_edit`](/specification/0.2/operations#artifact_edit) also applies to a `restore` that the client sends again. A `restore` that the client sends again removes the file changes of the new version. We recommend that the client shows its user the new version and gets approval again before it sends the `restore` again.
+
+### `fetch`
+
+A `fetch` to the path of a file that is there replaces the full file. A client MUST NOT send such a `fetch` again, unless its code has the descriptor at the new `base_version`. It is not necessary to read the file contents. The `files` list in that descriptor tells if the path has a file. The rules in [`write`](#write) that compare the `sha256` values, and that make a new approval necessary, also apply to such a `fetch`.
+
+### The title, the entry and the capabilities
+
+This rule applies to each edit that has `title`, `entry` or `capabilities`, with or without `changes`. A client MUST NOT send such an edit again, unless its code has the descriptor at the new `base_version`. That descriptor gives the values that the edit will replace. The value of `capabilities` in an edit replaces the full list.
+
+### `replace`
+
+A client CAN send a `replace` again with no change other than the new `base_version`. This permission applies only if the edit has no `title`, no `entry`, no `capabilities` and no change with a different `op`. If not, the rules for the other parts of the edit also apply.
+
+It is not necessary to read the file first. For this `replace`, the client CAN use the `current_version` of the error as the new `base_version`.
+
+A `replace` does not remove text that the client did not see. The home applies it only if `old_text` occurs exactly one time in the file.
+
+## When a client gets no result
+
+A client can get no tool result for a call. Examples are a connection that stops, and a JSON-RPC error for a failure in the home. Then the client does not know if the home did the call.
+
+These rules apply to an `artifact_edit` with no tool result:
+
+- Before the client sends the edit again, it MUST call [`artifact_history`](/specification/0.2/operations#artifact_history). It MUST look for the record that has the `base_version` of the edit as its `parent`. Only that record can be from the edit.
+- If that record is possibly from the edit, the client MUST NOT send the edit again. The client then reads the current version to find if the change is there.
+- If there is no such record, the client CAN send the edit again with the same `base_version`. If the result is `conflict`, the client MUST do these steps again.
+- The permission to send a [`replace`](#replace) again without a read does not apply to such an edit. If `new_text` contains `old_text`, the home can apply the same `replace` two times.
+
+A client that gets no tool result for `artifact_create` or `artifact_import` MUST tell its user before it sends the call again. The second call can make a second artifact.
+
+## What we recommend after a conflict
+
+- We recommend that a client reads the current version and that its model makes the change again. The changes in the new version can make the first plan incorrect, also when the `old_text` of a `replace` continues to be in the file.
+- We recommend that a client stops and tells its user after a small number of conflicts in sequence.
+
+## A home does not merge edits
+
+This version of the specification defines no procedure to merge two edits. If two people frequently edit one artifact at the same time, they get conflicts.
+
+This version does not define how two or more people edit one artifact together at the same time. A subsequent version can define it.

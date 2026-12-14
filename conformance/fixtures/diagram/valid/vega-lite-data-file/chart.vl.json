@@ -1,0 +1,18 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "description": "Fixture bar chart",
+  "data": {
+    "url": "data/costs.csv"
+  },
+  "mark": "bar",
+  "encoding": {
+    "x": {
+      "field": "item",
+      "type": "nominal"
+    },
+    "y": {
+      "field": "cost",
+      "type": "quantitative"
+    }
+  }
+}

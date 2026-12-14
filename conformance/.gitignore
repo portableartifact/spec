@@ -1,0 +1,5 @@
+node_modules/
+reports/
+# Reports that a run wrote to this folder.
+/report*.json
+/client*.json

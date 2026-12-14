@@ -1,0 +1,19 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/28c5f6a0",
+  "title": "Word count script",
+  "kind": "code",
+  "version": "v2",
+  "updated": "2026-12-07T14:14:42Z",
+  "home": {
+    "name": "Example Artifacts",
+    "mcp": "https://artifacts.example.com/mcp"
+  },
+  "entry": "word-count.mjs",
+  "files": [
+    { "path": "word-count.mjs", "type": "text/javascript", "size": 779, "sha256": "433811d1a3e62d9fac5e28c2c047d95fe0fa3e0991948d13bfe1f67a2d86a81c" },
+    { "path": "lib/words.mjs", "type": "text/javascript", "size": 305, "sha256": "ccf50231ce7f1b16d4b1ab42c85a1e116386af7ed83b427155d00f822ab44ed5" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 575, "sha256": "08fca1d8f1828810b33678324ad3b955ffa291830200d1ebe2ef72e3827109df" }
+  ],
+  "context": "CONTEXT.md"
+}

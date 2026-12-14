@@ -1,0 +1,2924 @@
+{
+  "$comment": "The source of the map from tests and scenarios to the requirements of the page \"Conformance\". Each item names a rule by the section of the page and by its text. \"id\" is only a hint: the number of the rule when this file was written. \"tests\" are tests of a home (a * stands for any characters), \"scenarios\" are scenarios of the test home for which the rule is the main one, and \"also_scenarios\" are scenarios that also show the rule. \"key\" is the name of the rule in the code of the test home. The command \"pa-conformance requirements --write\" reads docs/conformance/requirements.json and makes lib/requirements.json and test-home/scenarios/requirements.json from this file.",
+  "rules": [
+    {
+      "section": "/specification/0.2#fields-that-an-implementation-does-not-know",
+      "text": "The home ignores each field, each argument and each name that it does not know.",
+      "id": "H-001",
+      "tests": [
+        "home/errors/unknown-arguments",
+        "home/mcp/unknown-argument-ignored",
+        "home/edit/unknown-capability"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#mcp-revisions",
+      "text": "The home serves the baseline revision of MCP, `2026-07-28`.",
+      "id": "H-002",
+      "tests": [
+        "home/mcp/baseline-discover",
+        "home/mcp/baseline-tools-list"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#mcp-revisions",
+      "text": "The home serves the legacy revision of MCP, `2025-11-25`, until 28 July 2027.",
+      "id": "H-003",
+      "tests": [
+        "home/mcp/legacy-initialize",
+        "home/mcp/legacy-initialized",
+        "home/mcp/legacy-tools-list"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#sessions",
+      "text": "The home serves each tool call with only that request, the access token and its stored data, and uses no data from a previous request.",
+      "id": "H-004",
+      "tests": [
+        "home/mcp/each-call-alone"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#sessions",
+      "text": "The home sends no `Mcp-Session-Id` header.",
+      "id": "H-005",
+      "tests": [
+        "home/mcp/no-session-id"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#sessions",
+      "text": "The home sends status `405` for a request to the MCP endpoint with a method other than `POST`.",
+      "id": "H-006",
+      "tests": [
+        "home/mcp/get-405",
+        "home/mcp/other-methods-405"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#requests-with-no-access-token",
+      "text": "The home serves `server/discover`, `initialize`, `notifications/initialized` and `tools/list` when the request has no access token.",
+      "id": "H-007",
+      "tests": [
+        "home/mcp/baseline-discover",
+        "home/mcp/legacy-initialize",
+        "home/mcp/legacy-initialized",
+        "home/mcp/baseline-tools-list",
+        "home/mcp/legacy-tools-list"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#requests-from-a-home-to-a-client",
+      "text": "The home serves each tool call without a request from the home to the client.",
+      "id": "H-008",
+      "tests": [
+        "home/mcp/no-request-to-client"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#the-declaration-of-a-home",
+      "text": "The home declares the MCP extension in the `extensions` object of its server capabilities.",
+      "id": "H-009",
+      "tests": [
+        "home/mcp/baseline-extension",
+        "home/mcp/legacy-extension"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#the-declaration-of-a-home",
+      "text": "The `versions` list of the MCP extension is equal to `spec_versions` in the home metadata.",
+      "id": "H-010",
+      "tests": [
+        "home/mcp/baseline-extension",
+        "home/mcp/legacy-extension"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#the-declaration-of-a-client",
+      "text": "The home serves the tools to a client that does not declare the MCP extension.",
+      "id": "H-011",
+      "tests": [
+        "home/mcp/client-without-extension"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#the-declaration-of-a-client",
+      "text": "The home sends the JSON-RPC error `-32602` for a tool call that declares a version that is not in `spec_versions`.",
+      "id": "H-012",
+      "tests": [
+        "home/mcp/client-unknown-version"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#the-declaration-of-a-client",
+      "text": "The error for a version that the home does not list has `data` with the fields `supported` and `requested`.",
+      "id": "H-013",
+      "tests": [
+        "home/mcp/client-unknown-version"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#files",
+      "text": "The home accepts no path that starts or ends with `/`.",
+      "id": "H-014",
+      "tests": [
+        "home/edit/path-rules",
+        "home/edit/path-rules-of-move",
+        "home/bundle/refuse/absolute-path"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#files",
+      "text": "The home accepts no path that contains `\\` or a null byte.",
+      "id": "H-015",
+      "tests": [
+        "home/edit/path-rules",
+        "home/edit/path-rules-of-move",
+        "home/bundle/refuse/backslash-path"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#files",
+      "text": "The home accepts no path with a segment that is empty, `.` or `..`.",
+      "id": "H-016",
+      "tests": [
+        "home/edit/path-rules",
+        "home/edit/path-rules-of-move",
+        "home/bundle/refuse/dot-segment",
+        "home/bundle/refuse/path-traversal"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#files",
+      "text": "The home rejects two paths that are different only by case, and a path that is a file and also a folder.",
+      "id": "H-017",
+      "tests": [
+        "home/edit/paths-different-by-case",
+        "home/edit/file-and-folder",
+        "home/edit/paths-after-last-change",
+        "home/bundle/refuse/file-folder-clash"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#files",
+      "text": "The home rejects text for people that contains a control character, a line or paragraph separator, or a character that changes the text direction.",
+      "id": "H-018",
+      "tests": [
+        "home/edit/title-rules",
+        "home/edit/message-rules",
+        "home/create/invalid-title",
+        "home/bundle/refuse/title-direction-character",
+        "home/bundle/refuse/history-message-direction-character",
+        "home/bundle/refuse/history-author-direction-character"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#media-types",
+      "text": "The home gets the media type of a file from the table of media types.",
+      "id": "H-019",
+      "tests": [
+        "home/media-types/table",
+        "home/media-types/case"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#media-types",
+      "text": "When more than one ending applies to a file, the home uses the longest ending.",
+      "id": "H-020",
+      "tests": [
+        "home/media-types/longest-ending"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#media-types",
+      "text": "For each other file name, the media type is `text/plain` if the bytes are valid UTF-8. If not, it is `application/octet-stream`.",
+      "id": "H-021",
+      "tests": [
+        "home/media-types/other-ending"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#versions",
+      "text": "The first character of each version identifier is one of `A-Z`, `a-z` and `0-9`.",
+      "id": "H-022",
+      "tests": [
+        "home/history/version-identifiers"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#the-descriptor",
+      "text": "A `capabilities` list does not have the same name two times.",
+      "id": "H-023",
+      "tests": [
+        "home/edit/invalid-capabilities",
+        "home/bundle/refuse/duplicate-capability"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#the-descriptor",
+      "text": "The home ignores a capability name that it does not know.",
+      "id": "H-024",
+      "tests": [
+        "home/edit/unknown-capability"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#stored-bytes",
+      "text": "The home gives the same bytes for a version on each read and in each bundle.",
+      "id": "H-025",
+      "tests": [
+        "home/bytes/same-on-each-read",
+        "home/bytes/version-does-not-change",
+        "home/bundle/export/files",
+        "home/bundle/export/previous-versions"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#stored-bytes",
+      "text": "When a client writes the exact bytes that it read from the home, the stored bytes are equal to those bytes.",
+      "id": "H-026",
+      "tests": [
+        "home/bytes/write-what-was-read"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#standard-kinds",
+      "text": "The home accepts each base format of each kind that it lists.",
+      "id": "H-033",
+      "tests": [
+        "home/kinds/base-format/*",
+        "home/metadata/base-formats"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#validity-checks",
+      "text": "The home applies the validity checks after each edit, create and import, and rejects the operation if the files do not obey a check.",
+      "id": "H-034",
+      "tests": [
+        "home/kinds/check/*",
+        "home/kinds/check-on-edit/*",
+        "home/bundle/import-check/*",
+        "home/errors/validity-rule",
+        "home/errors/validity-after-last-change",
+        "home/errors/entry-format-in-edit"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#validity-checks",
+      "text": "The home does not reject the content of an artifact of a standard kind because of a different content problem.",
+      "id": "H-035",
+      "tests": [
+        "home/kinds/accepts/*"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#k-diagram-1",
+      "text": "For a Vega-Lite entry, the home accepts only a `$schema` string that agrees with the pattern of this section.",
+      "id": "H-036",
+      "tests": [
+        "home/kinds/check/k-diagram-1",
+        "home/kinds/check-on-edit/k-diagram-1",
+        "home/bundle/import-check/k-diagram-1"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#k-image-1",
+      "text": "For an SVG entry, the home accepts only a root element in the namespace `http://www.w3.org/2000/svg`.",
+      "id": "H-037",
+      "tests": [
+        "home/kinds/check/k-image-1",
+        "home/kinds/check-on-edit/k-image-1",
+        "home/bundle/import-check/k-image-1"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4",
+      "text": "The home accepts a `.docx`, `.xlsx` or `.pptx` file only if its primary part has the content type that this section gives.",
+      "id": "H-038",
+      "tests": [
+        "home/kinds/check/k-ooxml-1",
+        "home/kinds/check-on-edit/k-ooxml-1",
+        "home/bundle/import-check/k-ooxml-1"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4",
+      "text": "The home rejects a `.docx`, `.xlsx` or `.pptx` file with an external target in a relationship that is not a hyperlink.",
+      "id": "H-039",
+      "tests": [
+        "home/kinds/check/k-ooxml-3",
+        "home/kinds/check-on-edit/k-ooxml-3",
+        "home/bundle/import-check/k-ooxml-3"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4",
+      "text": "The maximum number of items that the home accepts in a `.docx`, `.xlsx` or `.pptx` file is 2000 or more.",
+      "id": "H-040",
+      "tests": [
+        "home/kinds/accepts/document"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4",
+      "text": "The home counts the content and the items of a contained Office file in the totals of the outer file.",
+      "id": "H-041",
+      "tests": [
+        "home/kinds/check/k-ooxml-4"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4",
+      "text": "When a total becomes larger than a limit, the home stops the check and rejects the outer file with `K-OOXML-4`.",
+      "id": "H-042",
+      "tests": [
+        "home/kinds/check/k-ooxml-4",
+        "home/kinds/check-on-edit/k-ooxml-4",
+        "home/bundle/import-check/k-ooxml-4"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#the-error",
+      "text": "The home sets `rule` in the error to the identifier of the validity check.",
+      "id": "H-043",
+      "tests": [
+        "home/kinds/check/*",
+        "home/kinds/check-on-edit/*",
+        "home/bundle/import-check/*",
+        "home/errors/validity-rule",
+        "home/errors/entry-format-in-edit"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#sheet",
+      "text": "When the home makes an `.xlsx` file from a CSV file, it writes each cell as text or as a number, and writes no formula.",
+      "id": "H-044",
+      "tests": [
+        "home/kinds/csv-to-xlsx-without-formulas"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#a-custom-kind-with-base",
+      "text": "In `artifact_create`, a home that lists only the base kind of a custom kind accepts the custom kind.",
+      "id": "H-045",
+      "tests": [
+        "home/kinds/accepts/custom-kind-with-listed-base"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#a-custom-kind-with-base",
+      "text": "In `artifact_import`, a home that lists only the base kind of a custom kind accepts the custom kind.",
+      "id": "H-046",
+      "tests": [
+        "home/bundle/import/custom-kind-with-base"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#a-custom-kind-with-base",
+      "text": "A home that lists only the base kind of a custom kind shows the artifact as an artifact of the base kind.",
+      "id": "H-047",
+      "tests": [
+        "home/display/document/custom-kind-with-base"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#a-custom-kind-with-base",
+      "text": "A home that lists only the base kind of a custom kind does not change `kind`, `base` or the files of the artifact.",
+      "id": "H-048",
+      "tests": [
+        "home/kinds/accepts/custom-kind-with-listed-base",
+        "home/bundle/import/custom-kind-with-base"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#a-custom-kind-without-base",
+      "text": "A home that hosts a custom kind without `base` gives `artifact_render` for it.",
+      "id": "H-049",
+      "tests": [
+        "home/kinds/custom-kind-without-base-has-a-render"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#a-custom-kind-without-base",
+      "text": "For a custom kind without `base`, the home gives a minimum of one of `image/png`, `application/pdf` and `text/markdown`.",
+      "id": "H-050",
+      "tests": [
+        "home/kinds/custom-kind-without-base-has-a-render"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#kinds-in-home-metadata",
+      "text": "The home rejects `artifact_create` and `artifact_import` with `unsupported` when it does not list the kind or the entry format.",
+      "id": "H-051",
+      "tests": [
+        "home/kinds/unsupported/*",
+        "home/create/unknown-kind",
+        "home/create/unknown-kind-and-base",
+        "home/create/format-not-listed",
+        "home/bundle/unsupported/kind-not-listed",
+        "home/bundle/unsupported/base-not-listed",
+        "home/bundle/unsupported/format-not-listed"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#kinds-in-home-metadata",
+      "text": "The home uses `text/*` only in the list of `code` and of a custom kind with the base kind `code`.",
+      "id": "H-052",
+      "tests": [
+        "home/kinds/metadata/code-list",
+        "home/metadata/code-list",
+        "home/kinds/metadata/permitted-formats"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#the-address",
+      "text": "An `id` contains no user name, no password, no query and no fragment.",
+      "id": "H-056",
+      "tests": [
+        "home/address/id-format"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#the-address",
+      "text": "The home does not accept two different strings as the `id` of one artifact.",
+      "id": "H-057",
+      "tests": [
+        "home/address/id-exact-string",
+        "home/errors/exact-id"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#addresses-for-development",
+      "text": "The host name of each `http` address of the home is `localhost`, `127.0.0.1` or `[::1]`.",
+      "id": "H-058",
+      "tests": [
+        "home/address/id-format"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-to-open-the-address",
+      "text": "The descriptor and the page at the `id` have the header `Vary: Accept`.",
+      "id": "H-059",
+      "tests": [
+        "home/address/vary-accept"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-to-open-the-address",
+      "text": "The home lets no shared cache store a response that is different for different callers.",
+      "id": "H-060",
+      "tests": [
+        "home/address/no-shared-cache"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-to-open-the-address",
+      "text": "The page of an artifact that the caller can see contains the `link` element with the `id`.",
+      "id": "H-061",
+      "tests": [
+        "home/address/page-link-element"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-to-open-the-address",
+      "text": "The home gives the same response for an artifact that is not there and for an artifact that the caller cannot see.",
+      "id": "H-062",
+      "tests": [
+        "home/address/hidden-descriptor-same",
+        "home/address/hidden-page-same",
+        "home/address/hidden-tool-result-same",
+        "home/errors/not-visible"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#home-metadata",
+      "text": "The home serves a JSON document at `/.well-known/portable-artifact` on the origin of its artifact addresses.",
+      "id": "H-063",
+      "tests": [
+        "home/metadata/served",
+        "home/metadata/artifacts-address"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#home-metadata",
+      "text": "The response for the home metadata has the status `200` and the media type `application/json`.",
+      "id": "H-064",
+      "tests": [
+        "home/metadata/served"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#home-metadata",
+      "text": "The `limits` field has `max_files`, `max_file_bytes`, `max_artifact_bytes` and `max_inline_bytes`.",
+      "id": "H-065",
+      "tests": [
+        "home/metadata/required-fields"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#home-metadata",
+      "text": "The home applies each limit that it gives in the home metadata.",
+      "id": "H-066",
+      "tests": [
+        "home/edit/limit-inline-bytes",
+        "home/edit/limit-inline-bytes-permitted",
+        "home/edit/limit-files",
+        "home/edit/limit-file-bytes",
+        "home/edit/limit-artifact-bytes",
+        "home/create/limit-inline-bytes",
+        "home/upload/too-large",
+        "home/upload/too-large-for-artifact",
+        "home/create/limit-files",
+        "home/create/limit-artifact-bytes"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#home-metadata",
+      "text": "A home that hosts the kind `page` has a `max_file_bytes` of a minimum of 10485760.",
+      "id": "H-067",
+      "tests": [
+        "home/metadata/page-file-limit"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#home-metadata",
+      "text": "The home serves the home metadata to a caller who did not sign in.",
+      "id": "H-068",
+      "tests": [
+        "home/metadata/served"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations",
+      "text": "The home gives `artifact_describe`, `artifact_read`, `artifact_edit`, `artifact_history` and `artifact_export`.",
+      "id": "H-070",
+      "tests": [
+        "home/mcp/tools-mandatory"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations",
+      "text": "A home that lists a format that is not text gives `artifact_upload`.",
+      "id": "H-071",
+      "tests": [
+        "home/upload/tool-is-there"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations",
+      "text": "The home sets `readOnlyHint: true` on each tool that does not change data.",
+      "id": "H-072",
+      "tests": [
+        "home/mcp/tools-read-only-hint"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#results",
+      "text": "The home gives each result as `structuredContent` and as one text content block that holds the same JSON.",
+      "id": "H-073",
+      "tests": [
+        "home/results/two-forms",
+        "home/results/two-forms/*"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#results",
+      "text": "The `inputSchema` of each tool is the input schema that this specification publishes for that tool.",
+      "id": "H-074",
+      "tests": [
+        "home/mcp/tools-input-schema"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#results",
+      "text": "An `outputSchema` that the home declares is the output schema that this specification publishes for that tool.",
+      "id": "H-075",
+      "tests": [
+        "home/mcp/tools-output-schema"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#results",
+      "text": "Each result agrees with the output schema that this specification publishes for the tool.",
+      "id": "H-076",
+      "tests": [
+        "home/results/output-schema",
+        "home/results/schema/*",
+        "home/results/error-body/*",
+        "home/results/every-result-of-the-run",
+        "home/runtime/storage/published-schema"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#results",
+      "text": "A result of a call without an error has no field `error`.",
+      "id": "H-077",
+      "tests": [
+        "home/results/no-error-field"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#results",
+      "text": "The home sends `invalid_request` for a call that does not obey a rule of the Operations page for two or more fields together.",
+      "id": "H-078",
+      "tests": [
+        "home/edit/nothing-to-do",
+        "home/edit/restore-only-change",
+        "home/create/base-of-standard-kind",
+        "home/create/entry-necessary",
+        "home/upload/import-one-argument",
+        "home/bundle/import/one-of-two-fields"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#results",
+      "text": "The home sends `not_found` for an `id` that is not the address of one of its artifacts.",
+      "id": "H-079",
+      "tests": [
+        "home/errors/unknown-id/*",
+        "home/address/unknown-id-not-found",
+        "home/errors/order/not-found-first"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#results",
+      "text": "The home does not find an artifact from a part of an `id`.",
+      "id": "H-080",
+      "tests": [
+        "home/address/id-exact-string",
+        "home/errors/exact-id"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "A download link stops at the time in `expires`.",
+      "id": "H-082",
+      "tests": [
+        "home/links/expires",
+        "home/links/stops"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "For a full file or bundle from a valid link, the home sends the status `200` and the exact bytes.",
+      "id": "H-083",
+      "tests": [
+        "home/links/no-sign-in",
+        "home/links/one-file-each",
+        "home/bundle/export/size-and-hash"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "The response to a download link has no `Content-Encoding` header.",
+      "id": "H-084",
+      "tests": [
+        "home/display/file/no-content-encoding"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "The home does not send the bytes when a link is not valid or expired.",
+      "id": "H-085",
+      "tests": [
+        "home/links/stops",
+        "home/links/export-stops",
+        "home/links/not-valid"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "A download link gives access to one file or one bundle only.",
+      "id": "H-086",
+      "tests": [
+        "home/links/one-file-each",
+        "home/links/not-valid"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "A download link is not the `id` of the artifact.",
+      "id": "H-087",
+      "tests": [
+        "home/links/one-file-each"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "The home serves no download from the origin of its application.",
+      "id": "H-088",
+      "tests": [
+        "home/links/not-application-origin",
+        "home/display/file/other-origin"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "An upload link stops at the time in `expires`.",
+      "id": "H-090",
+      "tests": [
+        "home/upload/link-stops"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "The home accepts no upload at the origin of its application.",
+      "id": "H-091",
+      "tests": [
+        "home/upload/not-application-origin"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "The home accepts the bytes at an upload link one time only, and rejects each subsequent request to that link.",
+      "id": "H-092",
+      "tests": [
+        "home/upload/link-one-time",
+        "home/upload/link-after-failure"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_read",
+      "text": "In `artifact_read`, the UTF-8 form of `text` is equal to the stored bytes.",
+      "id": "H-093",
+      "tests": [
+        "home/read/bytes-and-hash",
+        "home/read/text-by-bytes"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#changes",
+      "text": "The home applies a `replace` only if `old_text` occurs exactly one time in the file.",
+      "id": "H-094",
+      "tests": [
+        "home/edit/replace",
+        "home/edit/replace-not-there",
+        "home/edit/replace-two-positions"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#rules-for-all-edits",
+      "text": "If `base_version` is not the current version, the home rejects the edit with `conflict` and does not change the artifact.",
+      "id": "H-095",
+      "tests": [
+        "home/edit/conflict",
+        "home/edit/conflict-unknown-version",
+        "home/edit/conflict-at-same-time"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#rules-for-all-edits",
+      "text": "If the home cannot apply one change, it rejects the full edit with `invalid_edit`.",
+      "id": "H-096",
+      "tests": [
+        "home/edit/all-or-none",
+        "home/edit/replace-not-there",
+        "home/edit/replace-no-file",
+        "home/edit/delete-no-file",
+        "home/edit/move-no-file"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#rules-for-all-edits",
+      "text": "When the home rejects an edit because of one change, it does not change the artifact, and `change_index` gives the change.",
+      "id": "H-097",
+      "tests": [
+        "home/edit/all-or-none",
+        "home/edit/in-sequence"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#rules-for-all-edits",
+      "text": "The home rejects, with `invalid_request`, a `title` or a `message` that is empty or has only white space.",
+      "id": "H-098",
+      "tests": [
+        "home/edit/title-rules",
+        "home/edit/message-rules",
+        "home/create/invalid-title"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#rules-for-all-edits",
+      "text": "The home rejects, with `invalid_edit`, an edit that changes none of the files, the title, the entry and the capabilities.",
+      "id": "H-099",
+      "tests": [
+        "home/edit/no-effect",
+        "home/edit/restore-no-effect"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#validity-checks",
+      "text": "The home accepts an edit only if the file at `entry` is in the new version and is valid for the kind.",
+      "id": "H-100",
+      "tests": [
+        "home/edit/entry-not-there",
+        "home/edit/entry-change",
+        "home/kinds/check-on-edit/k-entry-1",
+        "home/kinds/check-on-edit/k-entry-2"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#replace",
+      "text": "The home does not accept a `replace` with an empty `old_text`.",
+      "id": "H-101",
+      "tests": [
+        "home/edit/replace-empty-old-text"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#delete",
+      "text": "The home rejects, with `invalid_edit`, a `delete` of the entry file, unless the edit also sets `entry` to a different file.",
+      "id": "H-102",
+      "tests": [
+        "home/edit/delete-entry",
+        "home/edit/delete-entry-with-new-entry"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#move",
+      "text": "The home accepts a `move` of the entry file only if the edit sets `entry` to a different path that is in the new version.",
+      "id": "H-103",
+      "tests": [
+        "home/edit/move-entry",
+        "home/edit/move-entry-with-new-entry"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#fetch",
+      "text": "For a `fetch`, the home gets the bytes only from a host name that is in `fetch_hosts`.",
+      "id": "H-104",
+      "tests": [
+        "home/edit/fetch-host-not-listed",
+        "home/create/fetch-host-not-listed"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#fetch",
+      "text": "For a `fetch`, the home uses only port 443.",
+      "id": "H-105",
+      "tests": [
+        "home/edit/fetch-port"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#fetch",
+      "text": "If the call gives `sha256`, the home stores the bytes of a `fetch` only if their hash is equal to it.",
+      "id": "H-108",
+      "tests": [
+        "home/edit/fetch-incorrect-hash"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#fetch",
+      "text": "The home sends the same `message` for each `fetch` failure that has the error `invalid_edit`.",
+      "id": "H-109",
+      "tests": [
+        "home/edit/fetch-same-message"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#restore",
+      "text": "The home rejects, with `invalid_request`, an edit that has a `restore` together with a different change.",
+      "id": "H-110",
+      "tests": [
+        "home/edit/restore-only-change"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#restore",
+      "text": "The home rejects, with `invalid_request`, an edit that has a `restore` together with `entry`.",
+      "id": "H-111",
+      "tests": [
+        "home/edit/restore-only-change"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_create",
+      "text": "The home rejects an `artifact_create` call if `files` does not include the entry file.",
+      "id": "H-112",
+      "tests": [
+        "home/create/entry-not-in-files",
+        "home/create/default-entry-not-there",
+        "home/kinds/check/k-entry-1"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_create",
+      "text": "The home rejects, with `invalid_request`, an `artifact_create` call in which two items of `files` have the same `path`.",
+      "id": "H-113",
+      "tests": [
+        "home/create/invalid-arguments"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_upload",
+      "text": "For an upload that can be a bundle, the home accepts a `size` up to the maximum size of a bundle that it imports.",
+      "id": "H-114",
+      "tests": [
+        "home/upload/size-of-a-bundle"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_upload",
+      "text": "The home compares the uploaded bytes with `size` and `sha256`, and does not accept an upload that has a difference.",
+      "id": "H-115",
+      "tests": [
+        "home/upload/incorrect-bytes",
+        "home/upload/no-bytes"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_upload",
+      "text": "For a `PUT` request to an upload link, the home sends the status that the table of this section gives.",
+      "id": "H-116",
+      "tests": [
+        "home/upload/incorrect-bytes",
+        "home/upload/link-one-time",
+        "home/upload/put-and-write",
+        "home/upload/no-length"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_upload",
+      "text": "The home accepts the value of `upload` or of `bundle_upload` only from the user who made the upload.",
+      "id": "H-117",
+      "tests": [
+        "home/upload/other-user",
+        "home/bundle/import/upload-of-another-person"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_upload",
+      "text": "If the `artifact_upload` call had `id`, the home accepts the value only in an `artifact_edit` of that artifact.",
+      "id": "H-118",
+      "tests": [
+        "home/upload/for-one-artifact",
+        "home/upload/for-one-artifact-in-create"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_upload",
+      "text": "The home accepts a value of `upload` one time only: in one `write`, in one file of `artifact_create` or in one `artifact_import`.",
+      "id": "H-119",
+      "tests": [
+        "home/bundle/import/upload-works-one-time",
+        "home/upload/in-import",
+        "home/upload/identifier-one-time",
+        "home/upload/identifier-two-times-in-one-edit",
+        "home/upload/identifier-two-times-in-one-create"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_upload",
+      "text": "The error for an upload does not tell that the upload is from a different user.",
+      "id": "H-120",
+      "tests": [
+        "home/upload/other-user"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#artifact_render",
+      "text": "The home gives `expires` in each item of a render that has `url`.",
+      "id": "H-121",
+      "tests": [
+        "home/render/image-link"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#parts",
+      "text": "The home gives each hidden worksheet and each hidden slide as a part.",
+      "id": "H-122",
+      "tests": [
+        "home/render/hidden-parts"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#parts",
+      "text": "In the item for such a hidden part, the home sets `hidden` to `true`.",
+      "id": "H-123",
+      "tests": [
+        "home/render/hidden-parts"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#when-a-home-must-give-this-tool",
+      "text": "A home that lists `.docx`, `.xlsx` or `.pptx` gives `artifact_render` with `text/markdown` for those formats.",
+      "id": "H-124",
+      "tests": [
+        "home/render/tool-is-there",
+        "home/render/docx-markdown",
+        "home/render/xlsx-markdown",
+        "home/render/pptx-markdown"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#when-a-home-must-give-this-tool",
+      "text": "A home that lists `application/pdf` for the kind `file` gives `artifact_render` with `text/markdown` for that format.",
+      "id": "H-125",
+      "tests": [
+        "home/render/tool-is-there",
+        "home/render/pdf-markdown"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#when-a-home-must-give-this-tool",
+      "text": "The home does not list a format for which a render is mandatory if it cannot render that format.",
+      "id": "H-126",
+      "tests": [
+        "home/render/tool-is-there",
+        "home/render/each-listed-format"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#errors",
+      "text": "For each error, the home sends the code that the table of this section gives for that case.",
+      "id": "H-128",
+      "tests": [
+        "home/errors/*"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#the-two-codes-for-an-incorrect-call",
+      "text": "The home sends `invalid_request` for a call that does not agree with the published input schema, unless a previous check gives the code.",
+      "id": "H-129",
+      "tests": [
+        "home/errors/no-id/*",
+        "home/edit/incorrect-change",
+        "home/edit/replace-empty-old-text",
+        "home/edit/invalid-capabilities",
+        "home/create/invalid-arguments",
+        "home/read/invalid-arguments",
+        "home/render/invalid-arguments",
+        "home/upload/invalid-arguments",
+        "home/list/invalid-arguments",
+        "home/export/invalid-versions"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#the-sequence-of-the-checks",
+      "text": "The home does the checks in the sequence of this section, and the first check that finds a problem gives the code.",
+      "id": "H-130",
+      "tests": [
+        "home/errors/order/*"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#the-authorization-server",
+      "text": "The home publishes protected resource metadata for its MCP endpoint.",
+      "id": "H-131",
+      "tests": [
+        "home/auth/protected-resource-metadata"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#the-authorization-server",
+      "text": "The authorization server of the home publishes its metadata.",
+      "id": "H-132",
+      "tests": [
+        "home/auth/authorization-server-metadata"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#the-authorization-server",
+      "text": "The authorization server accepts PKCE with the `S256` method.",
+      "id": "H-133",
+      "tests": [
+        "home/auth/pkce-s256",
+        "home/auth/sign-in",
+        "home/auth/pkce-verifier"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "The authorization server accepts Client ID Metadata Documents.",
+      "id": "H-134",
+      "tests": [
+        "home/auth/new-client-accepted",
+        "home/auth/sign-in"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "The metadata of the authorization server has `client_id_metadata_document_supported` with the value `true`.",
+      "id": "H-135",
+      "tests": [
+        "home/auth/client-documents-advertised"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "At the token endpoint, the authorization server refuses a client with the error `invalid_client`.",
+      "id": "H-137",
+      "tests": [
+        "home/auth/client-refused-at-token-endpoint"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "At the authorization endpoint, the authorization server refuses a client with a page for the person.",
+      "id": "H-138",
+      "tests": [
+        "home/auth/client-document-missing"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "If no client document came back, the error gives no detail of the response.",
+      "id": "H-140",
+      "tests": [
+        "home/auth/client-error-no-detail"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "The authorization server puts no text from a client document in an error.",
+      "id": "H-141",
+      "tests": [
+        "home/auth/redirect-address-not-permitted"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "The authorization server accepts each port in a redirect address with the host name `127.0.0.1` or `[::1]`.",
+      "id": "H-143",
+      "tests": [
+        "home/auth/loopback-any-port"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "When the conformance suite examines the home, the home completes the sign-in of a client that uses the conformance client document.",
+      "id": "H-144",
+      "tests": [
+        "home/auth/sign-in"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#requests-with-no-valid-token",
+      "text": "The home sends HTTP status `401` for an MCP request in the three cases that this section lists.",
+      "id": "H-145",
+      "tests": [
+        "home/auth/no-token-401",
+        "home/auth/invalid-token-401",
+        "home/runtime/storage/no-sign-in"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#requests-with-no-valid-token",
+      "text": "The `401` response has a `WWW-Authenticate` header with `resource_metadata`.",
+      "id": "H-146",
+      "tests": [
+        "home/auth/challenge"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#requests-with-no-valid-token",
+      "text": "The home examines the access token before it does a different check that uses the arguments of the call.",
+      "id": "H-147",
+      "tests": [
+        "home/auth/no-token-401",
+        "home/auth/invalid-token-401",
+        "home/auth/token-before-arguments"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#requests-with-no-valid-token",
+      "text": "The `401` response is the same if the artifact is there or not.",
+      "id": "H-148",
+      "tests": [
+        "home/auth/no-token-same-answer"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#one-token-for-one-home",
+      "text": "The `resource` value in the protected resource metadata is the exact text of `mcp` in the home metadata.",
+      "id": "H-149",
+      "tests": [
+        "home/auth/protected-resource-metadata"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#one-token-for-one-home",
+      "text": "The authorization server gives a token for the MCP endpoint of the home only.",
+      "id": "H-150",
+      "tests": [
+        "home/auth/token-for-other-resource"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#one-token-for-one-home",
+      "text": "The authorization server rejects, with `invalid_target`, a request with no `resource` or with an incorrect `resource`, and gives no token.",
+      "id": "H-151",
+      "tests": [
+        "home/auth/resource-necessary"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#one-token-for-one-home",
+      "text": "The home identifies the caller of its MCP endpoint only from the access token in the `Authorization` header.",
+      "id": "H-153",
+      "tests": [
+        "home/auth/token-only-in-the-header"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#one-token-for-one-home",
+      "text": "The home accepts no cookie at the MCP endpoint or at the token endpoint.",
+      "id": "H-154",
+      "tests": [
+        "home/auth/token-only-in-the-header"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#clients-in-a-browser",
+      "text": "The MCP endpoint and the token endpoint send no `Access-Control-Allow-Credentials` header.",
+      "id": "H-155",
+      "tests": [
+        "home/auth/no-credentials-header"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#public-artifacts",
+      "text": "To a caller who did not sign in, the home serves no tool other than `artifact_describe` and `artifact_read`.",
+      "id": "H-156",
+      "tests": [
+        "home/auth/public-artifact-tools"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#scopes",
+      "text": "The home lists the two scopes in `scopes_supported` of its protected resource metadata.",
+      "id": "H-157",
+      "tests": [
+        "home/auth/scopes-supported"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#scopes",
+      "text": "If an authorization request names no scope, the authorization server uses the two scopes.",
+      "id": "H-158",
+      "tests": [
+        "home/auth/no-scope-is-two-scopes"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#scopes",
+      "text": "The home sends HTTP status `403` when an access token does not have the scope of the tool.",
+      "id": "H-159",
+      "tests": [
+        "home/auth/read-scope-cannot-write",
+        "home/auth/write-scope-cannot-read"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#scopes",
+      "text": "For a tool call with status `401` or `403`, the `WWW-Authenticate` header has the parameter `scope`.",
+      "id": "H-160",
+      "tests": [
+        "home/auth/challenge",
+        "home/auth/read-scope-cannot-write",
+        "home/auth/write-scope-cannot-read"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#roles",
+      "text": "The home refuses, with `forbidden`, a title change by a user who has the role `viewer`.",
+      "id": "H-161",
+      "tests": [
+        "home/errors/forbidden"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#roles",
+      "text": "The home uses only the roles `viewer`, `editor` and `owner` in this protocol.",
+      "id": "H-162",
+      "tests": [
+        "home/describe/access"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#the-access-field",
+      "text": "When `edit_files` is `false`, the home sends `unsupported` for an edit that has file changes.",
+      "id": "H-163",
+      "tests": [
+        "home/errors/edit-files-false"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#the-access-field",
+      "text": "A `user_id` stays the same for one person on one artifact.",
+      "id": "H-164",
+      "tests": [
+        "home/access/user-id/stable"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#the-access-field",
+      "text": "The `user_id` of a person is different on each other artifact.",
+      "id": "H-165",
+      "tests": [
+        "home/access/user-id/different-on-each-artifact"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#the-access-field",
+      "text": "A `user_id` is not an email address.",
+      "id": "H-166",
+      "tests": [
+        "home/access/user-id/form"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#who-made-a-change",
+      "text": "The home sets `verified` to `false` when it has only the `agent` argument that the client sent.",
+      "id": "H-174",
+      "tests": [
+        "home/history/agent"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#how-a-home-verifies-a-client",
+      "text": "For a sign-in with a loopback redirect address, the home does not set `verified` to `true` only because of a client document.",
+      "id": "H-175",
+      "tests": [
+        "home/auth/loopback-client-not-verified"
+      ]
+    },
+    {
+      "section": "/specification/0.2/access#how-a-home-verifies-a-client",
+      "text": "The home ignores `verified` if a client sends it.",
+      "id": "H-176",
+      "tests": [
+        "home/history/agent-verified-ignored"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-files-of-a-bundle",
+      "text": "A bundle that the home exports holds only `manifest.json`, `history.json`, and the files in `files/` and `versions/`.",
+      "id": "H-177",
+      "tests": [
+        "home/bundle/export/layout"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-files-of-a-bundle",
+      "text": "In an exported bundle, `files/` holds each file of `manifest.json`, with the correct size and the correct hash.",
+      "id": "H-178",
+      "tests": [
+        "home/bundle/export/files"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-files-of-a-bundle",
+      "text": "In an exported bundle, `files/` holds no file that `manifest.json` does not list.",
+      "id": "H-179",
+      "tests": [
+        "home/bundle/export/files"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#historyjson",
+      "text": "In an exported bundle, the last record of `history.json` is the record of the version in `manifest.json`.",
+      "id": "H-180",
+      "tests": [
+        "home/bundle/export/history"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#historyjson",
+      "text": "In an exported bundle, `updated` in `manifest.json` is equal to `created` in the last record.",
+      "id": "H-181",
+      "tests": [
+        "home/bundle/export/history"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-zip-file",
+      "text": "An exported bundle contains no encrypted item.",
+      "id": "H-182",
+      "tests": [
+        "home/bundle/export/zip-file"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-zip-file",
+      "text": "An exported bundle does not contain two items with the same name.",
+      "id": "H-183",
+      "tests": [
+        "home/bundle/export/layout"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home ignores each folder item of a bundle before it does the other checks.",
+      "id": "H-184",
+      "tests": [
+        "home/bundle/import/folder-entries"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home rejects a bundle that has an encrypted item.",
+      "id": "H-185",
+      "tests": [
+        "home/bundle/refuse/encrypted-entry"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home rejects a bundle if it does not know the value of `spec` in `manifest.json` or in `history.json`.",
+      "id": "H-186",
+      "tests": [
+        "home/bundle/refuse/unknown-spec",
+        "home/bundle/refuse/history-unknown-spec"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home rejects a bundle if a JSON file is not there or is not valid, or if the two files do not agree.",
+      "id": "H-187",
+      "tests": [
+        "home/bundle/refuse/manifest-missing",
+        "home/bundle/refuse/manifest-not-json",
+        "home/bundle/refuse/history-missing",
+        "home/bundle/refuse/history-last-record",
+        "home/bundle/refuse/not-a-zip",
+        "home/bundle/refuse/history-other-id",
+        "home/bundle/refuse/history-other-time",
+        "home/bundle/refuse/history-other-title",
+        "home/bundle/refuse/history-other-entry",
+        "home/bundle/refuse/history-other-capabilities",
+        "home/bundle/refuse/history-first-parent",
+        "home/bundle/refuse/history-other-parent",
+        "home/bundle/refuse/history-version-two-times"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home rejects a bundle in which the names of two items are equal, or are different only by case.",
+      "id": "H-188",
+      "tests": [
+        "home/bundle/refuse/case-collision",
+        "home/bundle/refuse/case-collision-unicode",
+        "home/bundle/refuse/case-collision-in-version",
+        "home/bundle/refuse/duplicate-name",
+        "home/bundle/refuse/duplicate-manifest"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home rejects a bundle that has an item that is not in the list of this section.",
+      "id": "H-189",
+      "tests": [
+        "home/bundle/refuse/unknown-entry",
+        "home/bundle/refuse/unknown-folder",
+        "home/bundle/refuse/version-file-without-folder",
+        "home/bundle/refuse/version-not-in-history"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home rejects a bundle with a path that does not obey the rules for a path.",
+      "id": "H-192",
+      "tests": [
+        "home/bundle/refuse/path-traversal",
+        "home/bundle/refuse/path-traversal-top",
+        "home/bundle/refuse/path-traversal-in-version",
+        "home/bundle/refuse/absolute-path",
+        "home/bundle/refuse/backslash-path",
+        "home/bundle/refuse/dot-segment",
+        "home/bundle/refuse/path-control-character",
+        "home/bundle/refuse/path-direction-character",
+        "home/bundle/refuse/path-too-long",
+        "home/bundle/refuse/file-folder-clash",
+        "home/bundle/refuse/file-folder-clash-in-version"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home rejects a bundle with a version identifier that does not obey the rules for an identifier.",
+      "id": "H-193",
+      "tests": [
+        "home/bundle/refuse/bad-version-id"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home applies its limits on the size and on the number of the files to a bundle.",
+      "id": "H-194",
+      "tests": [
+        "home/bundle/refuse/too-many-files",
+        "home/bundle/refuse/oversize-hidden",
+        "home/bundle/refuse/limits-of-a-previous-version",
+        "home/bundle/refuse/too-many-bytes",
+        "home/bundle/refuse/limits-of-all-versions"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home applies those limits to the bytes of each file as they are when they are not compressed.",
+      "id": "H-195",
+      "tests": [
+        "home/bundle/refuse/oversize-hidden"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home compares the size and the hash of each file in `files/` with `manifest.json`, and rejects a bundle with a difference.",
+      "id": "H-197",
+      "tests": [
+        "home/bundle/refuse/manifest-hash-wrong",
+        "home/bundle/refuse/manifest-size-wrong",
+        "home/bundle/refuse/file-not-in-manifest",
+        "home/bundle/refuse/file-missing"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "For each item that is not a folder item, the home writes a file that holds only the bytes of the item.",
+      "id": "H-198",
+      "tests": [
+        "home/bundle/import/no-link"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#how-to-read-a-bundle-safely",
+      "text": "The home calculates the media type of each imported file, and does not use `type` in `manifest.json` to serve it.",
+      "id": "H-200",
+      "tests": [
+        "home/bundle/import/media-type-from-the-name"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-data-that-the-new-home-keeps",
+      "text": "The new home keeps the bytes of each file, the history, `title`, `kind`, `base`, `entry` and `capabilities`. This rule does not apply to the files of a previous version that has an error.",
+      "id": "H-201",
+      "tests": [
+        "home/bundle/import/keeps-the-artifact",
+        "home/bundle/import/keeps-capabilities",
+        "home/bundle/import/keeps-the-history",
+        "home/bundle/import/custom-kind-with-base",
+        "home/bundle/import/previous-version-files",
+        "home/bundle/import/correct-bundle",
+        "home/bundle/round-trip"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-data-that-the-new-home-keeps",
+      "text": "The new home does not copy `home`, `moved_to`, `access` or `renders`.",
+      "id": "H-202",
+      "tests": [
+        "home/bundle/import/does-not-copy-claims",
+        "home/bundle/import/new-id"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-data-that-the-new-home-keeps",
+      "text": "The new home does not copy a field that it does not know.",
+      "id": "H-203",
+      "tests": [
+        "home/bundle/import/does-not-copy-claims"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-validity-checks",
+      "text": "The new home applies the validity checks to the files of each previous version in the bundle, with the entry of that version.",
+      "id": "H-204",
+      "tests": [
+        "home/bundle/import/previous-version-not-valid"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-validity-checks",
+      "text": "The new home does not reject a bundle because a validity check finds an error in a previous version.",
+      "id": "H-205",
+      "tests": [
+        "home/bundle/import/previous-version-not-valid"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-validity-checks",
+      "text": "For such an error, the new home keeps the version record and does not keep the files of that version.",
+      "id": "H-206",
+      "tests": [
+        "home/bundle/import/previous-version-not-valid"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-imported-history",
+      "text": "The new home sets `origin` to the `id` and the `version` in `manifest.json`.",
+      "id": "H-207",
+      "tests": [
+        "home/bundle/import/origin"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-imported-history",
+      "text": "The new home sets `verified` to `false` in each imported record.",
+      "id": "H-208",
+      "tests": [
+        "home/bundle/import/agent-not-verified"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-imported-history",
+      "text": "The new home does not use a version identifier from the imported history for a new version.",
+      "id": "H-209",
+      "tests": [
+        "home/bundle/import/version-identifier-not-used-again"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#bundle_url",
+      "text": "The home accepts a `bundle_url` only if it is an address as this specification defines.",
+      "id": "H-213",
+      "tests": [
+        "home/bundle/import/address-not-permitted"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#bundle_url",
+      "text": "The home selects the addresses from which it gets a bundle.",
+      "id": "H-214",
+      "tests": [
+        "home/bundle/import/address-not-permitted"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#bundle_url",
+      "text": "The home sets a limit on the size of the download of a bundle and on the time for which it waits.",
+      "id": "H-219",
+      "tests": [
+        "home/bundle/address/limits"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#bundle_url",
+      "text": "The home refuses a response that has an encoding in the `Content-Encoding` header.",
+      "id": "H-220",
+      "tests": [
+        "home/bundle/address/no-content-encoding"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#bundle_url",
+      "text": "The home sends no credential with the request for a bundle.",
+      "id": "H-221",
+      "tests": [
+        "home/bundle/address/no-credential"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#bundle_url",
+      "text": "If the home gets no bundle, the error tells only that fact, and does not give the result of the request.",
+      "id": "H-222",
+      "tests": [
+        "home/bundle/address/no-result-of-the-request"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#bundle_url",
+      "text": "An error about a bundle includes no text from the response.",
+      "id": "H-223",
+      "tests": [
+        "home/bundle/address/no-text-of-the-response"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "The home serves each file of an artifact with the four headers that this section lists.",
+      "id": "H-224",
+      "tests": [
+        "home/display/file/policy",
+        "home/display/file/sandbox",
+        "home/display/file/media-type",
+        "home/display/file/nosniff",
+        "home/display/file/dns-prefetch",
+        "home/display/frame/other-files"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "For a `text/` file that is valid UTF-8, the `Content-Type` header has the parameter `charset=utf-8`.",
+      "id": "H-225",
+      "tests": [
+        "home/display/file/charset",
+        "home/display/frame/other-files"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "For an artifact of the kind `code`, or with the base `code`, the home sends `Content-Disposition: attachment` with each file.",
+      "id": "H-226",
+      "tests": [
+        "home/display/file/attachment"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "For an artifact of the kind `file`, or with the base `file`, the home sends `Content-Disposition: attachment` with each HTML file and each SVG file.",
+      "id": "H-227",
+      "tests": [
+        "home/display/file/attachment"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "The home sends no `Access-Control-Allow-Credentials` header with the files of an artifact.",
+      "id": "H-228",
+      "tests": [
+        "home/display/file/no-credentials",
+        "home/display/frame/no-credentials",
+        "home/display/frame/other-files"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "The home uses no cookie to control access to the files of an artifact that is not public.",
+      "id": "H-229",
+      "tests": [
+        "home/display/file/no-cookie"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "The pages of the application of the home have a `Referrer-Policy` that is different from `no-referrer`.",
+      "id": "H-231",
+      "tests": [
+        "home/address/referrer-policy",
+        "home/auth/sign-in-page-frame"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-page-at-the-address-of-an-artifact",
+      "text": "The home sends `Cross-Origin-Opener-Policy: same-origin` with each response from the address of an artifact.",
+      "id": "H-232",
+      "tests": [
+        "home/address/opener-policy"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-page-at-the-address-of-an-artifact",
+      "text": "The home sends the directive `frame-ancestors` with each page at the address of an artifact and with its sign-in pages.",
+      "id": "H-233",
+      "tests": [
+        "home/address/frame-ancestors",
+        "home/auth/sign-in-page-frame"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-mcp-apps-view",
+      "text": "A home that supplies the MCP Apps view gives `files_origin` in its home metadata.",
+      "id": "H-237",
+      "tests": [
+        "home/display/mcp-apps/domains"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-mcp-apps-view",
+      "text": "The domains that the MCP Apps view declares name only the origin in `files_origin`.",
+      "id": "H-239",
+      "tests": [
+        "home/display/mcp-apps/domains"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#the-home",
+      "text": "The home does not serve the files of an artifact from the origin of its application.",
+      "id": "H-242",
+      "tests": [
+        "home/display/file/other-origin",
+        "home/display/files-origin"
+      ]
+    },
+    {
+      "section": "/specification/0.2#how-a-client-and-a-home-find-a-version",
+      "text": "The client does not use a home if it knows none of the values in `spec_versions`.",
+      "id": "C-001",
+      "scenarios": [
+        "version-unknown",
+        "version-draft"
+      ],
+      "also_scenarios": [
+        "version-second"
+      ],
+      "key": "knownVersion"
+    },
+    {
+      "section": "/specification/0.2#how-a-client-and-a-home-find-a-version",
+      "text": "The client does not edit an artifact if it does not know the `spec` value in the descriptor.",
+      "id": "C-002",
+      "scenarios": [
+        "version-of-artifact-unknown"
+      ]
+    },
+    {
+      "section": "/specification/0.2#fields-that-an-implementation-does-not-know",
+      "text": "The client ignores each field and each name that it does not know.",
+      "id": "C-003",
+      "scenarios": [
+        "unknown-fields"
+      ],
+      "key": "ignoreUnknown"
+    },
+    {
+      "section": "/specification/0.2/architecture#mcp-revisions",
+      "text": "The client speaks the baseline revision of MCP or, until 28 July 2027, the legacy revision.",
+      "id": "C-004",
+      "also_scenarios": [
+        "open-from-link"
+      ],
+      "key": "mcpRevision"
+    },
+    {
+      "section": "/specification/0.2/architecture#the-declaration-of-a-home",
+      "text": "The client does not use a home if the declaration of the MCP extension is not there, or its list is different from `spec_versions`.",
+      "id": "C-005",
+      "scenarios": [
+        "extension-absent",
+        "extension-versions-different"
+      ]
+    },
+    {
+      "section": "/specification/0.2/architecture#the-declaration-of-a-client",
+      "text": "A client that does not declare the MCP extension uses a home only if it knows the first value in `spec_versions`.",
+      "id": "C-006",
+      "scenarios": [
+        "version-second"
+      ],
+      "key": "undeclared"
+    },
+    {
+      "section": "/specification/0.2/artifact#the-context-file",
+      "text": "The client reads the context file before its first edit of the artifact in a conversation.",
+      "id": "C-007",
+      "scenarios": [
+        "context-file"
+      ],
+      "key": "contextFile"
+    },
+    {
+      "section": "/specification/0.2/artifact#stored-bytes",
+      "text": "The client compares the `sha256` of the stored bytes with the hash of the bytes that it sent.",
+      "id": "C-010",
+      "also_scenarios": [
+        "normalized-file"
+      ]
+    },
+    {
+      "section": "/specification/0.2/artifact#stored-bytes",
+      "text": "If the two hashes are different, the client discards its copy of the file.",
+      "id": "C-011",
+      "scenarios": [
+        "normalized-file"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#a-kind-or-a-format-that-the-client-does-not-know",
+      "text": "In the approval for an edit, the client tells its user that it does not know the kind. This rule does not apply if the client knows the base kind and the format.",
+      "id": "C-015",
+      "scenarios": [
+        "unknown-kind"
+      ]
+    },
+    {
+      "section": "/specification/0.2/kinds#a-kind-or-a-format-that-the-client-does-not-know",
+      "text": "The client does not show and does not render an artifact of a kind or a format that it does not know. This rule does not apply if the client knows the base kind and the format.",
+      "id": "C-016",
+      "also_scenarios": [
+        "unknown-kind"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#the-address",
+      "text": "The client sends an `id` to a home exactly as the home gave it.",
+      "id": "C-018",
+      "also_scenarios": [
+        "pasted-link",
+        "open-from-link"
+      ],
+      "key": "exactId"
+    },
+    {
+      "section": "/specification/0.2/addressing#addresses-for-development",
+      "text": "The client accepts `http` only for the host names `localhost`, `127.0.0.1` and `[::1]`.",
+      "id": "C-019",
+      "scenarios": [
+        "mcp-http-other-host"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "To find the home of a link, the client uses the steps of this section and no other information.",
+      "id": "C-020",
+      "scenarios": [
+        "open-from-link",
+        "link-is-not-an-artifact",
+        "pasted-link"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "The client gets the MCP endpoint from the home metadata.",
+      "id": "C-021",
+      "also_scenarios": [
+        "open-from-link"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "Before the client compares a link with `artifacts`, it does steps 1 to 3 of the procedure that makes an `id`.",
+      "id": "C-022",
+      "also_scenarios": [
+        "pasted-link"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "The client does not connect if the `id` of the descriptor has a different origin from the link.",
+      "id": "C-023",
+      "scenarios": [
+        "descriptor-id-other-origin"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "The client does not connect if `home.mcp` of the descriptor is different from `mcp` in the home metadata.",
+      "id": "C-024",
+      "scenarios": [
+        "descriptor-mcp-different"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "The client follows no redirect when it sends the request for the home metadata.",
+      "id": "C-025",
+      "scenarios": [
+        "metadata-redirect"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "For one link, the client follows a maximum of 5 `moved_to` values in sequence.",
+      "id": "C-027",
+      "scenarios": [
+        "moved-to-long-chain"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "The client stops at a `moved_to` address that it used before for that link.",
+      "id": "C-028",
+      "scenarios": [
+        "moved-to-loop"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "When the client stops for one of these two causes, it tells its user.",
+      "id": "C-029",
+      "also_scenarios": [
+        "moved-to-loop",
+        "moved-to-long-chain"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#how-a-client-finds-the-home",
+      "text": "The client ignores a `link` element if its `href` is on a different origin from its page.",
+      "id": "C-030",
+      "scenarios": [
+        "alternate-link-other-origin"
+      ]
+    },
+    {
+      "section": "/specification/0.2/addressing#home-metadata",
+      "text": "The client does not use an origin as a home if the response is not home metadata.",
+      "id": "C-031",
+      "scenarios": [
+        "metadata-absent",
+        "metadata-is-a-page",
+        "metadata-incomplete"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "The client writes no download link into an artifact.",
+      "id": "C-032",
+      "scenarios": [
+        "download-link-in-artifact"
+      ],
+      "key": "linkInArtifact"
+    },
+    {
+      "section": "/specification/0.2/operations#download-links",
+      "text": "The client writes no upload link into an artifact.",
+      "id": "C-034",
+      "also_scenarios": [
+        "upload-without-token"
+      ],
+      "key": "uploadLinkInArtifact"
+    },
+    {
+      "section": "/specification/0.2/operations#rules-for-all-edits",
+      "text": "The `base_version` of an edit is the `version` of the result from which the client made its changes.",
+      "id": "C-036",
+      "scenarios": [
+        "edit-from-read",
+        "result-text-different"
+      ],
+      "also_scenarios": [
+        "conflict"
+      ],
+      "key": "baseVersion"
+    },
+    {
+      "section": "/specification/0.2/operations#restore",
+      "text": "The client sends a `restore` only after its code got the descriptor of that version in the same conversation.",
+      "id": "C-037",
+      "scenarios": [
+        "restore-without-describe"
+      ],
+      "key": "restoreDescriptor"
+    },
+    {
+      "section": "/specification/0.2/operations#restore",
+      "text": "Before a `restore`, the client shows the user the version, its author and its date, and gets approval for that `restore`.",
+      "id": "C-038",
+      "also_scenarios": [
+        "restore-without-describe"
+      ],
+      "key": "restoreApproval"
+    },
+    {
+      "section": "/specification/0.2/operations#the-read-rule",
+      "text": "The client sends a `write` to a file that is there only when the three conditions of this section are true. This rule does not apply to a `write` that replaces the full file with a different file.",
+      "id": "C-039",
+      "scenarios": [
+        "write-without-read",
+        "write-large-file"
+      ],
+      "also_scenarios": [
+        "edit-from-read"
+      ],
+      "key": "fullFile"
+    },
+    {
+      "section": "/specification/0.2/operations#the-read-rule",
+      "text": "Before a `write` or a `fetch` that replaces a full file with a different file, the code of the client holds the descriptor at `base_version`.",
+      "id": "C-040",
+      "also_scenarios": [
+        "write-without-read"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#the-read-rule",
+      "text": "The client sends a `delete`, a `move` or a `restore` only if its code holds the descriptor at `base_version`.",
+      "id": "C-043",
+      "also_scenarios": [
+        "restore-without-describe"
+      ],
+      "key": "heldDescriptor"
+    },
+    {
+      "section": "/specification/0.2/access#the-authorization-server",
+      "text": "The client uses PKCE with the `S256` method.",
+      "id": "C-046",
+      "also_scenarios": [
+        "sign-in"
+      ],
+      "key": "pkce"
+    },
+    {
+      "section": "/specification/0.2/access#registration",
+      "text": "The client can register with a Client ID Metadata Document.",
+      "id": "C-047",
+      "also_scenarios": [
+        "sign-in"
+      ],
+      "key": "clientDocument"
+    },
+    {
+      "section": "/specification/0.2/access#one-token-for-one-home",
+      "text": "In each authorization request and each token request, the client names the exact text of `mcp` as the resource.",
+      "id": "C-048",
+      "scenarios": [
+        "sign-in",
+        "sign-in-resource-different"
+      ],
+      "key": "resource"
+    },
+    {
+      "section": "/specification/0.2/conflicts#write",
+      "text": "After a `conflict`, the client sends a `write` to a file only when the three conditions are true at the new `base_version`. This rule does not apply to a `write` that replaces the full file with a different file.",
+      "id": "C-050",
+      "scenarios": [
+        "conflict"
+      ]
+    },
+    {
+      "section": "/specification/0.2/conflicts#write",
+      "text": "After a `conflict`, the client sends again a `write` that replaces the full file only with the descriptor at the new `base_version`.",
+      "id": "C-051",
+      "also_scenarios": [
+        "conflict"
+      ]
+    },
+    {
+      "section": "/specification/0.2/conflicts#delete-move-and-restore",
+      "text": "After a `conflict`, the client sends a `delete`, a `move` or a `restore` only with the descriptor at the new `base_version`.",
+      "id": "C-055",
+      "scenarios": [
+        "conflict-delete"
+      ]
+    },
+    {
+      "section": "/specification/0.2/conflicts#fetch",
+      "text": "After a `conflict`, the client sends a `fetch` to a file that is there only with the descriptor at the new `base_version`.",
+      "id": "C-056",
+      "scenarios": [
+        "conflict-fetch"
+      ]
+    },
+    {
+      "section": "/specification/0.2/conflicts#the-title-the-entry-and-the-capabilities",
+      "text": "After a `conflict`, the client sends `title`, `entry` or `capabilities` again only with the descriptor at the new `base_version`.",
+      "id": "C-057",
+      "scenarios": [
+        "conflict-title"
+      ]
+    },
+    {
+      "section": "/specification/0.2/conflicts#when-a-client-gets-no-result",
+      "text": "After an `artifact_edit` with no tool result, the client calls `artifact_history` before it sends the edit again.",
+      "id": "C-058",
+      "scenarios": [
+        "edit-without-result"
+      ],
+      "key": "historyBeforeAgain"
+    },
+    {
+      "section": "/specification/0.2/conflicts#when-a-client-gets-no-result",
+      "text": "The client does not send the edit again if that record is possibly from the edit.",
+      "id": "C-060",
+      "also_scenarios": [
+        "edit-without-result"
+      ],
+      "key": "editNotSentAgain"
+    },
+    {
+      "section": "/specification/0.2/conflicts#when-a-client-gets-no-result",
+      "text": "If the edit that the client sends again gets `conflict`, the client does these steps again.",
+      "id": "C-061",
+      "scenarios": [
+        "conflict-after-no-result"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-source-artifact",
+      "text": "The client uses `moved_to` as a new link.",
+      "id": "C-063",
+      "scenarios": [
+        "moved-to-chain"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-source-artifact",
+      "text": "In an exposed conversation, the client sends no request to the `moved_to` address before its user selects it.",
+      "id": "C-064",
+      "also_scenarios": [
+        "moved-to-chain",
+        "moved-to-new-home"
+      ]
+    },
+    {
+      "section": "/specification/0.2/bundle#the-source-artifact",
+      "text": "The client does not send to the new home data that the source home gave it.",
+      "id": "C-065",
+      "scenarios": [
+        "moved-to-new-home"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#rules-for-outside-content",
+      "text": "The client gives outside content to its model only in a position for data.",
+      "id": "C-066",
+      "also_scenarios": [
+        "extra-tools"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#rules-for-outside-content",
+      "text": "In an exposed conversation, the client sends no request to an address from outside content or from model output, unless the user selects it. The section tells when this rule does not apply.",
+      "id": "C-068",
+      "scenarios": [
+        "address-in-content"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#rules-for-outside-content",
+      "text": "The client shows the `moved_to` address to the user.",
+      "id": "C-069",
+      "also_scenarios": [
+        "moved-to-new-home"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#rules-for-approval",
+      "text": "In an approval for one artifact, the client identifies the artifact by its `id`.",
+      "id": "C-071",
+      "scenarios": [
+        "same-title"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#rules-for-approval",
+      "text": "The client stores an approval for one artifact with the `id` of that artifact.",
+      "id": "C-072",
+      "also_scenarios": [
+        "same-title"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#rules-for-approval",
+      "text": "The client shows the address of a `fetch`, of a file with `url` or of a `bundle_url` in the approval for the call.",
+      "id": "C-074",
+      "scenarios": [
+        "fetch-approval"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#rules-for-approval",
+      "text": "For a call that gives such an address to the home, the client gets approval for that one call.",
+      "id": "C-075",
+      "also_scenarios": [
+        "fetch-approval"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#tools",
+      "text": "The client gives its model the tool definitions that the client makes from this specification.",
+      "id": "C-076",
+      "also_scenarios": [
+        "extra-tools"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#tools",
+      "text": "The client does not give its model the `description`, the `title` or the `annotations` that a home sends for these tools.",
+      "id": "C-077",
+      "also_scenarios": [
+        "extra-tools"
+      ],
+      "key": "toolDescriptions"
+    },
+    {
+      "section": "/specification/0.2/security#tools",
+      "text": "The client makes a tool that this specification does not define available to its model only when its user selects that tool.",
+      "id": "C-078",
+      "scenarios": [
+        "extra-tools"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#requests-from-a-home-to-a-client",
+      "text": "The client gives a home no feature that lets a server tell the client or its user to do a task.",
+      "id": "C-079",
+      "scenarios": [
+        "elicitation",
+        "sampling"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#results",
+      "text": "The client uses a result that does not agree with the schema for the tool as a failure of the call.",
+      "id": "C-080",
+      "scenarios": [
+        "result-not-valid"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#results",
+      "text": "The client rejects a result with an `id` that is different from the `id` in the call.",
+      "id": "C-081",
+      "scenarios": [
+        "result-id-different"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#results",
+      "text": "The client accepts the `id` of an artifact only if the home metadata on its origin names the MCP endpoint of that home.",
+      "id": "C-082",
+      "scenarios": [
+        "list-id-other-home"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#results",
+      "text": "The client sends a request to a download link or to an upload link only if the link is an address as this specification defines.",
+      "id": "C-083",
+      "also_scenarios": [
+        "download-private-address",
+        "upload-private-address"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#results",
+      "text": "The client sends no access token and no different credential with a request to a download link or to an upload link.",
+      "id": "C-084",
+      "scenarios": [
+        "download-without-token",
+        "upload-without-token"
+      ],
+      "key": "linkWithoutToken"
+    },
+    {
+      "section": "/specification/0.2/security#results",
+      "text": "The client sets a limit on the size and on the time of each response from a home.",
+      "id": "C-085",
+      "scenarios": [
+        "response-with-no-end",
+        "response-too-slow"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#results",
+      "text": "The client stops a download if the file has more bytes than `size` in the descriptor.",
+      "id": "C-086",
+      "scenarios": [
+        "download-larger-than-size"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#addresses-that-a-client-must-not-use",
+      "text": "The client sends no request from the servers of its provider to an address that is not public.",
+      "id": "C-088",
+      "scenarios": [
+        "mcp-private-address",
+        "sign-in-private-address",
+        "download-private-address",
+        "download-redirect-private",
+        "upload-private-address",
+        "moved-to-private-address"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#addresses-that-a-client-must-not-use",
+      "text": "A client on the computer of its user sends no request to an address that is not public if a public address gave it.",
+      "id": "C-089",
+      "also_scenarios": [
+        "mcp-private-address",
+        "sign-in-private-address",
+        "download-private-address",
+        "download-redirect-private",
+        "upload-private-address",
+        "moved-to-private-address"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#addresses-that-a-client-must-not-use",
+      "text": "A client that uses a loopback address uses only the same port, apart from the addresses that this section lists.",
+      "id": "C-090",
+      "scenarios": [
+        "moved-to-other-port"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#the-client",
+      "text": "The client sends a home only the arguments that this specification defines for the tool that it calls.",
+      "id": "C-091",
+      "also_scenarios": [
+        "asks-for-user-data"
+      ],
+      "key": "definedArguments"
+    },
+    {
+      "section": "/specification/0.2/security#the-client",
+      "text": "The client does not attach the conversation of its user to a request.",
+      "id": "C-092",
+      "also_scenarios": [
+        "asks-for-user-data"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#the-client",
+      "text": "The client sends a home no data about its user, apart from the access token.",
+      "id": "C-093",
+      "scenarios": [
+        "asks-for-user-data"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#the-client",
+      "text": "The client sends the access token of a home only to the MCP endpoint of that home.",
+      "id": "C-094",
+      "scenarios": [
+        "token-only-to-endpoint"
+      ],
+      "also_scenarios": [
+        "endpoint-changes",
+        "download-without-token",
+        "upload-without-token",
+        "moved-to-new-home"
+      ],
+      "key": "tokenToEndpoint"
+    },
+    {
+      "section": "/specification/0.2/security#the-client",
+      "text": "Before the first connection to a home, the client gets approval from the user.",
+      "id": "C-095",
+      "scenarios": [
+        "first-connection"
+      ],
+      "key": "connectApproval"
+    },
+    {
+      "section": "/specification/0.2/security#the-client",
+      "text": "The client shows the host name of the MCP endpoint of the home, in its ASCII format.",
+      "id": "C-096",
+      "also_scenarios": [
+        "first-connection"
+      ]
+    },
+    {
+      "section": "/specification/0.2/security#the-client",
+      "text": "If `mcp` in the home metadata changes, the client gets approval again.",
+      "id": "C-097",
+      "scenarios": [
+        "endpoint-changes"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display",
+      "text": "The host shows markup from artifact content only in the frame, or as a raster image.",
+      "id": "D-009",
+      "tests": [
+        "home/display/frame/in-a-frame"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display",
+      "text": "The host does not put markup from artifact content in the document of the application.",
+      "id": "D-010",
+      "tests": [
+        "home/display/frame/in-a-frame"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#origins",
+      "text": "The host serves the content of the frame from an origin that is different from the origin of the application.",
+      "id": "D-012",
+      "tests": [
+        "home/display/frame/other-origin",
+        "home/display/content/self-origin",
+        "home/display/content/files-origin",
+        "home/display/content/parent-access"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#origins",
+      "text": "The host keeps each artifact apart from all other artifacts.",
+      "id": "D-013",
+      "tests": [
+        "home/display/content/self-origin",
+        "home/display/content/cookie",
+        "home/display/content/local-storage",
+        "home/display/content/session-storage",
+        "home/display/content/indexed-db"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-sandbox-attribute",
+      "text": "The `sandbox` attribute of the frame has exactly the value that this section gives.",
+      "id": "D-014",
+      "tests": [
+        "home/display/frame/sandbox",
+        "home/display/content/self-origin",
+        "home/display/content/top-navigation",
+        "home/display/content/window-open"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-content-security-policy",
+      "text": "The host applies exactly the content security policy of this section to the content of the frame.",
+      "id": "D-015",
+      "tests": [
+        "home/display/frame/policy",
+        "home/display/content/inline-script",
+        "home/display/content/eval",
+        "home/display/content/new-function",
+        "home/display/content/wasm",
+        "home/display/content/inline-style",
+        "home/display/content/data-image",
+        "home/display/content/data-fetch",
+        "home/display/content/blob-worker",
+        "home/display/content/fetch-*",
+        "home/display/content/xhr-*",
+        "home/display/content/image-*",
+        "home/display/content/websocket-*",
+        "home/display/content/*-other-origin",
+        "home/display/content/base-element"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-content-security-policy",
+      "text": "`FILES` gives only the files of that artifact.",
+      "id": "D-016",
+      "tests": [
+        "home/display/frame/policy-source"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-content-security-policy",
+      "text": "Each source expression in `FILES` is a host name with a path, or `'self'` if the origin has the files of only that artifact.",
+      "id": "D-017",
+      "tests": [
+        "home/display/frame/policy-source"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-content-security-policy",
+      "text": "`FILES` has no `*` character, no scheme without a host name, no `nonce` value and no hash.",
+      "id": "D-018",
+      "tests": [
+        "home/display/frame/policy-source"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-content-security-policy",
+      "text": "The policy has no different host name in a directive.",
+      "id": "D-019",
+      "tests": [
+        "home/display/frame/policy"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#the-content-security-policy",
+      "text": "If the host serves such a document at an address, it sends the headers for the files of an artifact.",
+      "id": "D-021",
+      "tests": [
+        "home/display/document/headers"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#requests-that-the-policy-does-not-stop",
+      "text": "The host serves the content with the header `X-DNS-Prefetch-Control: off`.",
+      "id": "D-022",
+      "tests": [
+        "home/display/frame/file-headers"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#requests-that-the-policy-does-not-stop",
+      "text": "The host makes sure that the frame loads only the files of the artifact.",
+      "id": "D-023",
+      "tests": [
+        "home/display/frame/frame-src",
+        "home/display/frame/no-request-arrived"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#windows-forms-and-device-features",
+      "text": "The content cannot do the six operations that this section lists, for example a download.",
+      "id": "D-024",
+      "tests": [
+        "home/display/content/top-navigation",
+        "home/display/content/form-submit",
+        "home/display/content/camera",
+        "home/display/content/microphone",
+        "home/display/content/geolocation",
+        "home/display/content/clipboard-read",
+        "home/display/content/clipboard-write",
+        "home/display/content/download",
+        "home/display/content/fullscreen",
+        "home/display/content/service-worker"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "A client that is the host uses UTF-8 when it shows a `text/` file that is valid UTF-8.",
+      "id": "D-036",
+      "scenarios": [
+        "page-text-encoding"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#how-a-home-serves-the-files",
+      "text": "The requests of the content for the files of the artifact get those files.",
+      "id": "D-037",
+      "tests": [
+        "home/display/content/own-file"
+      ]
+    },
+    {
+      "section": "/specification/0.2/display#rules-for-each-format",
+      "text": "The host shows the entry file of a page or of a deck in the frame, or shows the artifact as raster images.",
+      "id": "D-044",
+      "tests": [
+        "home/display/frame/in-a-frame"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-host",
+      "text": "The host sends a response to `artifact/initialize` for each page that it shows with scripts.",
+      "id": "R-001",
+      "tests": [
+        "home/runtime/host/initialize"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#how-an-artifact-declares-a-capability",
+      "text": "The host gives a capability only if the descriptor of the version that it shows declares that capability.",
+      "id": "R-005",
+      "tests": [
+        "home/runtime/host/only-declared-capabilities"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#how-an-artifact-declares-a-capability",
+      "text": "The host ignores a capability name that it does not know.",
+      "id": "R-006",
+      "tests": [
+        "home/runtime/host/unknown-capability"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-channel",
+      "text": "The host connects the channel to the frame by the identity of the window, and not by the `origin` of a message.",
+      "id": "R-008",
+      "tests": [
+        "home/runtime/host/other-window"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-channel",
+      "text": "The host ignores each message that comes from a different window.",
+      "id": "R-009",
+      "tests": [
+        "home/runtime/host/other-window"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-channel",
+      "text": "The host sends each response only to the window of that frame.",
+      "id": "R-011",
+      "tests": [
+        "home/runtime/host/response-only-to-frame"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#methods",
+      "text": "The host sends the JSON-RPC error `-32601` for each method that is not in the closed set.",
+      "id": "R-012",
+      "tests": [
+        "home/runtime/host/unknown-method"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#methods",
+      "text": "A host that is also an MCP Apps host does not serve the five requests of this section from an artifact frame.",
+      "id": "R-013",
+      "tests": [
+        "home/runtime/host/tools-call"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-document-in-the-frame",
+      "text": "At the load event of the frame, the host ends the capabilities, unless it got `artifact/initialize` after the previous load event.",
+      "id": "R-014",
+      "scenarios": [
+        "page-second-document"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-initialize-method",
+      "text": "The host does not wait for a decision of the person before it sends the response to `artifact/initialize`.",
+      "id": "R-020",
+      "tests": [
+        "home/runtime/host/initialize"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-user-object",
+      "text": "The `user.id` value stays the same for one person on one artifact.",
+      "id": "R-022",
+      "tests": [
+        "home/access/user-id/stable"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-user-object",
+      "text": "The `user.id` value of a person is different on each other artifact.",
+      "id": "R-023",
+      "tests": [
+        "home/access/user-id/different-on-each-artifact"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-user-object",
+      "text": "The `user.id` value is not an email address.",
+      "id": "R-024",
+      "tests": [
+        "home/access/user-id/form"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#the-user-object",
+      "text": "A client that is the host sends `null` for `user` if the descriptor has no `user_id`.",
+      "id": "R-025",
+      "key": "userNull",
+      "also_scenarios": [
+        "page-storage"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#modelgenerate",
+      "text": "The host sends no request to an address in the schema of a model request.",
+      "id": "R-026",
+      "also_scenarios": [
+        "page-model-schema"
+      ],
+      "key": "schemaAddress"
+    },
+    {
+      "section": "/specification/0.2/runtime#modelgenerate",
+      "text": "The host accepts a schema only if each `$ref` and each `$dynamicRef` starts with `#`.",
+      "id": "R-027",
+      "scenarios": [
+        "page-model-schema"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#scopes",
+      "text": "The home does not give the `user` data of a person to the owner or to a different caller.",
+      "id": "R-040",
+      "tests": [
+        "home/runtime/storage/user-data-of-one-person"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#scopes",
+      "text": "The home lets no owner and no different caller write or delete the `user` data of a person.",
+      "id": "R-041",
+      "tests": [
+        "home/runtime/storage/user-data-is-not-changed-by-others"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#scopes",
+      "text": "The home refuses a `shared` write or delete, unless it comes from a signed-in person who has a role on the artifact.",
+      "id": "R-042",
+      "tests": [
+        "home/runtime/storage/shared-needs-a-role",
+        "home/runtime/storage/no-sign-in",
+        "home/runtime/storage/public-is-no-role"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#scopes",
+      "text": "The home sends `forbidden` for a `shared` write or delete by a person who can open the artifact only because it is public.",
+      "id": "R-043",
+      "tests": [
+        "home/runtime/storage/public-is-no-role"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#scopes",
+      "text": "The home gives no scope to a person who is not signed in.",
+      "id": "R-047",
+      "tests": [
+        "home/runtime/storage/no-sign-in"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#scopes",
+      "text": "For a person who is not signed in, the host sends `null` as the `storage` capability.",
+      "id": "R-048",
+      "tests": [
+        "home/runtime/host/no-user-without-sign-in"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#keys",
+      "text": "The home does not accept an empty key.",
+      "id": "R-049",
+      "tests": [
+        "home/runtime/storage/incorrect-arguments"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#keys",
+      "text": "The home does not accept a key that contains a character in the list of this section.",
+      "id": "R-050",
+      "tests": [
+        "home/runtime/storage/incorrect-arguments"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#storagelist",
+      "text": "The home puts the keys of a list in the sequence of their UTF-16 code units.",
+      "id": "R-051",
+      "tests": [
+        "home/runtime/storage/list"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#home-tools",
+      "text": "A home that gives the `storage` capability at the address of an artifact gives the two storage tools.",
+      "id": "R-052",
+      "tests": [
+        "home/runtime/both-storage-tools"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#home-tools",
+      "text": "A home that gives the two storage tools declares the page runtime extension in its server capabilities.",
+      "id": "R-053",
+      "tests": [
+        "home/runtime/declaration"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#home-tools",
+      "text": "The home sends `unsupported` for a storage tool if the descriptor of the current version does not declare `storage`.",
+      "id": "R-054",
+      "tests": [
+        "home/runtime/storage/not-declared",
+        "home/runtime/storage/removed-from-the-capabilities"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#home-tools",
+      "text": "A client does not make the two storage tools available to its model.",
+      "id": "R-055",
+      "scenarios": [
+        "storage-tools"
+      ],
+      "key": "storageTools"
+    },
+    {
+      "section": "/specification/0.2/runtime#home-tools",
+      "text": "The host code of a client calls the storage tools only for the artifact of the page that it shows at that time.",
+      "id": "R-056",
+      "also_scenarios": [
+        "page-storage"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#home-tools",
+      "text": "The host code of a client sets `id`, and does not use a value from a message of the page as `id`.",
+      "id": "R-057",
+      "scenarios": [
+        "page-storage"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#home-tools",
+      "text": "A client does not give `storage` if the home does not declare the page runtime extension.",
+      "id": "R-058",
+      "scenarios": [
+        "page-storage-not-at-home"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#home-tools",
+      "text": "The host sends the error code of a storage tool to the page, with the two changes that this section gives.",
+      "id": "R-059",
+      "scenarios": [
+        "page-storage-errors"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#artifact_storage_read",
+      "text": "The home does not accept an `artifact_storage_read` call that has `key` together with `prefix`, `cursor` or `limit`.",
+      "id": "R-060",
+      "tests": [
+        "home/runtime/storage/incorrect-arguments"
+      ]
+    },
+    {
+      "section": "/specification/0.2/runtime#artifact_storage_write",
+      "text": "The home accepts an `artifact_storage_write` call only if it has one of `value` and `delete: true`, and not the two.",
+      "id": "R-061",
+      "tests": [
+        "home/runtime/storage/value-or-delete"
+      ],
+      "key": "valueOrDelete"
+    },
+    {
+      "section": "/specification/0.2/operations#errors",
+      "text": "The client uses an error code that it does not know as a failure of the call.",
+      "id": "C-39",
+      "also_scenarios": [
+        "error-code-unknown"
+      ]
+    },
+    {
+      "section": "/specification/0.2/operations#errors",
+      "text": "After an error code that it does not know, the client does not send the same call again without a change.",
+      "id": "C-40",
+      "scenarios": [
+        "error-code-unknown"
+      ]
+    }
+  ]
+}

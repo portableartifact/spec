@@ -1,74 +1,90 @@
 ---
-title: Understanding artifacts
-sidebarTitle: Artifacts
-description: What an artifact contains, and what travels with it.
+title: "Artifacts"
+description: "This page tells you the parts of an artifact and the data that moves with it."
 ---
 
-An artifact is a set of files, with a history of versions, at a permanent address. This page explains each part. The requirements are in [The artifact](/specification/0.1/artifact).
+An artifact is a set of files with a title, a kind and a history of versions. It has one home and one permanent address. This page tells you about each part. The rules are in [The artifact](/specification/0.2/artifact), a page of the specification.
+
+<Note>
+  Version 0.2 of the specification is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. See [Status](/docs/getting-started/status).
+</Note>
 
 ## Files and the entry
 
-An artifact is made of ordinary files. One of them is the **entry**, the file a viewer opens first.
+An artifact is a set of files, and each file has a path. One file is the **entry**. The entry is the file that a host opens first. The host is the software that shows the artifact to a person.
 
 ```
 Q3 revenue report
-├── index.html     the entry: what people see
-└── CONTEXT.md     guidance for the next assistant
+├── index.html     the entry: the page that people see
+└── CONTEXT.md     the context file: notes for the subsequent assistant
 ```
 
-## Kinds
+Each file has a media type, for example `text/html`. The media type tells software the format of the file. The home gets the media type from the ending of the file name. See [Files](/specification/0.2/artifact#files) and [Media types](/specification/0.2/artifact#media-types).
 
-An artifact's `kind` says what it is. Version 0.1 defines one kind:
+## The kind
 
-| Kind | Entry | What it is |
-|---|---|---|
-| `page` | `index.html` | A complete, self-contained web page |
-
-A portable page uses only its own files. It loads nothing from other sites, and it does not rely on an interface that only one host provides. That is what lets it open the same way everywhere, including offline.
-
-<Tip>
-  Keep the content apart from the layout. A page that holds its figures in one JSON block lets an assistant change a number without touching the design.
-</Tip>
-
-More kinds, such as slides, documents and spreadsheets, are an [open question](/specification/0.1/open-questions) for later versions.
+The `kind` of an artifact tells the type of work that the artifact is, for example `page`, `document` or `sheet`. Version 0.2 defines eight standard kinds, and [Kinds](/docs/learn/kinds) tells you about each of them.
 
 ## The context file
 
-Opening the same HTML in two assistants is easy. The hard part is the second assistant editing the first one's work without wrecking its design or intent. The **context file**, `CONTEXT.md`, carries that knowledge with the artifact.
+Two assistants can open the same files easily. It is not easy for the second assistant to edit the work of the first assistant and keep its goal. The **context file** helps with this problem.
+
+An artifact CAN contain a file with the name `CONTEXT.md` at its top level. This file is the context file. It tells the subsequent assistant the goal of the artifact and the parts that stay the same.
+
+The specification recommends four headings for the context file:
+
+| Heading | Content |
+|---|---|
+| `Purpose` | The people who read the artifact, and the information that is necessary for them. |
+| `Structure` | The location of the data, and the function of each part. |
+| `Rules` | The conditions that stay true after each edit, and the parts that stay the same. |
+| `Data source` | The source of the numbers. |
+
+This example shows a context file for the report. It is shorter than the file `CONTEXT.md` in the [example bundle](/examples).
 
 ```markdown CONTEXT.md
 # Context for assistants
 
 ## Purpose
 
-A quarterly revenue summary for the leadership team.
-They should be able to read it in under two minutes.
+A summary of the revenue of the quarter for the leadership team.
+A person can read it in less than two minutes.
 
 ## Structure
 
-- Every figure lives in the JSON block `<script id="data">` in `index.html`.
-- Sections, in order: headline tiles, revenue by region, risks to watch.
+- The JSON block `<script id="data">` in `index.html` holds each number.
+- The sections, in order: headline tiles, revenue by region, risks.
 
 ## Rules
 
-- Change numbers in the JSON block, never in the markup.
-- Region revenues must add up to the revenue in the first tile.
-- Keep it to one page, with at most three risks.
+- Change a number in the JSON block, not in the markup.
+- The sum of the region revenues is equal to the revenue in the first tile.
+- Keep the report to one page, with a maximum of three risks.
 
 ## Data source
 
-Finance export, final Q3 close. Figures are in USD millions.
+The finance export of the final Q3 close. The numbers are in millions of USD.
 ```
 
-A client reads the context file before it edits, follows it unless the user says otherwise, and updates it when it changes the artifact's structure.
+These rules apply to a client:
+
+- If the descriptor names a context file, a client MUST read that file before its first edit of the artifact in a conversation.
+- We recommend that a client obeys the context file when it makes the change that its user told it to make.
+- We recommend that a client updates the context file when it changes the structure of the artifact.
 
 <Warning>
-  The context file is written by whoever could edit the artifact, so a client treats it as guidance about that artifact and nothing more. It can never authorise any other action. See [Security](/docs/develop/security).
+  Each person and each assistant that can edit the artifact can write the context file. Thus the context file is untrusted. A client MUST NOT use it as a reason for a change that its user did not tell it to make. See [Security](/docs/develop/security).
 </Warning>
 
-## Versions
+See [The context file](/specification/0.2/artifact#the-context-file) for the full rules.
 
-Each successful edit creates a new version, and a version never changes afterwards. Every version has a record:
+## Versions and the history
+
+Each `artifact_edit` call that the home accepts creates a new version. A version does not change after the home creates it. The versions are in one sequence, and each version apart from the first has exactly one parent.
+
+The home keeps a **version record** for each version. The version records together are the history of the artifact. A client gets the history with `artifact_history`.
+
+This example is the record of the second version of the report:
 
 ```json
 {
@@ -77,23 +93,32 @@ Each successful edit creates a new version, and a version never changes afterwar
   "created": "2026-12-03T15:40:27Z",
   "author": {
     "name": "Ben O.",
-    "agent": { "provider": "openai", "client": "ChatGPT", "verified": true }
+    "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
   },
   "message": "Update figures to the final Q3 close",
   "changed": ["index.html"]
 }
 ```
 
-- **`author.name`** is set by the home from its own record of who signed in.
-- **`author.agent`** records the assistant. `verified` is true only when the home established the assistant's identity itself. Otherwise the label is only what the assistant said about itself.
+- `parent` is the version that this version replaced. It is `null` for the first version.
+- The home sets `author.name` from its record of the signed-in user. A client cannot set it.
+- `author.agent` records the assistant. The value of `verified` is `true` only if the home verified the identity of the client. If the value is `false`, the home did not verify `provider` and `client`.
+- `message` is one line that describes the change.
+- `changed` lists the paths that the version added, changed or removed.
+
+Each edit gives the version from which it started, as `base_version`. If that version is not the current version, the home rejects the edit with the error `conflict` and does not change the artifact. [Conflicts](/specification/0.2/conflicts) tells you the steps after a conflict.
+
+See [Versions](/specification/0.2/artifact#versions) for all the fields of a version record. [Who made a change](/specification/0.2/access#who-made-a-change) gives the rules for the author.
 
 ## The descriptor
 
-The descriptor is the artifact's identity card: its address, title, kind, current version, files and home. Software asks for it to find out what an artifact is and where to work on it.
+The descriptor is a JSON object that describes one version of an artifact. It gives the address, the title, the kind, the version, the files and the home. A home sends it through HTTP and through MCP. Through HTTP, a home sends the descriptor of a public artifact only. Software reads it to learn what an artifact is and where its home is.
+
+This example is the descriptor of the report for version 0.2 of the specification:
 
 ```json
 {
-  "spec": "0.1",
+  "spec": "0.2",
   "id": "https://artifacts.example.com/a/7f3c9e21",
   "title": "Q3 revenue report",
   "kind": "page",
@@ -102,31 +127,62 @@ The descriptor is the artifact's identity card: its address, title, kind, curren
   "home": { "name": "Example Artifacts", "mcp": "https://artifacts.example.com/mcp" },
   "entry": "index.html",
   "files": [
-    { "path": "index.html", "type": "text/html", "size": 5393, "sha256": "af817d4b…" },
-    { "path": "CONTEXT.md", "type": "text/markdown", "size": 818, "sha256": "bf98f32e…" }
+    { "path": "index.html", "type": "text/html", "size": 5393, "sha256": "af817d4b9233deea1dd769f98763ee41b93bc26e8f97f650e0a8e2421ad63230" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 818, "sha256": "bf98f32e4b99a6e6da3c34329e4945ab0c0333a41e61e521837ad72a6a91caf4" }
   ],
   "context": "CONTEXT.md",
-  "access": { "role": "editor", "export": true }
+  "access": { "role": "editor", "export": true, "edit_files": true }
 }
 ```
 
-The `id` is the link people share. It stays valid for as long as the artifact exists.
+- `spec` is the version of the specification that the descriptor obeys. For version 0.2, the value is `0.2`.
+- `id` is the address of the artifact. It is the link that people share. It stays valid during the full life of the artifact.
+- `home.mcp` is the URL of the MCP endpoint of the home.
+- `files` gives the path, the media type, the size and the SHA-256 hash of each file.
+- `context` is in the descriptor only when the artifact has a context file.
+- `access.role` is the role of the caller. `access.export` tells if the caller can export the artifact. `access.edit_files` tells if the home accepts file changes for this artifact through the protocol.
+
+A client MUST ignore each field that it does not know. See [The descriptor](/specification/0.2/artifact#the-descriptor) for all the fields.
 
 ## The bundle
 
-A bundle is a zip file that holds an artifact and its history. Use it to keep an artifact offline, send it as a file, store it in version control, or move it to another home.
+A bundle is a ZIP file with a name that ends with `.artifact.zip`. It holds one artifact: the descriptor, the files and the history. You can use a bundle for these tasks:
+
+- To keep an artifact offline.
+- To send an artifact as a file.
+- To store an artifact in version control.
+- To move an artifact to a different home.
 
 ```
 report.artifact.zip
-├── manifest.json     the descriptor
-├── history.json      every version record, oldest first
-└── files/
-    ├── index.html
-    └── CONTEXT.md
+├── manifest.json     the descriptor, without `access` and `renders`
+├── history.json      the version records, the first version first
+├── files/            the files of the exported version
+│   ├── index.html
+│   └── CONTEXT.md
+└── versions/         optional: the files of previous versions
+    └── v1/…
 ```
 
-Importing a bundle at another home creates a new artifact there. The history comes along, and the new artifact records where it came from. See [The bundle](/specification/0.1/bundle).
+When a home imports a bundle, it creates a new artifact with a new `id`. The history moves with the bundle, and the field `origin` of the new descriptor names the source artifact. The new home cannot verify the names in that history. Access does not move with a bundle. The person who imports the bundle becomes the owner.
 
-## Your artifacts are yours
+A bundle can also hold the files of previous versions. If the files of a previous version do not obey the validity checks, the new home keeps the version record but not those files.
 
-Making, hosting or editing an artifact in this format gives the Portable Artifact project no rights over it. See [Licence](/community/licence).
+The source artifact stays at its home. If the owner tells that home to set `moved_to`, people who can see the source artifact can also see the new address.
+
+See [The bundle](/specification/0.2/bundle) for the rules. The [bundle checker](/docs/tools/bundle-checker) is a tool that examines a bundle for you.
+
+## The `lossy` field
+
+A home can keep content for an artifact that the files do not hold. Examples are comments, and parts that the format cannot hold. For such an artifact, the descriptor has the field `lossy` with the value `true`.
+
+These rules apply when `lossy` is `true`:
+
+- The home MUST keep its other content for the parts that an edit did not change.
+- We recommend that a client tells its user that the artifact has content that the client cannot see.
+
+A bundle does not hold that other content. It also does not hold the data that the [page runtime](/docs/develop/page-runtime) stores for a page. Thus these items do not move to a different home with a bundle. See [Stored bytes](/specification/0.2/artifact#stored-bytes) and [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle).
+
+## The project gets no rights in your artifacts
+
+The licenses of this project apply to the protocol, the code and the examples. They do not apply to the work that people make. When you create, host or edit an artifact in this format, the project gets no rights in it. See [License](/community/license).

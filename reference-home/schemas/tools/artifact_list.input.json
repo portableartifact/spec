@@ -1,0 +1,15 @@
+{
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portableartifact.org/schemas/0.2/tools/artifact_list.input.json",
+  "title": "artifact_list input, Portable Artifact version 0.2",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string"
+    },
+    "cursor": {
+      "type": "string"
+    }
+  }
+}

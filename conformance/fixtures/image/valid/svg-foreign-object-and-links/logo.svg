@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Fixture image</title>
+  <rect width="64" height="64" fill="#336699"/>
+  <circle cx="32" cy="32" r="20" fill="#ffffff"/>
+  <a href="https://www.example.com/"><text x="4" y="60" font-size="6">A link</text></a>
+  <image href="https://images.example/photo.png" width="8" height="8"/>
+  <foreignObject x="0" y="0" width="64" height="16"><div xmlns="http://www.w3.org/1999/xhtml">HTML in SVG &amp; an entity</div></foreignObject>
+</svg>

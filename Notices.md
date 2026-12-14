@@ -4,13 +4,17 @@
 
 Under [`Governance.md`](Governance.md), each Working Group names a Maintainer and an Editor.
 
-- **Maintainer and Editor:** the owner of the `portableartifact` GitHub organisation, until others are named here.
+- **Maintainer and Editor:** the owner of the `portableartifact` GitHub organization, until others are named here.
 
 ## Contributions
 
 **Outside contributions are not being accepted yet.** Before they are, this repository will add a contributor agreement, a contribution policy and a code of conduct, and will name the people to contact below.
 
-Comments and questions are welcome as issues once the repository is public.
+Comments and questions are welcome as [issues](https://github.com/portableartifact/spec/issues).
+
+## Security reports
+
+Report a security problem in private, with the [report form of the repository](https://github.com/portableartifact/spec/security/advisories/new). Do not open a public issue for a security problem.
 
 ## Code of Conduct
 

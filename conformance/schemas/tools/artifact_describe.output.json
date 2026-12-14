@@ -1,0 +1,355 @@
+{
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portableartifact.org/schemas/0.2/tools/artifact_describe.output.json",
+  "title": "artifact_describe output, Portable Artifact version 0.2",
+  "description": "The published output schema of `artifact_describe`: the result, or the error body.",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/artifact_describe_result"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "access": {
+      "description": "The permissions and the identifier of the caller. This field is not in a bundle.",
+      "type": "object",
+      "required": [
+        "role",
+        "export"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "viewer",
+            "editor",
+            "owner"
+          ]
+        },
+        "export": {
+          "type": "boolean"
+        },
+        "edit_files": {
+          "description": "`false` when the home does not accept file changes for this artifact through the protocol. Without this field, the meaning is the same as `true`.",
+          "type": "boolean"
+        },
+        "user_id": {
+          "description": "Only for a caller who signed in.",
+          "$ref": "#/$defs/userId"
+        }
+      }
+    },
+    "address": {
+      "description": "An `https` address. For development on one computer, an `http` address with the host name `localhost`, `127.0.0.1` or `[::1]` is also permitted.",
+      "type": "string",
+      "pattern": "^(https://[^\\s/?#@]+([/?#][^\\s]*)?|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?(/[^\\s]*)?)$"
+    },
+    "artifactId": {
+      "description": "The address of an artifact: an `https` address with no query and no fragment. Its host name is in lower case. It does not have the default port of its scheme. For development on one computer, an `http` address with the host name `localhost`, `127.0.0.1` or `[::1]` is also permitted.",
+      "type": "string",
+      "pattern": "^(?!https://[^/]*:443(/|$))(?!http://[^/]*:80(/|$))(https://[^\\sA-Z/?#@]+(/[^\\s?#]*)?|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?(/[^\\s?#]*)?)$"
+    },
+    "artifact_describe_result": {
+      "type": "object",
+      "$ref": "#/$defs/descriptor",
+      "required": [
+        "access"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "capabilities": {
+      "description": "The names of the capabilities that the artifact declares. Without this field, the artifact declares no capability.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "capability": {
+      "description": "The name of a capability. A standard name is a lower-case word: `model` or `storage`. A different name has the form `<reversed domain>/<name>`, or it is experimental and starts with `x-`. A subsequent version can add a standard name. A home and a host ignore a name that they do not know.",
+      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        {
+          "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+/[a-z][a-z0-9-]*$"
+        },
+        {
+          "pattern": "^x-[a-z0-9.-]+$"
+        }
+      ]
+    },
+    "customKind": {
+      "description": "A custom kind: `<reversed domain>/<name>`, for example `com.example/whiteboard`.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+/[a-z][a-z0-9-]*$"
+    },
+    "descriptor": {
+      "title": "Portable Artifact descriptor, version 0.2",
+      "description": "The descriptor of one version of an artifact. A home gives it. In a bundle, it is the file `manifest.json`, without `access` and `renders`. An unknown field is permitted, and a reader ignores it.",
+      "type": "object",
+      "required": [
+        "spec",
+        "id",
+        "title",
+        "kind",
+        "version",
+        "updated",
+        "home",
+        "entry",
+        "files"
+      ],
+      "properties": {
+        "spec": {
+          "$ref": "#/$defs/specVersion"
+        },
+        "id": {
+          "$ref": "#/$defs/artifactId"
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "base": {
+          "description": "Only for a custom kind: one standard kind. The files also obey the rules of that kind.",
+          "$ref": "#/$defs/standardKind"
+        },
+        "version": {
+          "$ref": "#/$defs/versionId"
+        },
+        "updated": {
+          "$ref": "#/$defs/time"
+        },
+        "home": {
+          "type": "object",
+          "required": [
+            "name",
+            "mcp"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+            },
+            "mcp": {
+              "$ref": "#/$defs/address"
+            }
+          }
+        },
+        "entry": {
+          "$ref": "#/$defs/path"
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/file"
+          }
+        },
+        "context": {
+          "description": "The path of the context file. This field is there exactly when `files` has `CONTEXT.md`.",
+          "const": "CONTEXT.md"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/capabilities"
+        },
+        "lossy": {
+          "description": "`true` when the home keeps content for this artifact that the files do not hold.",
+          "type": "boolean"
+        },
+        "renders": {
+          "description": "The media types that `artifact_render` gives for this artifact. This field is not in a bundle.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/mediaType"
+          }
+        },
+        "access": {
+          "$ref": "#/$defs/access"
+        },
+        "origin": {
+          "type": "object",
+          "required": [
+            "id",
+            "version"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/artifactId"
+            },
+            "version": {
+              "$ref": "#/$defs/versionId"
+            }
+          }
+        },
+        "moved_to": {
+          "$ref": "#/$defs/artifactId"
+        }
+      },
+      "dependentSchemas": {
+        "base": {
+          "$comment": "`base` is permitted only when `kind` is a custom kind.",
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/customKind"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "description": "The body of a call that has an error. `conflict` always has `current_version`. `invalid_edit` and `too_large` can have `change_index`. `invalid_edit` and `invalid_request` can have `rule`.",
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "description": "The known codes are `not_found`, `forbidden`, `conflict`, `invalid_edit`, `invalid_request`, `too_large` and `unsupported`. A subsequent version can add a code. A client uses a code that it does not know as a failure of the call.",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            },
+            "current_version": {
+              "$ref": "#/$defs/versionId"
+            },
+            "change_index": {
+              "description": "The change that is the cause, counted from 0.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "rule": {
+              "description": "The identifier of the validity check that found an error, for example `K-SLIDES-2`. It is in `invalid_edit`. It is also in `invalid_request` when the error is in the files of a bundle.",
+              "type": "string",
+              "pattern": "^K-[A-Z0-9]+-[0-9]+$"
+            }
+          },
+          "if": {
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "const": "conflict"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "current_version"
+            ]
+          }
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "required": [
+        "path",
+        "type",
+        "size",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "type": {
+          "$ref": "#/$defs/mediaType"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "kind": {
+      "description": "A standard kind or a custom kind.",
+      "type": "string",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/standardKind"
+        },
+        {
+          "$ref": "#/$defs/customKind"
+        }
+      ]
+    },
+    "mediaType": {
+      "description": "A media type in lower case, without parameters, for example `text/html`.",
+      "type": "string",
+      "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
+    },
+    "path": {
+      "description": "A relative path with `/` as the separator. It does not start or end with `/`, and it has no `\\` character and no null byte. It has no segment that is empty, `.` or `..`. It has no control character and no character that changes the direction of text. The limit is 255 bytes of UTF-8, but this schema counts characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^(\\.?[^./\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*|\\.\\.[^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+)(/(\\.?[^./\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*|\\.\\.[^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+)){0,127}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "specVersion": {
+      "description": "The version of this specification that the document obeys, for example `0.2`. A draft of a subsequent version has a different form, for example `0.3.0-draft.1`. The value of a draft agrees only with the same value.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+-draft\\.[0-9]+)?$"
+    },
+    "standardKind": {
+      "description": "A standard kind: one lower-case word, for example `page`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "time": {
+      "description": "A time in the format of RFC 3339. It is in UTC, with `Z` at the end.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "title": {
+      "description": "The title, 1 to 200 characters. The descriptor of a version has the title that applied at that version.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+    },
+    "userId": {
+      "description": "A string that the home makes for a person who signed in. It stays the same for one person on one artifact, and it is different on each other artifact. It is not an email address, and it has no meaning for a client. It is equal to `user.id` of the page runtime.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![^@\\s]+@[^@\\s]+\\.[^@\\s]+$)"
+    },
+    "versionId": {
+      "description": "The identifier of a version. It has no meaning for a client.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    }
+  }
+}

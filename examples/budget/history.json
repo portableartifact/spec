@@ -1,0 +1,54 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/90e2b7d4",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-11-30T14:20:33Z",
+      "author": {
+        "name": "Rafael O.",
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+      },
+      "message": "Create the budget table",
+      "changed": ["budget.csv", "CONTEXT.md"],
+      "title": "Budget draft",
+      "entry": "budget.csv"
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-12-02T09:05:47Z",
+      "author": {
+        "name": "Jun S.",
+        "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
+      },
+      "message": "Add two rows for travel",
+      "changed": ["budget.csv"]
+    },
+    {
+      "version": "v3",
+      "parent": "v2",
+      "created": "2026-12-03T10:41:12Z",
+      "author": {
+        "name": "Rafael O.",
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+      },
+      "message": "Restore the table without the travel rows",
+      "changed": ["budget.csv"],
+      "restored_from": "v1"
+    },
+    {
+      "version": "v4",
+      "parent": "v3",
+      "created": "2026-12-03T10:44:58Z",
+      "author": {
+        "name": "Rafael O.",
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+      },
+      "message": "Change the title",
+      "changed": [],
+      "title": "Team budget, first quarter of 2027"
+    }
+  ]
+}

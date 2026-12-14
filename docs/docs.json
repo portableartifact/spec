@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Portable Artifact",
-  "description": "An open protocol for opening and editing AI-made work across AI assistants.",
+  "description": "An open protocol that lets an AI assistant open and edit the work that a different assistant made.",
   "colors": {
     "primary": "#09090b",
     "light": "#FAFAFA",
@@ -14,7 +14,7 @@
     "dark": "/logo/dark.svg"
   },
   "banner": {
-    "content": "Portable Artifact is an early draft. No assistant implements it yet. [Read the status](/specification/0.1/using-it-today).",
+    "content": "Portable Artifact 0.2 is a proposal. No assistant implements it at this time. [Read the status](/docs/getting-started/status).",
     "dismissible": true,
     "color": {
       "light": "#09090b",
@@ -36,13 +36,17 @@
         "pages": [
           {
             "group": "Get started",
-            "pages": ["docs/getting-started/intro"]
+            "pages": [
+              "docs/getting-started/intro",
+              "docs/getting-started/status"
+            ]
           },
           {
             "group": "About Portable Artifact",
             "pages": [
               "docs/learn/architecture",
               "docs/learn/artifacts",
+              "docs/learn/kinds",
               "docs/learn/homes",
               "docs/learn/clients"
             ]
@@ -52,59 +56,74 @@
             "pages": [
               "docs/develop/build-home",
               "docs/develop/build-client",
+              "docs/develop/map-your-artifacts",
+              "docs/develop/page-runtime",
               "docs/develop/security"
             ]
           },
           {
             "group": "Developer tools",
-            "pages": ["docs/tools/bundle-checker"]
+            "pages": [
+              "docs/tools/bundle-checker",
+              "docs/tools/conformance"
+            ]
           },
           {
             "group": "Examples",
-            "pages": ["examples"]
+            "pages": [
+              "examples"
+            ]
           }
         ]
       },
       {
         "tab": "Specification",
         "pages": [
-          "specification/0.1/index",
+          "specification/0.2/index",
           {
-            "group": "Core",
+            "group": "Base protocol",
             "pages": [
-              "specification/0.1/artifact",
-              "specification/0.1/addressing",
-              "specification/0.1/operations",
-              "specification/0.1/access",
-              "specification/0.1/conflicts"
+              "specification/0.2/architecture",
+              "specification/0.2/artifact",
+              "specification/0.2/kinds",
+              "specification/0.2/addressing",
+              "specification/0.2/operations",
+              "specification/0.2/access",
+              "specification/0.2/conflicts"
             ]
           },
           {
             "group": "Portability",
             "pages": [
-              "specification/0.1/bundle",
-              "specification/0.1/showing-a-page"
+              "specification/0.2/bundle",
+              "specification/0.2/display"
+            ]
+          },
+          {
+            "group": "Extensions",
+            "pages": [
+              "specification/0.2/runtime"
             ]
           },
           {
             "group": "Requirements",
             "pages": [
-              "specification/0.1/security",
-              "specification/0.1/conformance"
+              "specification/0.2/security",
+              "specification/0.2/conformance"
             ]
           },
           {
             "group": "Reference",
             "pages": [
-              "specification/0.1/schema",
-              "specification/0.1/example"
+              "specification/0.2/schema",
+              "specification/0.2/example"
             ]
           },
           {
             "group": "Notes",
             "pages": [
-              "specification/0.1/using-it-today",
-              "specification/0.1/open-questions"
+              "specification/0.2/changelog",
+              "specification/0.2/future-work"
             ]
           }
         ]
@@ -113,16 +132,25 @@
         "tab": "Community",
         "pages": [
           {
-            "group": "Contributing",
-            "pages": ["community/contributing"]
+            "group": "Contribute",
+            "pages": [
+              "community/contributing",
+              "community/proposals",
+              "community/writing"
+            ]
           },
           {
             "group": "Roadmap",
-            "pages": ["community/roadmap"]
+            "pages": [
+              "community/roadmap"
+            ]
           },
           {
             "group": "Governance",
-            "pages": ["community/governance", "community/licence"]
+            "pages": [
+              "community/governance",
+              "community/license"
+            ]
           }
         ]
       }
@@ -134,6 +162,35 @@
     }
   },
   "contextual": {
-    "options": ["copy", "view"]
-  }
+    "options": [
+      "copy",
+      "view"
+    ]
+  },
+  "redirects": [
+    {
+      "source": "/specification/0.1/open-questions",
+      "destination": "/specification/0.2/future-work"
+    },
+    {
+      "source": "/specification/0.1/showing-a-page",
+      "destination": "/specification/0.2/display"
+    },
+    {
+      "source": "/specification/0.1/using-it-today",
+      "destination": "/docs/getting-started/status"
+    },
+    {
+      "source": "/specification/0.1",
+      "destination": "/specification/0.2"
+    },
+    {
+      "source": "/specification/0.1/:slug*",
+      "destination": "/specification/0.2/:slug*"
+    },
+    {
+      "source": "/community/licence",
+      "destination": "/community/license"
+    }
+  ]
 }

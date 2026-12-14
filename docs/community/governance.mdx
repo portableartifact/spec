@@ -1,61 +1,109 @@
 ---
-title: Governance
-description: How decisions about the protocol are made.
+title: "Governance"
+description: "How the project makes a decision about the protocol, and who does the work."
 ---
 
-Portable Artifact is developed under the **Community Specification** process, an open process for writing specifications in a public repository.
+Portable Artifact uses the rules of **Community Specification**. Community Specification is an open procedure to write a specification in a public repository.
+
+Version 0.2 of the specification is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time.
+
+This page is a guide. The file [`Governance.md`](https://github.com/portableartifact/spec/blob/main/Governance.md) in the repository gives the policy.
 
 <Note>
-  The project has one maintainer today and no outside contributors. This page describes the rules it has adopted, which matter more as others join.
+  The project has one maintainer at this time and no outside contributors. This page gives the rules of the project. These rules become more important when the project has more people.
 </Note>
 
 ## Roles
 
-| Role | Responsibility |
+The policy defines three roles. The people who have these roles are the group that makes the specification.
+
+| Role | Work |
 |---|---|
-| **Maintainer** | Organises the work, determines consensus and handles appeals. |
-| **Editor** | Makes sure the specification reflects what was decided. |
-| **Participant** | Anyone who has contributed to the specification under its licence. |
+| **Maintainer** | Prepares and schedules the work on the specification. Finds the consensus of the group. Gets each appeal and gives the response. |
+| **Editor** | Makes sure that the text of the specification agrees with the decisions of the group. Makes sure that the text obeys the rules for its format and its content. |
+| **Participant** | A person or an organization that made a contribution to the specification. The license of the specification applies to the contribution. |
 
-The Maintainer and Editor is currently the owner of the `portableartifact` GitHub organisation.
+At this time, the owner of the `portableartifact` organization on GitHub is the Maintainer and the Editor. This stays the same until the file [`Notices.md`](https://github.com/portableartifact/spec/blob/main/Notices.md) names other people.
 
-## How decisions are made
+These roles are roles of the project. They are not the [roles of an artifact](/specification/0.2/access#roles), for example `owner` and `editor`.
 
-Decisions are made by consensus. Agreement from everyone is preferred but not required: the Maintainer determines consensus in good faith, weighing the dominant view and the nature of the support and objections, and records the evidence.
+## How the project makes a decision
 
-Anyone may appeal a decision through an issue or a pull request, and will get a written answer.
+The group makes each decision by consensus. It is best when all Participants agree, but this is not necessary.
 
-## Ways of working
+The Maintainer finds the consensus in good faith. The Maintainer looks at what most Participants think. The Maintainer also looks at the reasons for and against the decision. Then the Maintainer writes a record that shows the consensus.
 
-The process requires:
+### An appeal
 
-- **Openness**: anyone directly affected may take part, with no undue financial barrier.
-- **No dominance**: no single person, organisation or interest may control the outcome.
-- **Balance**: participants from different interests are sought.
-- **Consideration of objections**: written views and objections get a prompt, considered response.
+You can make an appeal against a decision. To do this, open an issue or a pull request in the [repository](https://github.com/portableartifact/spec). Tell which decision the appeal is against. Give your reasons.
 
-## How a specification progresses
+The Maintainer examines the appeal in good faith and gives a written response. The policy tells the Maintainer to do this "within a reasonable time".
+
+<Note>
+  The project does not accept outside contributions at this time. You can write comments and questions in an issue. See [the page for contributors](/community/contributing).
+</Note>
+
+## Rules for the work
+
+The policy gives rules for the work of the group. These are four of them:
+
+- **Open work**: The work is open to each person and each organization that the work directly has an effect on. The group does not use cost to keep them out.
+- **No control by one group**: One person or one organization does not control the result. People who have the same goal do not control it together.
+- **Different goals**: The group looks for Participants who have different goals.
+- **Written comments**: The group examines the written comments of all Participants quickly. This includes the comments against a decision.
+
+## The stages of a version
+
+A version of the specification has a stage. The stages are Proposal and Stable, in that sequence.
 
 <Steps>
-  <Step title="Pre-draft">
-    A proposed document, before the group has approved it as a draft. **Version 0.1 is here.**
+  <Step title="Proposal">
+    The version is a release. The project looks for implementers. **Version 0.2 is at this stage.**
   </Step>
 
-  <Step title="Draft specification">
-    Approved as the basis for all further work.
-  </Step>
-
-  <Step title="Approved specification">
-    The group agrees the specification has met its goals.
+  <Step title="Stable">
+    The version is a release, and the conditions for this stage are true for it.
   </Step>
 </Steps>
 
+Version 0.2 becomes Stable when all these four conditions are true:
+
+- Two homes and two clients complete the conformance suite with no failure.
+- Each of these four implementations comes from a different organization and has different source code.
+- The reference home is not one of the two homes.
+- Each of the four pairs of one home and one client completes the seven scenarios that the conformance page lists.
+
+The scenarios use three tools that are optional for a home: `artifact_create`, `artifact_upload` and `artifact_import`. Thus the two homes implement these tools, and the two clients use them.
+
+The conditions do not include the [page runtime](/specification/0.2/runtime). It is an extension, and it has a different stage, Experimental.
+
+[Stages](/specification/0.2#stages) in the specification gives these conditions. [Conformance](/specification/0.2/conformance) lists the requirements and gives the seven scenarios. [Conformance suite](/docs/tools/conformance) tells you how to do the tests.
+
+### How a version changes
+
+The text of a release does not change. A correction release, for example `0.2.1`, only corrects the text of version 0.2 and makes it clear. A change to the data that a home or a client sends or accepts gets a new version, `0.3`. See [Releases and corrections](/specification/0.2#releases-and-corrections).
+
+A text that describes one change to the specification is a change proposal. It is a different item from the stage Proposal. [Change proposals](/community/proposals) gives the procedure.
+
+### The names in the policy
+
+The policy uses different names for the steps of a document: "Pre-Draft", "Draft Specification" and "Approved Specification". The text of the policy gives the meaning of each name. The specification defines the stages Proposal and Stable for a version.
+
+Version 0.2 is at the stage Proposal. For the Community Specification License, it is a Draft Specification, because it is not an Approved Specification.
+
+When the four conditions are true, the Maintainer declares the stage Stable. The Maintainer uses the decision procedure of [`Governance.md`](https://github.com/portableartifact/spec/blob/main/Governance.md). The file [`Notices.md`](https://github.com/portableartifact/spec/blob/main/Notices.md) names the Maintainer.
+
 ## The documents
 
-The full rules are in the project's repository:
+The repository of the project has the full rules:
 
-- **Governance policy**: the Community Specification Governance Policy 1.0, unchanged.
-- **Scope**: what the specification covers, which sets the limit of contributors' patent commitments.
-- **Notices**: roles, licence acceptances, withdrawals and patent exclusions.
+- **Governance policy**: the file [`Governance.md`](https://github.com/portableartifact/spec/blob/main/Governance.md). It is the Community Specification Governance Policy 1.0, with no change.
+- **Scope**: the file [`Scope.md`](https://github.com/portableartifact/spec/blob/main/Scope.md). It tells what the specification includes. It also sets the limit of the patent commitments that contributors and licensees make. At this time, it is a draft, and no lawyer reviewed it.
+- **Notices**: the file [`Notices.md`](https://github.com/portableartifact/spec/blob/main/Notices.md). It names the people in the roles. It also has the sections "License Acceptance", "Withdrawals" and "Exclusions" for the records of the license.
 
-See also [Licence](/community/licence).
+## Related pages
+
+- [For contributors](/community/contributing) tells you how to send comments on version 0.2.
+- [Change proposals](/community/proposals) gives the procedure for a change to the specification.
+- [Roadmap](/community/roadmap) gives the subsequent steps of the project.
+- [License](/community/license) tells you which license applies to each part of the repository.

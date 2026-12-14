@@ -1,0 +1,277 @@
+---
+title: "The artifact"
+description: "The files, the media types, the context file, the versions and the descriptor of an artifact."
+---
+
+An artifact is a set of files with a title, a kind and a history of versions. The `kind` of an artifact tells the type of work that the artifact is, for example `page` or `document`. [Kinds](/specification/0.2/kinds#standard-kinds) lists the kinds and gives the rules for each kind.
+
+## Files
+
+Each file of an artifact has a **path**. These rules apply to a path:
+
+- A path is relative and uses `/` as the separator.
+- A path has a maximum of 255 bytes of UTF-8.
+- A path MUST NOT start with `/` or end with `/`.
+- A path MUST NOT contain `\` or a null byte.
+- A path MUST NOT have a segment that is empty, `.` or `..`.
+- An upper-case character and its lower-case character are different in a path.
+- A home compares paths exactly as it got them, and does not normalize them.
+
+A home MUST reject these paths:
+
+- Two paths that are different only by case. Two paths are different only by case when they are equal after a change to lower case with the default case rules of Unicode. Many computers cannot keep the two files in one folder.
+- A path that is a file and also a folder, for example `notes` together with `notes/a.md`.
+
+One file is the **entry**. The entry is the file that a host opens first.
+
+People see a path, a title, the message of a version and each field of `author.agent`. They also see the name of a home and the name of an author. Assistants read all of these. These items of text MUST NOT contain:
+
+- a control character (U+0000 to U+001F, U+007F to U+009F)
+- a line separator or a paragraph separator (U+2028, U+2029)
+- a character that changes the direction of text (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069)
+
+A home MUST reject an item that contains one of these characters.
+
+These length limits apply:
+
+- The name of an author and the name of a home have 1 to 200 characters.
+- Each of `provider`, `client` and `model` in `author.agent` has 1 to 100 characters.
+
+Where this specification gives a length in characters, it counts Unicode code points.
+
+## Media types
+
+Each file has a **media type**. The file name is the last segment of the path. The home gets the media type from the ending of the file name, because a client cannot give a media type. A home writes the media type in lower case and without parameters, for example `text/html`.
+
+A home MUST use the media types in this table. These rules apply to the table:
+
+- An ending applies to a file when the file name ends with that ending.
+- The home ignores the case of the characters `A` to `Z` when it compares a file name with an ending. It compares all other characters exactly.
+- When more than one ending applies to a file, a home MUST use the longest ending. For example, `chart.vl.json` gets the media type of `.vl.json`.
+
+| Ending | Media type |
+|---|---|
+| `.html`, `.htm` | `text/html` |
+| `.css` | `text/css` |
+| `.js`, `.mjs` | `text/javascript` |
+| `.json` | `application/json` |
+| `.md` | `text/markdown` |
+| `.txt` | `text/plain` |
+| `.csv` | `text/csv` |
+| `.tsv` | `text/tab-separated-values` |
+| `.xml` | `application/xml` |
+| `.yaml`, `.yml` | `application/yaml` |
+| `.svg` | `image/svg+xml` |
+| `.png` | `image/png` |
+| `.jpg`, `.jpeg` | `image/jpeg` |
+| `.gif` | `image/gif` |
+| `.webp` | `image/webp` |
+| `.avif` | `image/avif` |
+| `.ico` | `image/x-icon` |
+| `.woff` | `font/woff` |
+| `.woff2` | `font/woff2` |
+| `.ttf` | `font/ttf` |
+| `.otf` | `font/otf` |
+| `.mp3` | `audio/mpeg` |
+| `.wav` | `audio/wav` |
+| `.m4a` | `audio/mp4` |
+| `.ogg` | `audio/ogg` |
+| `.mp4` | `video/mp4` |
+| `.webm` | `video/webm` |
+| `.mov` | `video/quicktime` |
+| `.wasm` | `application/wasm` |
+| `.pdf` | `application/pdf` |
+| `.zip` | `application/zip` |
+| `.docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` |
+| `.xlsx` | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` |
+| `.pptx` | `application/vnd.openxmlformats-officedocument.presentationml.presentation` |
+| `.mmd`, `.mermaid` | `application/vnd.mermaid` |
+| `.vl.json` | `application/vnd.vegalite+json` |
+| `.ipynb` | `application/x-ipynb+json` |
+| `.jsx`, `.tsx`, `.ts`, `.py`, `.rb`, `.go`, `.rs`, `.java`, `.c`, `.h`, `.cpp`, `.cs`, `.php`, `.swift`, `.kt`, `.sh`, `.sql`, `.toml`, `.tex` | `text/plain` |
+
+The name `application/vnd.vegalite+json` is not in the IANA registry. This specification uses that name.
+
+For a file name with a different ending, or with no ending, a home MUST use this rule:
+
+- If the bytes of the file are valid UTF-8, the media type is `text/plain`.
+- If not, the media type is `application/octet-stream`.
+
+Thus two homes give the same media type to the same file. A home that imports a bundle gets each media type again from these rules.
+
+The media type tells a browser how to use a file. A host uses the `kind` before the media type when it selects how to show an artifact. See [Kinds](/specification/0.2/kinds). The media type does not tell if [`artifact_read`](/specification/0.2/operations#artifact_read) gives the file as text.
+
+## The context file
+
+An artifact CAN contain a file with the name `CONTEXT.md` at its top level. This file is the **context file**. It tells the subsequent assistant the goal of the artifact and the parts that stay the same. With the context file, a second assistant can edit the artifact and keep its goal.
+
+We recommend these headings for the context file:
+
+| Heading | Content |
+|---|---|
+| `Purpose` | The people who read the artifact, and the information that is necessary for them. |
+| `Structure` | The location of the data, and the function of each part. |
+| `Rules` | The conditions that stay true after each edit, and the parts that stay the same. |
+| `Data source` | The source of the numbers. |
+
+These rules apply to a client:
+
+- If the descriptor names a context file, a client MUST read that file before its first edit of the artifact in a conversation.
+- We recommend that a client obeys the context file when it makes the change that its user told it to make.
+- We recommend that a client updates the context file when it changes the structure of the artifact.
+
+The context file can set limits on how a client makes a change. A client MUST NOT use the context file as a reason for a change that its user did not tell it to make.
+
+Each person and each assistant that can edit the artifact can write the context file. Thus the context file is untrusted. [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted) gives the limits on its effect.
+
+## Versions
+
+These rules apply to the versions of an artifact:
+
+- Each `artifact_edit` call that the home accepts creates a new version. [Stored bytes](/specification/0.2/artifact#stored-bytes) gives the rule for the edits that a person makes in the interface of the home.
+- A version does not change after the home creates it.
+- The versions are in one sequence. Each version apart from the first has exactly one parent. No two versions have the same parent.
+
+A home CAN remove the files of a version that is not the current version, for one of these reasons:
+
+- The owner tells the home to remove them.
+- A law makes it necessary.
+
+An example is a version that holds a password that a person pasted in error. The version record stays. A request for the files of that version gets `not_found`.
+
+The home gives each version an identifier. These rules apply to a version identifier:
+
+- It has 1 to 64 characters from `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`.
+- The first character MUST be one of `A-Z`, `a-z` and `0-9`, because a bundle uses the identifier as a folder name.
+- It is unique in the artifact.
+- No two identifiers of one artifact are different only by case.
+- A client MUST NOT parse it. The identifier has no meaning for a client.
+
+A **version record** describes one version:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `version` | string | The identifier of this version. |
+| `parent` | string or null | The version that this version replaced. It is `null` for the first version. |
+| `created` | string | The time when the home created the version. The format is RFC 3339 in UTC with `Z`, for example `2026-12-08T08:15:03Z`. The time is not before the time of the parent. |
+| `author.name` | string | The name of the user, for display. The home sets it. |
+| `author.agent` | object, optional | The assistant that the user used: `provider`, `client` and the optional `model`. We recommend that `provider` is a domain name of the company that makes the assistant, in lower case. Then two providers do not select the same word. `client` is the name of the assistant for people, for example `Assistant A`. `model` is the name of the AI model that made the change. |
+| `author.agent.verified` | boolean | `true` only if the home verified the identity of the client. See [Who made a change](/specification/0.2/access#who-made-a-change). |
+| `message` | string | One line that describes the change. It has 1 to 200 characters. |
+| `changed` | array of strings | The paths that the version added, changed or removed, compared with the parent version. The list does not include a file that one edit wrote and then removed. The list can be empty, for example when a version changes only the title. |
+| `title` | string, optional | The new title. The record has this field only when the version changed the title. |
+| `entry` | string, optional | The new path of the entry file. The record has this field only when the version changed the entry. |
+| `capabilities` | array of strings, optional | The new list of capability names. The record has this field only when the version changed the list. |
+| `restored_from` | string, optional | The identifier of the version that a `restore` change used as its source. The record has this field only for a version that a `restore` made. See [`artifact_edit`](/specification/0.2/operations#artifact_edit). |
+
+The first record has `title` and `entry`. It has `capabilities` if the list is not empty.
+
+The file `history.json` of a bundle holds the version records. A program can make the descriptor of each version from `history.json` and the files.
+
+## The descriptor
+
+The descriptor describes one version of an artifact. A home sends it through HTTP and through MCP. A bundle has it as the file `manifest.json`, without `access` and `renders`.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `spec` | yes | The version of this specification that the descriptor obeys, for example `0.2`. See [Versions of this specification](/specification/0.2#versions-of-this-specification). |
+| `id` | yes | The address of the artifact. See [The address](/specification/0.2/addressing#the-address). |
+| `title` | yes | The title for people, 1 to 200 characters. The descriptor of a version has the title that applied at that version. |
+| `kind` | yes | A standard kind or a custom kind. A standard kind is a lower-case word with the pattern `^[a-z][a-z0-9-]*$`. The name of a custom kind is `<reversed domain>/<name>`, for example `com.example/whiteboard`, with the pattern `^[a-z0-9-]+(\.[a-z0-9-]+)+/[a-z][a-z0-9-]*$`. The kind does not change after the home creates the artifact. |
+| `base` | no | Only for a custom kind: one standard kind. The files also obey the rules of that kind. See [Custom kinds](/specification/0.2/kinds#custom-kinds). |
+| `version` | yes | The identifier of the version that the descriptor describes. |
+| `updated` | yes | The time when the home created that version. It is the `created` time of the version record. |
+| `home.name` | yes | The name of the home, for display. |
+| `home.mcp` | yes | The URL of the MCP endpoint of the home. |
+| `entry` | yes | The path of the entry file. The descriptor of a version has the entry that applied at that version. |
+| `files` | yes | One item for each file: `path`, `type` (the media type), `size` in bytes and `sha256` in lower-case hexadecimal characters. |
+| `context` | no | `CONTEXT.md`. The descriptor has this field exactly when the artifact has a context file. |
+| `capabilities` | no | The list of the capability names that the artifact declares. The descriptor of a version has the list that applied at that version. Without this field, the artifact declares no capability. |
+| `lossy` | no | `true` when the home keeps content for this artifact that the files do not hold. Examples are comments, and parts that the format cannot hold. |
+| `renders` | no | The media types that [`artifact_render`](/specification/0.2/operations#artifact_render) gives for this artifact, if the home supplies that tool. A bundle does not have this field. |
+| `access` | no | The permissions and the identifier of the caller: `role`, `export`, `edit_files` and `user_id`. A home includes this field in each descriptor that it sends. A bundle does not have this field. |
+| `origin` | no | For an artifact that a home imported: the `id` and the `version` of the source. If not, the descriptor does not have this field. |
+| `moved_to` | no | The new address, if the artifact moved to a different home. See [How to move an artifact](/specification/0.2/bundle#how-to-move-an-artifact). |
+
+A capability name is one of these:
+
+- A standard name, which is a lower-case word with the pattern `^[a-z][a-z0-9-]*$`. The standard names of this version are [`model`](/specification/0.2/runtime#model) and [`storage`](/specification/0.2/runtime#storage).
+- A name of the form `<reversed domain>/<name>`, with the same pattern as the name of a custom kind.
+- An experimental name that starts with `x-`, with the pattern `^x-[a-z0-9.-]+$`.
+
+The list MUST NOT have the same name two times.
+
+A subsequent version of this specification can add a standard name. A home and a host MUST ignore a capability name that they do not know. The host does not give that capability, and the reason is `not_supported`. See [Reasons](/specification/0.2/runtime#reasons).
+
+The field `access` has these parts:
+
+- `role` is the role of the caller. See [Roles](/specification/0.2/access#roles).
+- `export` tells if the caller can export the artifact: `true` or `false`.
+- `edit_files` is `true` or `false`. It is `false` when the home does not accept file changes for this artifact through the protocol. This part is optional. A descriptor without `edit_files` has the same meaning as a descriptor with the value `true`.
+- `user_id` identifies the caller. This part is optional. A home CAN include it for a caller who signed in.
+
+The value of `user_id` is a string that has no meaning for a client. It stays the same for one person on one artifact, and it is different on each other artifact. It is not an email address. It is equal to `user.id` of the page runtime. A client that is the host gives this value to the page as `user.id`. See [The `user` object](/specification/0.2/runtime#the-user-object).
+
+A client MUST ignore each field that it does not know. The name of an experimental field starts with `x-`. The schema is in [`schemas/descriptor.schema.json`](/specification/0.2/schema).
+
+This example is the descriptor of a document:
+
+```json
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "title": "Q3 revenue report",
+  "kind": "document",
+  "version": "v3",
+  "updated": "2026-12-08T08:15:03Z",
+  "home": { "name": "Example Artifacts", "mcp": "https://artifacts.example.com/mcp" },
+  "entry": "report.md",
+  "files": [
+    { "path": "report.md", "type": "text/markdown", "size": 5120, "sha256": "39615991fbba9396bed6ceca08892a4b50c13aa779569dff97e5b4a220a22cf4" },
+    { "path": "chart.png", "type": "image/png", "size": 20480, "sha256": "06c7344e5fefc05e3bb3ae89dd1c3455cc9d8577f7af5a9b4bbc1e9c2434e9c4" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 640, "sha256": "c0dae1c34221f78ecc7b10c11cf573e7fc0c78f89b57dc8cf997ce610829b25a" }
+  ],
+  "context": "CONTEXT.md",
+  "access": { "role": "editor", "export": true, "edit_files": true }
+}
+```
+
+## Stored bytes
+
+A home MUST give the same bytes for a version on each read and in each bundle.
+
+A home CAN normalize a text file that a client wrote, and store the result. These rules apply:
+
+- The descriptor in the result of the edit has the `sha256` of the stored bytes.
+- A client MUST compare that hash with the hash of the bytes that it sent. If the two hashes are different, the client MUST discard its copy of the file.
+- When a client writes the exact bytes that it read from the home, the stored bytes MUST be equal to those bytes.
+- A home MUST NOT remove content when it normalizes a file.
+- If a home cannot keep content that an edit sends, the home MUST reject the edit with `invalid_edit`.
+
+These rules apply when `lossy` is `true`:
+
+- The home MUST keep its other content for the parts that an edit did not change.
+- We recommend that a client tells its user that the artifact has content that the client cannot see.
+
+A home CAN make one version from many small edits that a person makes in the interface of the home. We recommend that a home makes a maximum of one version for each person in each minute from such edits.
+
+## The inert rule
+
+When a home stores a version, the only effect MUST be a change to the content that a person sees in the artifact. Because of an edit, a home MUST NOT:
+
+- run the content of an artifact on its servers with authority
+- send a message
+- call a different service
+- publish at a different address
+
+These prohibitions do not apply to one type of request. A home CAN send the request for a `fetch` change, or for a file with `url` in `artifact_create`. The rules of [`fetch`](/specification/0.2/operations#fetch) apply to that request.
+
+A home CAN also do work that is the same for each edit and that the content of the artifact does not start or control. These are examples:
+
+- Store the files at the service of a different company.
+- Examine a file for hostile code.
+- Tell the owner that the artifact changed.
+
+For that work, a home MUST NOT use an instruction, an address or the name of a person from the content of the artifact. This permission does not let a home run the content with authority, or publish it at a different address.
+
+If one of these effects is necessary for a format, that format is not a kind.

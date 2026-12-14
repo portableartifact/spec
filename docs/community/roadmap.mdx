@@ -1,58 +1,120 @@
 ---
-title: Roadmap
-description: What exists, what comes next, and what is left for later.
+title: "Roadmap"
+description: "The items that version 0.2 of Portable Artifact has, the subsequent work of the project, and the topics for subsequent versions."
 ---
 
-This roadmap gives an order, with no dates. The project is new, and dates would be guesses.
+<Warning>
+  **Version 0.2 is a proposal.** One reference home implements most of it. No assistant and no public service implements it at this time.
+</Warning>
 
-## Now: the draft
+This page gives the sequence of the work of the project. It gives no dates. Each item is a plan, and a plan can change.
+
+This page is a guide. The [specification](/specification/0.2) is the standard.
+
+## At this time: version 0.2, a proposal
+
+Version 0.2 of the specification is a release. Its stage is Proposal. It replaces version 0.1, a draft that defined only one kind, a page.
+
+The [repository](https://github.com/portableartifact/spec) has these items:
 
 <Steps>
-  <Step title="Version 0.1 draft" icon="check">
-    The specification covers the artifact, its address, eight operations, access, conflicts, the bundle and security.
+  <Step title="The specification" icon="check">
+    The [specification](/specification/0.2) defines the artifact, its address, the operations, access, conflicts, the bundle and security. It defines eight [standard kinds](/specification/0.2/kinds#standard-kinds). It also tells how a host shows an artifact. The [page runtime](/specification/0.2/runtime) is an extension at the stage Experimental.
   </Step>
 
-  <Step title="Schemas, example and bundle checker" icon="check">
-    JSON Schemas for the descriptor and history, a worked example, and a script that checks a bundle.
+  <Step title="Schemas and examples" icon="check">
+    The [JSON Schemas](/specification/0.2/schema) are for the descriptor, the history, the home metadata, the operations and the page runtime. The [examples](/examples) are eight bundles, one for each standard kind.
   </Step>
 
-  <Step title="Licences" icon="check">
-    A specification licence with a patent commitment, Apache 2.0 for code and CC0 for examples.
+  <Step title="The bundle checker" icon="check">
+    The [bundle checker](/docs/tools/bundle-checker) is a script that tells you if a bundle is valid.
+  </Step>
+
+  <Step title="The reference home" icon="check">
+    The [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) is a small home that implements most of version 0.2. It is for development and for tests only.
+  </Step>
+
+  <Step title="The conformance suite" icon="check">
+    The [conformance suite](/docs/tools/conformance) has tests for a home and a test home for a client. It also has a fixture set for each kind, and a probe artifact for a host.
+  </Step>
+
+  <Step title="Licenses" icon="check">
+    The license of the specification is the Community Specification License 1.0. It includes a patent commitment from each contributor. The license of the code and of the schemas is the Apache License 2.0. The license of the examples is CC0 1.0. See [License](/community/license).
   </Step>
 </Steps>
 
-## Next: prove it works
+[Status](/docs/getting-started/status) tells you what you can do with these items at this time.
+
+## Next: make it Stable
+
+A version of the specification has a stage: Proposal, then Stable. Version 0.2 becomes Stable when all the four conditions in [Stages](/specification/0.2#stages) are true. These are the conditions:
+
+- Two homes and two clients complete the conformance suite with no failure.
+- Each of these four implementations comes from a different organization and has different source code.
+- The reference home is not one of the two homes.
+- Each of the four pairs of one home and one client completes the seven scenarios that the [conformance](/specification/0.2/conformance) page lists.
+
+The scenarios use `artifact_create`, `artifact_upload` and `artifact_import`, which are optional tools for a home. Thus the two homes implement these tools, and the two clients use them.
+
+The conditions do not include the page runtime. When the conditions are true, the Maintainer of the project declares the stage Stable. See [Governance](/community/governance#the-stages-of-a-version).
+
+Independent implementations that operate together show that the text of the specification is clear. One implementation does not show that.
+
+This is the plan of the project for the subsequent period. Only the first item is necessary for the Stable stage.
 
 <Steps>
-  <Step title="A reference home" icon="check">
-    A small open-source [home](https://github.com/portableartifact/spec/tree/main/reference-home) that implements every operation. It signs people in with test tokens, not OAuth 2.1, so it is for development only.
+  <Step title="Independent homes and clients">
+    The project looks for implementers. [The guide for a home](/docs/develop/build-home) and [the guide for a client](/docs/develop/build-client) give the steps. The [conformance suite](/docs/tools/conformance) shows where an implementation does not obey a requirement.
   </Step>
 
-  <Step title="A conformance test suite">
-    Tests that any home can run to show it conforms.
+  <Step title="A test with assistants that people use">
+    A person makes an artifact with one assistant, and the provider of that assistant hosts the artifact. A second person edits the artifact with an assistant from a different provider. The history shows the two changes, each with the name of its author and of its assistant.
   </Step>
 
-  <Step title="A second, independent home">
-    A protocol is only proven when two separate implementations work together.
+  <Step title="A review of the scope statement by a lawyer">
+    The scope statement sets the limit of the patent commitments that contributors and licensees make. At this time, it is a draft, and no lawyer reviewed it. The plan is a review by a lawyer.
   </Step>
 
-  <Step title="A two-assistant demonstration">
-    One artifact, created in one assistant and edited from another, with the history showing both.
+  <Step title="A contributor agreement and the related documents">
+    The project does not accept changes from outside contributors at this time. A contributor makes a patent commitment. Thus the repository gets a contributor agreement first. It also gets a contribution policy, a code of conduct and the names of the people to contact. See the page [for contributors](/community/contributing).
+  </Step>
+
+  <Step title="Registration of the path and the media types">
+    A home serves its home metadata at the path `/.well-known/portable-artifact`. That path and two media types are not in the registries of IANA. The plan is to register each name. See [Names to register with IANA](/specification/0.2/future-work#names-to-register-with-iana).
   </Step>
 </Steps>
 
-## Later: version 0.2
+## After that: version 0.3 and subsequent versions
 
-These are the largest [open questions](/specification/0.1/open-questions).
+The text of version 0.2 does not change. A correction release, for example `0.2.1`, only corrects the text and makes it clear. A change to the data that a home or a client sends or accepts gets a new version, `0.3`. See [Releases and corrections](/specification/0.2#releases-and-corrections).
 
-- **Comments and suggested edits**, which people need before artifacts can replace documents for review.
-- **A run-time interface for pages**, so a page can ask a model or save data in the same way at every home.
-- **More kinds**: slides, documents, spreadsheets and dashboards.
-- **Identity across providers**, so an invited person need not sign in again at the home.
-- **Connecting from a link**, so an assistant can offer to open an artifact it has never seen.
+[Future work](/specification/0.2/future-work) lists the topics that version 0.2 does not define. For each topic, it gives the conditions for a solution. These are the topics:
 
-## Beyond
+- **[Identity and trust](/specification/0.2/future-work#identity-and-trust).** Identity between providers, and a home that is not safe. How a home verifies the identity of a client, and a verified record that moves between homes.
+- **[Work by two or more people](/specification/0.2/future-work#work-by-two-or-more-people).** Comments and proposed edits, edits at the same time, and a notification when an artifact changes.
+- **[Formats](/specification/0.2/future-work#formats).** Standard formats for whiteboards, design canvases and video, and a text format for spreadsheets with formulas.
+- **[Page runtime](/specification/0.2/future-work#page-runtime).** Tool calls and file uploads from a page, a stream of model output, and image output.
+- **[The protocol](/specification/0.2/future-work#the-protocol).** Version identifiers from content, HTTP without MCP, more limits in home metadata, and the names to register with IANA.
+- **[Security](/specification/0.2/future-work#security).** WebRTC, `preconnect` and DNS prefetch in the frame, approval before each tool that sends data out, and data that a client keeps in memory.
 
-- Opening the specification to outside contributions, with the agreements that requires.
-- Registering the media type.
-- Taking the specification to a standards body, if implementers want that.
+The list has no sequence. The project does not know which topics go into version 0.3. A solution for a topic comes as a change proposal. See [Change proposals](/community/proposals).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Status" icon="circle-info" href="/docs/getting-started/status">
+    What you can do with version 0.2 at this time.
+  </Card>
+
+  <Card title="For contributors" icon="users" href="/community/contributing">
+    Tell the project about a problem or an idea.
+  </Card>
+
+  <Card title="Change proposals" icon="lightbulb" href="/community/proposals">
+    The procedure for a change to the specification.
+  </Card>
+
+  <Card title="Future work" icon="list" href="/specification/0.2/future-work">
+    The topics that version 0.2 does not define.
+  </Card>
+</CardGroup>

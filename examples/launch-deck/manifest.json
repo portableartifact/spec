@@ -1,0 +1,18 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/c41f07aa",
+  "title": "Reading room: launch plan",
+  "kind": "slides",
+  "version": "v2",
+  "updated": "2026-12-04T08:30:02Z",
+  "home": {
+    "name": "Example Artifacts",
+    "mcp": "https://artifacts.example.com/mcp"
+  },
+  "entry": "index.html",
+  "files": [
+    { "path": "index.html", "type": "text/html", "size": 5823, "sha256": "5f13ae2c31463669e2c1bc6d89b336ac7644ab5dbce88e5d52a62a242266ed63" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 931, "sha256": "69fcfad51e3e188e2fb7ab6004a6bc5a7c53b0755b9d222c64971e1ea8297401" }
+  ],
+  "context": "CONTEXT.md"
+}

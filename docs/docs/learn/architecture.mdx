@@ -1,249 +1,288 @@
 ---
-title: Architecture overview
-sidebarTitle: Architecture
-description: The participants, the layers, and one edit followed from start to finish.
+title: "Architecture"
+description: "The parts, the layers, the primary ideas and one edit from its start to its end."
 ---
 
-This overview covers who takes part in Portable Artifact, what the protocol defines, and what one edit looks like on the wire. For the exact requirements, see the [specification](/specification/0.1/index).
+This page shows how the parts of Portable Artifact go together. It also gives the layers and the primary ideas. Then it follows one edit from its start to its end.
+
+This page is a guide. The rules are in the [specification](/specification/0.2).
+
+<Note>
+  Version 0.2 is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. See [Status](/docs/getting-started/status).
+</Note>
 
 ## Scope
 
-Portable Artifact defines:
+Portable Artifact defines these items:
 
-- **A format**: how an artifact, its versions and its history are described, and a zip file that carries them.
-- **An address**: a permanent link for each artifact, and how software recognises that link.
-- **Operations**: how an assistant reads and edits an artifact hosted somewhere else.
-- **Access rules**: how a person from another provider is let in, and what is recorded about each change.
+- **An artifact model**: the files, the kinds, the versions and the descriptor of an artifact.
+- **An address**: one permanent link for each artifact, and the procedure to find its home.
+- **Operations**: the MCP tools with which a client reads and edits an artifact at its home.
+- **Access rules**: sign-in, roles, and the record of the author of each change.
+- **A bundle**: a ZIP file that holds an artifact, for example to move it to a different home.
+- **Display rules**: the rules for the software that shows an artifact to a person.
 
 <Note>
-  Portable Artifact does not define how an AI model writes or changes content, or how a provider builds its hosting. It defines only what passes between them.
+  Portable Artifact does not define how an AI model writes or changes content. It also does not define how a provider stores artifacts.
 </Note>
 
-## Participants
+## The parts of the protocol
 
-Portable Artifact has three participants.
+The protocol has four parts.
 
-- **User**: the person who wants to open or change an artifact.
-- **Client**: the assistant or app the user is working in. It reads and edits the artifact on the user's behalf.
-- **Home**: the service that hosts the artifact. It is the authority on the artifact's content, history and access.
+- **User**: the person who uses a client. The client does its work for this person.
+- **Client**: an assistant, or a different program, that reads or edits an artifact at its home for a user. A client is an MCP client.
+- **Home**: the service that stores an artifact and serves it at its address. The home is the authority on the content, the history and the access. A home is an MCP server.
+- **Host**: the software that shows an artifact to a person. The host is the home, at the address of the artifact, or a client.
 
-Each artifact has exactly one home, so there is only ever one copy. A provider is usually both: a home for the artifacts its own users make, and a client when its users open artifacts hosted elsewhere.
+Each artifact has one home. Thus there is only one copy of the artifact.
+
+One provider can supply a home and a client. The home hosts the artifacts that the users of that provider make. The assistant of that provider is a client of that home. It can also be a client of a different home.
+
+The diagram shows the three users and the three assistants of [the example on this page](#example-one-edit). The provider of Assistant A operates the home.
 
 ```mermaid
 flowchart LR
-    U1["Asha"] --> A["Assistant A<br/>(client and home)"]
+    U1["Asha"] --> A["Assistant A<br/>(client)"]
     U2["Ben"] --> B["Assistant B<br/>(client)"]
     U3["Mei"] --> C["Assistant C<br/>(client)"]
-    B -- "read, edit" --> A
-    C -- "read, edit" --> A
-    A --- S[("Artifact<br/>v1, v2, v3")]
+    A -- "read, edit" --> H["Example Artifacts<br/>(home)"]
+    B -- "read, edit" --> H
+    C -- "read, edit" --> H
+    H --- S[("Artifact<br/>v1, v2, v3")]
 ```
 
-The home pays for storage. The client's provider pays for the AI work.
+The home pays for storage. The provider of the client pays for the AI work.
+
+The roles `viewer`, `editor` and `owner` are a different topic. They tell what a user can do with one artifact. See [Roles](/specification/0.2/access#roles) on the Access page.
+
+See also [The parts of the protocol](/specification/0.2/architecture#the-parts-of-the-protocol) in the specification. For more about each side, see [Homes](/docs/learn/homes) and [Clients](/docs/learn/clients).
 
 ## Layers
 
-Portable Artifact is a thin layer on top of standards that assistants already use.
+Portable Artifact is a thin layer on standards that assistants use at this time.
 
-| Layer | What is used | Defined by |
+| Layer | What it uses | Where the rules are |
 |---|---|---|
-| Content | HTML, JSON | Existing web standards |
-| Format | The descriptor, version records, the bundle | **Portable Artifact** |
-| Address | A permanent `https` link, and a way to recognise it | **Portable Artifact** |
-| Operations | Eight tools, such as `artifact_read` and `artifact_edit` | **Portable Artifact** |
-| Transport | Tool calls over Streamable HTTP | Model Context Protocol |
-| Sign-in | OAuth 2.1 | Model Context Protocol authorisation |
+| Content | The format of each kind, for example HTML, Markdown and CSV | Other standards, and [Format rules](/specification/0.2/kinds#format-rules) |
+| The artifact model | Files, kinds, versions and the descriptor | [The artifact](/specification/0.2/artifact) and [Kinds](/specification/0.2/kinds) |
+| The bundle | A ZIP file that holds an artifact and its history | [The bundle](/specification/0.2/bundle) |
+| Addresses and discovery | A permanent `https` link, and the home metadata of the origin | [Addresses and discovery](/specification/0.2/addressing) |
+| Operations | MCP tools, for example `artifact_read` and `artifact_edit` | [Operations](/specification/0.2/operations) |
+| Transport | Tool calls through Streamable HTTP | MCP, and [MCP revisions](/specification/0.2/architecture#mcp-revisions) |
+| Sign-in | OAuth 2.1 | The authorization part of MCP, and [Sign-in](/specification/0.2/access#sign-in) |
 
-Because the operations are MCP tools, an assistant that can already connect to an MCP server needs nothing new at the transport level.
+The operations are MCP tools. Thus an assistant that can connect to an MCP server with one of the two [MCP revisions](/specification/0.2/architecture#mcp-revisions) has the transport that is necessary.
 
-## Concepts
+A home also declares the MCP extension `org.portableartifact/artifact`. The declaration gives the versions of the specification that the home serves. See [The MCP extension](/specification/0.2/architecture#the-mcp-extension).
 
-### The artifact
+Two more parts of the specification are about the display of an artifact:
 
-An artifact is a set of files with one **entry** file. Version 0.1 defines one kind, a `page`, whose entry is `index.html`. An artifact can carry a **context file** that tells the next assistant what the work is for. See [Artifacts](/docs/learn/artifacts).
+- [How to show an artifact](/specification/0.2/display) gives the rules for a host.
+- [Page runtime](/specification/0.2/runtime) is an optional, experimental extension. It lets a page use a model and storage through its host.
 
-### Versions
+## Primary ideas
 
-Every edit creates a new, permanent version. Each version records who made it, with which assistant, and what changed. History is a single line: there are no branches in version 0.1.
+### Artifact
 
-### The descriptor
+An artifact is a set of files, with a history of versions, at a permanent address. One file is the **entry**. A host opens the entry first.
 
-The descriptor is a small JSON document that describes one version: its address, title, files and home. A home returns it over HTTP and MCP, and a bundle carries it as `manifest.json`.
+An artifact can have a **context file** with the name `CONTEXT.md`. This file tells the subsequent assistant the goal of the artifact.
 
-### Conflict detection
+See [Artifacts](/docs/learn/artifacts) and, in the specification, [The artifact](/specification/0.2/artifact).
 
-Every edit names the version it started from. If the artifact changed in the meantime, the home rejects the edit and changes nothing. The client reads the new version and tries again.
+### Kind
 
-## Example
+The kind tells what the artifact is. Version 0.2 defines eight standard kinds: `page`, `document`, `slides`, `sheet`, `diagram`, `image`, `code` and `file`. A home can also host a custom kind.
 
-This walkthrough follows one edit. Ben uses assistant B. Asha has sent him a link to a report hosted by Example Artifacts, and he asks his assistant to update the figures.
+A home lists the kinds that it hosts in its home metadata.
+
+See [Kinds](/docs/learn/kinds) and, in the specification, [Standard kinds](/specification/0.2/kinds#standard-kinds).
+
+### Version
+
+Each `artifact_edit` call that the home accepts makes a new version. A version does not change after the home creates it. The versions of an artifact are in one sequence.
+
+Each version has a record. The record gives the name of the author, a message and the paths that changed. It can also give the assistant that the author used.
+
+See [Versions](/specification/0.2/artifact#versions) and [Who made a change](/specification/0.2/access#who-made-a-change).
+
+### Descriptor
+
+The descriptor is a small JSON document that describes one version. It gives the address, the title, the kind, the files and the home of the artifact.
+
+A home sends the descriptor through HTTP and through MCP. A bundle has it as the file `manifest.json`, without `access` and `renders`.
+
+See [The descriptor](/specification/0.2/artifact#the-descriptor).
+
+### Conflict
+
+Each edit gives the version from which it started, in `base_version`. If that version is not the current version, the home rejects the edit with the error `conflict`. The home does not change the artifact.
+
+We recommend that the client then reads the current version, and that its model makes the change again.
+
+See [Conflicts](/specification/0.2/conflicts).
+
+## Example: one edit
+
+This example follows one edit. The specification has the same people and the same report in [An example](/specification/0.2/example).
+
+- Asha made a report with Assistant A. The title of the report is "Q3 revenue report".
+- The provider of Assistant A operates a home with the name "Example Artifacts", at `artifacts.example.com`.
+- The report is a private artifact of the kind `page`. Its files are `index.html` and `CONTEXT.md`.
+- Asha invited Ben and Mei as editors and sent them the link `https://artifacts.example.com/a/7f3c9e21`.
+- Ben uses Assistant B. Ben pastes the link and tells Assistant B to update the numbers.
+
+Each sample shows the arguments of a tool call, or the structured content of a result.
 
 <Steps>
-<Step title="Recognise the link">
+<Step title="Find the home">
 
-The client asks the link's origin for its home metadata, which confirms that the origin is a home and gives the MCP endpoint. It can then request the link and ask for a descriptor instead of a web page, shown below. A home gives a descriptor only for a public artifact, so for a private one the home metadata alone tells the client where to connect.
+Assistant B gets the home metadata from `/.well-known/portable-artifact` on the origin of the link. The origin is the first part of the link, `https://artifacts.example.com`. The home metadata is a JSON document that describes the home.
 
-<CodeGroup>
-
-```http Request
-GET /a/7f3c9e21 HTTP/1.1
-Host: artifacts.example.com
-Accept: application/vnd.portable-artifact+json
-```
-
-```json Response
+```json
 {
-  "spec": "0.1",
-  "id": "https://artifacts.example.com/a/7f3c9e21",
-  "title": "Q3 revenue report",
-  "kind": "page",
-  "version": "v1",
-  "updated": "2026-12-01T10:02:11Z",
-  "home": {
-    "name": "Example Artifacts",
-    "mcp": "https://artifacts.example.com/mcp"
+  "spec_versions": ["0.2"],
+  "name": "Example Artifacts",
+  "mcp": "https://artifacts.example.com/mcp",
+  "artifacts": "https://artifacts.example.com/a/",
+  "kinds": {
+    "page": ["text/html"],
+    "document": ["text/markdown"],
+    "sheet": ["text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
   },
-  "entry": "index.html",
-  "files": [
-    { "path": "index.html", "type": "text/html", "size": 5120, "sha256": "…" },
-    { "path": "CONTEXT.md", "type": "text/markdown", "size": 640, "sha256": "…" }
-  ],
-  "context": "CONTEXT.md"
+  "limits": {
+    "max_files": 200,
+    "max_file_bytes": 10485760,
+    "max_artifact_bytes": 52428800,
+    "max_inline_bytes": 1048576
+  }
 }
 ```
 
-</CodeGroup>
+The home metadata shows three facts:
 
-For a private artifact the home asks for sign-in first, and gives the same answer whether the artifact is private or does not exist.
+- The origin is a home, and `mcp` is its MCP endpoint.
+- The link starts with the value of `artifacts`. Thus the link is possibly an artifact, and Assistant B makes the `id` from the link.
+- `spec_versions` has the value `0.2`, which Assistant B knows.
+
+The report is private. Thus Assistant B cannot get the descriptor before Ben signs in.
+
+See [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home).
 
 </Step>
 
-<Step title="Ask the user, then connect">
+<Step title="Get approval and connect">
 
-Before it connects to a home for the first time, the client asks Ben, naming the home. Ben agrees and signs in to Example Artifacts with OAuth. From here on, the client acts as Ben, with Ben's permissions and nothing more.
+Assistant B shows the host name `artifacts.example.com` to Ben and gets approval to connect. See [The client](/specification/0.2/security#the-client).
+
+Then Assistant B sends `server/discover` and `tools/list` to the MCP endpoint. The home serves these two requests with no access token. The results show the MCP extension and the tools of the home.
+
+Assistant B makes sure that the list of versions in the MCP extension is equal to `spec_versions` in the home metadata. If the lists are different, Assistant B does not use the home. See [The MCP extension](/specification/0.2/architecture#the-mcp-extension).
+
+In the legacy MCP revision, `initialize` and `notifications/initialized` replace `server/discover`. See [The steps of a connection](/specification/0.2/architecture#the-steps-of-a-connection).
+
+</Step>
+
+<Step title="Sign in">
+
+Assistant B calls `artifact_describe` with no access token. The home sends the HTTP status `401`, and that response starts the sign-in.
+
+Ben signs in at the home with OAuth 2.1. Assistant B gets an access token with the scopes `artifact.read` and `artifact.write`. The token is for this home only.
+
+After the sign-in, Assistant B makes calls only for Ben, with the role of Ben. It calls `artifact_describe` again and gets the descriptor.
+
+See [Sign-in](/specification/0.2/access#sign-in).
 
 </Step>
 
 <Step title="Read the artifact">
 
-The client calls `artifact_read`. It gets the files, including the context file, and notes the version it read.
+Assistant B calls `artifact_read` with the `id` of the report. The result has the fields of the descriptor, and the contents of the files in `contents`.
 
-The responses on this page show a result's structured content. A home also returns the same JSON as text, for clients that pass only text to the model.
-
-<CodeGroup>
-
-```json Request
+```json
 {
-  "jsonrpc": "2.0",
-  "id": 2,
-  "method": "tools/call",
-  "params": {
-    "name": "artifact_read",
-    "arguments": {
-      "id": "https://artifacts.example.com/a/7f3c9e21"
-    }
-  }
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "title": "Q3 revenue report",
+  "kind": "page",
+  "version": "v1",
+  "updated": "2026-12-01T10:02:11Z",
+  "home": { "name": "Example Artifacts", "mcp": "https://artifacts.example.com/mcp" },
+  "entry": "index.html",
+  "files": [
+    { "path": "index.html", "type": "text/html", "size": 5120, "sha256": "29beee64f05ccd76f1a49ebe32f5de2273e04b8eb3c34ebaa384df7d0de62997" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 640, "sha256": "61ec48aac404fbb32c64f14720b5844d9b9092fdc1837eec02fac1c5b0d45465" }
+  ],
+  "context": "CONTEXT.md",
+  "access": { "role": "editor", "export": true },
+  "contents": [
+    { "path": "index.html", "text": "<!doctype html>…" },
+    { "path": "CONTEXT.md", "text": "# Context for assistants\n\n## Purpose\n\n…" }
+  ]
 }
 ```
 
-```json Response
-{
-  "jsonrpc": "2.0",
-  "id": 2,
-  "result": {
-    "structuredContent": {
-      "version": "v1",
-      "access": { "role": "editor", "export": true },
-      "contents": [
-        { "path": "index.html", "text": "<!doctype html>…" },
-        { "path": "CONTEXT.md", "text": "# Context for assistants\n\n## Structure\n\n- Every figure lives in the JSON block…" }
-      ]
-    }
-  }
-}
-```
+The `version` of this result is the `base_version` of the edit.
 
-</CodeGroup>
+The descriptor names a context file. A client MUST read that file before its first edit of the artifact in a conversation. Here, the context file tells Assistant B that one `script` element holds all the numbers as JSON. Thus Assistant B changes only that element.
 
-The context file says every figure lives in one JSON block. The client now knows to change that block and leave the layout alone.
+See [`artifact_read`](/specification/0.2/operations#artifact_read) and [The context file](/specification/0.2/artifact#the-context-file).
 
 </Step>
 
 <Step title="Send the edit">
 
-The client calls `artifact_edit`. It names the version it read as `base_version`, and sends a small `replace` change.
+Assistant B shows the edit to Ben and gets approval. Then it calls `artifact_edit` with the `base_version` value `v1` and one `replace` change.
 
-<CodeGroup>
-
-```json Request
+```json
 {
-  "jsonrpc": "2.0",
-  "id": 3,
-  "method": "tools/call",
-  "params": {
-    "name": "artifact_edit",
-    "arguments": {
-      "id": "https://artifacts.example.com/a/7f3c9e21",
-      "base_version": "v1",
-      "message": "Update figures to the final Q3 close",
-      "agent": { "provider": "openai", "client": "ChatGPT" },
-      "changes": [
-        {
-          "op": "replace",
-          "path": "index.html",
-          "old_text": "\"value\": \"$4.61m\"",
-          "new_text": "\"value\": \"$4.82m\""
-        }
-      ]
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "base_version": "v1",
+  "message": "Update figures to the final Q3 close",
+  "agent": { "provider": "assistant-b.example", "client": "Assistant B" },
+  "changes": [
+    {
+      "op": "replace",
+      "path": "index.html",
+      "old_text": "\"value\": \"$4.61m\"",
+      "new_text": "\"value\": \"$4.82m\""
     }
-  }
+  ]
 }
 ```
 
-```json Response
-{
-  "jsonrpc": "2.0",
-  "id": 3,
-  "result": {
-    "structuredContent": {
-      "spec": "0.1",
-      "id": "https://artifacts.example.com/a/7f3c9e21",
-      "title": "Q3 revenue report",
-      "version": "v2",
-      "updated": "2026-12-03T15:40:27Z"
-    }
-  }
-}
-```
+To keep the sample short, this edit changes only one number.
 
-</CodeGroup>
+The home makes the version `v2` and sends the descriptor of that version. The version record has the author "Ben O." and the assistant "Assistant B".
 
-The home saves `v2`, with Ben as the author and his assistant recorded beside his name. The home sets the author itself. It never takes the author's identity from the client.
+The home sets the name of the author from its record of the user who signed in. The home does not get the identity of the author from the client.
+
+In this example, the home verified that the client is Assistant B, and `author.agent.verified` is `true`. Thus the name of the assistant comes from the record of the home. If a home has only the `agent` argument of the client, it MUST set `verified` to `false`. See [Who made a change](/specification/0.2/access#who-made-a-change).
+
+See [`artifact_edit`](/specification/0.2/operations#artifact_edit).
 
 </Step>
 
-<Step title="Handle a conflict">
+<Step title="Get a conflict, and make the change again">
 
-Mei, in assistant C, also read `v1`, and sends her own edit a moment later. The artifact is now at `v2`, so the home rejects her edit and changes nothing.
+Mei uses Assistant C. Assistant C also read `v1`. After the home made `v2`, Assistant C shows an edit to Mei and gets approval. Then it sends the edit with the `base_version` value `v1`.
 
-```json Error result
+That value is not the current version. Thus the home rejects the edit and does not change the artifact. The tool result has `isError: true` and this body:
+
+```json
 {
-  "jsonrpc": "2.0",
-  "id": 7,
-  "result": {
-    "isError": true,
-    "structuredContent": {
-      "error": {
-        "code": "conflict",
-        "message": "The artifact changed since v1.",
-        "current_version": "v2"
-      }
-    }
+  "error": {
+    "code": "conflict",
+    "message": "The artifact changed after v1.",
+    "current_version": "v2"
   }
 }
 ```
 
-Mei's client reads `v2`, works out her change again against what it read, and sends it with `base_version: "v2"`. The home saves `v3`. Nobody's work was overwritten.
+Assistant C reads `v2`, and its model makes the change again. Assistant C shows the new edit to Mei and gets approval. Then it sends the edit with the `base_version` value `v2`, and the home makes `v3`.
+
+No edit replaced the work of a different person. See [Conflicts](/specification/0.2/conflicts).
 
 </Step>
 </Steps>
@@ -252,10 +291,18 @@ Mei's client reads `v2`, works out her change again against what it read, and se
 
 <CardGroup cols={2}>
   <Card title="Artifacts" icon="file" href="/docs/learn/artifacts">
-    What an artifact contains
+    The parts of an artifact
   </Card>
 
-  <Card title="Operations" icon="code" href="/specification/0.1/operations">
-    Every tool, with its inputs, results and errors
+  <Card title="Kinds" icon="shapes" href="/docs/learn/kinds">
+    The standard kinds and their formats
+  </Card>
+
+  <Card title="Homes" icon="server" href="/docs/learn/homes">
+    The work of a home
+  </Card>
+
+  <Card title="Operations" icon="code" href="/specification/0.2/operations">
+    Each tool, with its input, its result and its errors
   </Card>
 </CardGroup>

@@ -1,42 +1,135 @@
 ---
-title: Contributing
-description: How to give feedback and get involved.
+title: "Contribute"
+description: "How to send a comment on version 0.2 of Portable Artifact, and how to propose a change."
 ---
 
-Portable Artifact is at the earliest stage: a draft specification, a worked example and a checker. The most useful thing you can do now is read the draft and say where it is wrong.
+Version 0.2 of the specification is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time.
 
-## What helps most
+The project looks for implementers and for people who review the text. The [repository](https://github.com/portableartifact/spec) is public, and you can open an issue there at this time.
 
-- **Tell us what breaks.** If you run an artifact host or build an AI assistant, where would the draft not work for you?
-- **Challenge the open questions.** The specification lists [what it leaves undecided](/specification/0.1/open-questions). Opinions backed by experience are welcome.
-- **Try to implement it.** Nothing tests a specification like building it. Tell us every place you had to guess.
-
-## How to give feedback
-
-Feedback will be taken as issues on the [project's GitHub](https://github.com/portableartifact) once the repository is public.
+This page is a guide. The files [`Notices.md`](https://github.com/portableartifact/spec/blob/main/Notices.md) and [`Governance.md`](https://github.com/portableartifact/spec/blob/main/Governance.md) in the repository give the policy.
 
 <Warning>
-  **Changes to the specification are not being accepted from outside yet.** Before they are, the project will add a contributor agreement, a contribution policy and a code of conduct. This protects everyone: contributors to the specification make a patent commitment, so the terms must be in place first.
+  **The project does not accept outside contributions at this time.** This policy applies to text and to code. You can send comments and questions in an issue.
 </Warning>
 
-## Principles
+## What helps most at this time
 
-These guide what goes into the protocol.
+- **Make a home or a client.** An implementation is the best test of a specification. Tell the project about each rule that is not clear. Tell the project also where you guessed.
+- **Review the security rules.** Read [Security and privacy](/specification/0.2/security). Look for an attack that the rules do not stop. If you find one, use the [private report form](#a-security-problem).
+- **Review one kind.** Select a format that you use in your work, for example Markdown, CSV, SVG or an Office format. Read the rules for that format in [Kinds](/specification/0.2/kinds). Tell the project where a rule does not agree with the files that you know.
 
-1. **Add as little as possible.** Use existing standards wherever they fit.
-2. **Work with today's assistants.** A design that needs every provider to change first will not be adopted.
-3. **Keep artifacts free to leave.** No requirement may make it harder to move an artifact to another home.
-4. **Protect people's work.** No change is silent, and no version is lost.
-5. **Name no provider.** The protocol says "a model" and "an assistant", never a brand.
+These pages help you start:
+
+| Your work | Pages |
+|---|---|
+| You make a home | [The guide for a home](/docs/develop/build-home) and [Map your work to kinds](/docs/develop/map-your-artifacts) |
+| You make a client | [The guide for a client](/docs/develop/build-client) |
+| You test an implementation | [Conformance suite](/docs/tools/conformance) and [Bundle checker](/docs/tools/bundle-checker) |
+| You review the security rules | The guide [Security](/docs/develop/security) |
+| You review a kind | [Kinds of artifact](/docs/learn/kinds) and the [examples](/examples) |
+
+## How to send a comment
+
+A comment, a question or a report of a problem goes in an issue in the repository.
+
+<Steps>
+  <Step title="Look at the open issues">
+    Go to the [issues of the repository](https://github.com/portableartifact/spec/issues). Look for an issue on the same topic. If you find one, add a comment to it.
+  </Step>
+
+  <Step title="Open an issue">
+    If there is no such issue, open a new one. Write about one topic in one issue.
+  </Step>
+
+  <Step title="Give the facts">
+    Give the page and the heading of the specification. Tell what you made or what you read. Tell what you did and what the result was.
+  </Step>
+</Steps>
+
+This example shows a good issue:
+
+```text
+Title: `move`: add an example for the media type rule
+
+Page: /specification/0.2/operations#move
+Version of the specification: 0.2
+What I built: a home. I ran the conformance suite on it.
+
+Problem: The last case in the list was not clear to me.
+My home gets the media type from the ending of the file name.
+What I guessed: a `move` from `notes.txt` to `notes.md` is `invalid_edit`.
+Proposed correction: an example below the list.
+```
+
+### A security problem
+
+<Warning>
+  Do not open a public issue for a security problem. Use the [private report form](https://github.com/portableartifact/spec/security/advisories/new) of the repository.
+</Warning>
+
+One example of a security problem is an attack that the rules of the specification do not stop. A second example is an error in the reference home that lets a person read a private artifact.
+
+### Why the project does not accept outside contributions
+
+Each contributor to the specification agrees to give a patent license. Thus the contributor agreement is necessary before the first outside contribution.
+
+Before the project accepts outside contributions, the repository will add these items:
+
+- A contributor agreement.
+- A contribution policy.
+- A code of conduct.
+- The names of the people to contact.
+
+[License](/community/license) tells you about the licenses of the project. [Governance](/community/governance) tells you how the project makes a decision.
+
+## How to propose a change
+
+A change proposal is a written request for a change to the specification. Examples are a new field, a new tool and a new standard kind.
+
+The project does not accept a change from an outside contributor at this time. But you can tell the project about your idea in an issue, as a comment or a question.
+
+The page [Change proposals](/community/proposals) gives the procedure, the states of a change proposal and the decision.
+
+Know these facts before you write a change proposal:
+
+- **The text of version 0.2 does not change.** A release with the name `0.2.1` only corrects the text and makes it clear. See [Releases and corrections](/specification/0.2#releases-and-corrections).
+- **A change to the protocol goes in a subsequent version.** For example, a change to the data that a home or a client sends or accepts gets a new version, `0.3`.
+- **Some topics are open.** [Future work](/specification/0.2/future-work) lists the topics that version 0.2 does not define, with the conditions for a solution.
+- **The design rules apply.** The section below gives the design rules of the project.
+
+## Design rules
+
+These design rules tell what goes into the protocol.
+
+1. **Add only what is necessary.** The protocol uses a standard that is there, if that standard fits.
+2. **Operate with the assistants of this time.** A design is not good if it operates only after all providers change their assistants.
+3. **Keep each artifact free to move.** The project rejects a rule that makes the move of an artifact to a different home less easy.
+4. **Keep the work of people safe.** Each edit makes a version with the name of its author. A version does not change after the home creates it. An assistant cannot replace the edit of a different assistant without notice.
+5. **Name no provider.** The specification uses the words "a model" and "an assistant". It does not give the name of an assistant or of the company that makes it.
+
+## How to write
+
+The text of the specification and of this site is Simplified Technical English (STE). STE has a small dictionary and a small set of grammar rules. Thus a person who knows only some English can read the text.
+
+[How to write](/community/writing) gives the rules, the requirement words and the tool that examines a page.
 
 ## Next steps
 
 <CardGroup cols={2}>
+  <Card title="Change proposals" icon="lightbulb" href="/community/proposals">
+    How to propose a change to the specification.
+  </Card>
+
+  <Card title="How to write" icon="pen" href="/community/writing">
+    The rules for the text of the specification and of this site.
+  </Card>
+
   <Card title="Roadmap" icon="map" href="/community/roadmap">
-    What comes next
+    The subsequent steps of the project.
   </Card>
 
   <Card title="Governance" icon="scale-balanced" href="/community/governance">
-    How decisions are made
+    How the project makes a decision.
   </Card>
 </CardGroup>

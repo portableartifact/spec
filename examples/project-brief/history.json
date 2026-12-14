@@ -1,0 +1,38 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/3b8d41c6",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-11-16T09:12:40Z",
+      "author": {
+        "name": "Lucía F.",
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+      },
+      "message": "Create the project brief",
+      "changed": ["brief.md", "CONTEXT.md"],
+      "title": "Project brief: reading room pilot",
+      "entry": "brief.md"
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-11-18T13:27:05Z",
+      "author": {
+        "name": "Tomasz W.",
+        "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
+      },
+      "message": "Add the cost formula and the timeline",
+      "changed": ["brief.md", "images/timeline.png", "CONTEXT.md"]
+    },
+    {
+      "version": "v3",
+      "parent": "v2",
+      "created": "2026-11-24T16:03:51Z",
+      "author": { "name": "Lucía F." },
+      "message": "Mark the house rules task as done",
+      "changed": ["brief.md"]
+    }
+  ]
+}

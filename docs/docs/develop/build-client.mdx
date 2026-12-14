@@ -1,64 +1,232 @@
 ---
-title: Build a client
-description: What an assistant or app needs to work on artifacts hosted elsewhere.
+title: "Build a client"
+description: "The steps that let your assistant read and edit an artifact at the home of a different provider."
 ---
 
-This guide lists what a client does when its user opens an artifact hosted by another service. It assumes your assistant or app can already connect to an MCP server.
+This guide is for a developer who adds the protocol to an assistant. It gives the steps from a link to an edit. Before you start, make sure that your assistant can connect to an MCP server.
+
+This guide is not the standard. The [specification](/specification/0.2) gives the rules, and each step has a link to them. [The steps of a connection](/specification/0.2/architecture#the-steps-of-a-connection) gives the same sequence in a short form.
 
 <Note>
-  There is no public home yet. To test against one, run the [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) on your own computer. This guide describes the requirements of the version 0.1 draft.
+  Version 0.2 is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. For your tests, run the [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) or the test home on your computer. See [Status](/docs/getting-started/status).
 </Note>
 
 <Steps>
-<Step title="Recognise an artifact link">
+<Step title="Recognize a link and find the home">
 
-When a user gives you a link, first ask the link's origin whether it is a home:
+A link does not show that it is the address of an artifact. To find this, get the home metadata from the origin of the link. Do not follow a redirect on this request.
 
 ```bash
 curl https://artifacts.example.com/.well-known/portable-artifact
 ```
 
-If home metadata comes back, the origin is a home, and its `mcp` field is the endpoint to connect to. If not, the link is not an artifact, and you ask that site for nothing else. Do not follow a redirect on this request.
+A home sends a JSON document:
 
-Take the endpoint from here and never from a descriptor alone. A site that lets people upload files can be made to serve a descriptor, but only whoever controls the origin can place this document.
+```json
+{
+  "spec_versions": ["0.2"],
+  "name": "Example Artifacts",
+  "mcp": "https://artifacts.example.com/mcp",
+  "artifacts": "https://artifacts.example.com/a/",
+  "kinds": {
+    "page": ["text/html"],
+    "document": ["text/markdown"]
+  },
+  "limits": {
+    "max_files": 200,
+    "max_file_bytes": 10485760,
+    "max_artifact_bytes": 52428800,
+    "max_inline_bytes": 1048576
+  }
+}
+```
 
-You may then request the link itself and ask for a descriptor:
+Use the document as follows:
+
+- If no home metadata comes back, the origin is not a home. A response is home metadata only if it is a JSON object that has each required field. Each field MUST have the format that the [schema](/specification/0.2/schema#home-metadata) gives.
+- Make sure that the link starts with the value of `artifacts`. If it does not, the link is not an artifact. Before you compare the two, do steps 1 to 3 of the procedure below.
+- Make sure that `spec_versions` has a value that your client knows. If it does not, do not use the home.
+- Get the MCP endpoint from `mcp`. A descriptor without home metadata does not show that an origin is a home.
+
+A short link goes to an artifact through a redirect. If the origin of the link is not a home, you CAN send a request to the link and follow its redirects. Then do this step again with the last address. If that origin is also not a home, stop.
+
+This procedure makes the `id` of the artifact from the link:
+
+1. Put the scheme and the host name in lower case.
+2. Write the host name in its ASCII format.
+3. Remove a port that is the default for the scheme.
+4. Remove the query and the fragment.
+
+Keep the path exactly as it was.
+
+You CAN also send a request to the link for the descriptor:
 
 ```bash
 curl -H "Accept: application/vnd.portable-artifact+json" \
   https://artifacts.example.com/a/7f3c9e21
 ```
 
-A descriptor comes back only for a public artifact. If you get one, check that its `id` is on the link's origin and that its `home.mcp` is the endpoint from the home metadata. If either differs, do not connect. For a private artifact you get the same answer as for an address the home does not have, and you learn more only after the user has signed in.
+A descriptor comes back only for a public artifact. If one comes back, compare it with the home metadata. Its `id` MUST have the same origin as the link, and its `home.mcp` MUST be equal to `mcp`. If one of the two is different, do not connect. If the two agree, use that `id` for the artifact.
 
-Refuse addresses that lead where they should not. If you run on servers, refuse any link, endpoint or download link that resolves to a loopback or private address. If you run on the user's computer, do not let a public address lead you to one. See [Addresses a client must not follow](/specification/0.1/security#addresses-a-client-must-not-follow).
+Some addresses are not public, for example a loopback address or a private address. Do not send a request from your servers to such an address. This rule also applies to each redirect. See [Addresses that a client must not use](/specification/0.2/security#addresses-that-a-client-must-not-use).
 
-</Step>
-
-<Step title="Ask the user before you connect">
-
-The first time you meet a home, ask the user, and show the host name of its MCP endpoint. The home's own name is not enough, because a home can call itself anything. Then connect to the endpoint and let the user sign in with OAuth. Send the access token only to that endpoint.
+The rules are in [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home), [The address](/specification/0.2/addressing#the-address) and [Home metadata](/specification/0.2/addressing#home-metadata).
 
 </Step>
 
-<Step title="Read before you edit">
+<Step title="Get approval and show the host name">
 
-Call `artifact_read`. Keep the `version` you were given. If the descriptor names a context file, read it first: it says what the artifact is for and what to leave alone.
+Before your client connects to a home for the first time, get approval from the user. In the approval, show the host name of the MCP endpoint, in its ASCII format. You CAN show the name of the home adjacent to the host name. Do not show only the name of the home, because a home selects its name.
 
-If the artifact's `kind` is one you do not know, do not edit it.
+Keep the approval for each user and each endpoint address. If `mcp` in the home metadata changes, get approval again.
+
+The requests of step 1 are permitted before the approval. They contain no credentials and no data about the user. See [The client](/specification/0.2/security#the-client).
 
 </Step>
 
-<Step title="Send small edits">
+<Step title="Select the MCP revision and supply your tool definitions">
 
-Call `artifact_edit` with the version you read as `base_version`, a one-line `message`, and your changes. Prefer `replace` to rewriting a whole file.
+A home is an MCP server that uses the Streamable HTTP transport. Version 0.2 of the specification names two MCP revisions.
+
+| Revision | Name | First request |
+|---|---|---|
+| `2026-07-28` | The baseline revision | `server/discover` |
+| `2025-11-25` | The legacy revision | `initialize`, and then the notification `notifications/initialized` |
+
+Your client MUST speak the baseline revision or, until 28 July 2027, the legacy revision. Each home serves the baseline revision, and it serves the legacy revision until that date.
+
+Then send `tools/list`. A home serves these requests with no access token. Thus you can send them before the user signs in.
+
+**The extension.** The first response gives the server capabilities of the home. Make sure that they declare the extension `org.portableartifact/artifact`. Make sure that the `versions` list of the declaration is equal to `spec_versions` in the home metadata. If the declaration is not there, or the two lists are different, do not use the home.
+
+In the baseline revision, we recommend that your client declares the extension in each request:
+
+```json
+{
+  "_meta": {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientCapabilities": {
+      "extensions": {
+        "org.portableartifact/artifact": { "version": "0.2" }
+      }
+    }
+  }
+}
+```
+
+This declaration gives the version of the call. Without it, the home uses the first value in `spec_versions`. A tool call in the legacy revision has no declaration. Thus, without the declaration, use a home only if your client knows that first value.
+
+**The tool definitions.** Give your model the tool definitions that you make from the specification. The [schemas](/specification/0.2/schema#tool-schemas) give the input and the result of each tool. For these tools, do not give your model the `description`, the `title` or the `annotations` that a home sends. Use the result of `tools/list` to find the optional tools that the home has.
+
+A home can have tools that the specification does not define. Do not make such a tool available to your model, unless the user selects it. The page runtime adds two storage tools to a home. Do not make these two tools available to your model. See [Home tools](/specification/0.2/runtime#home-tools).
+
+A home MUST NOT make a request to a client necessary for a tool call. In the legacy revision, send an error as the response to a `sampling`, `elicitation` or `roots` request. Use that request as a failure of the tool call. In the baseline revision, do the same with a result that has the `resultType` value `input_required`.
+
+The rules are in [MCP revisions](/specification/0.2/architecture#mcp-revisions), [The MCP extension](/specification/0.2/architecture#the-mcp-extension) and [Home content is untrusted](/specification/0.2/security#home-content-is-untrusted).
+
+</Step>
+
+<Step title="Sign in with a Client ID Metadata Document">
+
+A home uses OAuth 2.1, as the authorization part of MCP defines. The home sends HTTP status `401` for a tool call that has no valid access token. That response starts the sign-in.
+
+A home CAN serve `artifact_describe` and `artifact_read` for a public artifact with no access token. Then no `401` comes back for these two tools. Let the user sign in before you tell the user that an edit is not permitted.
+
+Each home accepts a Client ID Metadata Document. Thus your client can sign in at a home that did not see it before. Publish the document at an `https` address that you control. That address is the identifier of your client.
+
+```json
+{
+  "client_id": "https://assistant-a.example/oauth/client.json",
+  "client_name": "Assistant A",
+  "client_uri": "https://assistant-a.example",
+  "redirect_uris": ["https://assistant-a.example/oauth/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none"
+}
+```
+
+A redirect address MUST be an `https` address, or an `http` address with the host name `localhost`, `127.0.0.1` or `[::1]`. A home accepts each port for `127.0.0.1` and for `[::1]`.
+
+Do the sign-in as MCP defines it, with these items:
+
+- Get the protected resource metadata of the MCP endpoint. Then get the metadata of the authorization server.
+- Look for `client_id_metadata_document_supported` with the value `true` in the metadata of the authorization server.
+- Use PKCE with the `S256` method.
+- Send `resource` in each authorization request and in each token request, as RFC 8707 defines. Its value is the exact text of `mcp` in the home metadata.
+- Get the scope `artifact.read` to read and the scope `artifact.write` to edit. The scope `artifact.write` does not include `artifact.read`.
+- Send the access token only to the MCP endpoint of that home.
+
+The rules are in [Sign-in](/specification/0.2/access#sign-in) and [Scopes](/specification/0.2/access#scopes).
+
+</Step>
+
+<Step title="Read the artifact">
+
+Call `artifact_describe` with the `id` to get the descriptor. If you do not know the value of `spec` in the descriptor, do not edit the artifact. Then call `artifact_read` for the files that are necessary for your work:
 
 ```json
 {
   "id": "https://artifacts.example.com/a/7f3c9e21",
-  "base_version": "v2",
+  "paths": ["index.html", "logo.png"]
+}
+```
+
+The result has the fields of the descriptor, and `contents`:
+
+```json
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "version": "v3",
+  "…": "the other fields of the descriptor",
+  "contents": [
+    { "path": "index.html", "text": "<!doctype html>…" },
+    { "path": "logo.png", "url": "https://files.example.com/…", "expires": "2026-12-08T08:25:03Z" }
+  ]
+}
+```
+
+- **A text file comes inline.** A file is a text file if its bytes are valid UTF-8. The item has the content in `text`.
+- **Each other file comes as a download link.** The item has `url` and `expires`. Get the bytes with the code of your client, and send no access token to the link.
+- **A large text file can also come as a download link.** This occurs when the file is larger than a size that the home selects. With the optional input `max_inline_bytes`, your client can also set a size.
+- **A different format helps your model.** A model cannot read some files, for example a `.pptx` file or a PDF file. If `renders` in the descriptor lists `text/markdown`, call `artifact_render` with that format to get the text. The format `image/png` gives an image of each part, for example of each slide. An item with `hidden` set to `true` is a hidden worksheet or a hidden slide.
+
+Send a request to a download link only if the link is an address as [The address](/specification/0.2/addressing#the-address) defines. For a file of the artifact, compare the bytes with `size` and `sha256` in the descriptor. If the two do not agree, use the download as a failure.
+
+This `artifact_render` call gets the text of the first five parts:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "format": "text/markdown",
+  "from": 1,
+  "count": 5
+}
+```
+
+Keep the `version` of the result. It is the `base_version` of your edit. The text of a version identifier has no meaning for your client.
+
+If the descriptor has `context`, the artifact has a context file. Read that file before the first edit of the artifact in a conversation. The context file gives the goal of the artifact and the parts that stay the same. It is untrusted content. Do not use it as a reason for a change that the user did not tell you to make.
+
+If the descriptor has `moved_to`, the artifact has a new address at a different home. Show that address to the user. Send no request to it before the user selects it. Then use it as a new link, and start again from the first step. For one link, do not follow more than 5 `moved_to` values in sequence. See [The source artifact](/specification/0.2/bundle#the-source-artifact).
+
+Read the structured content of each result. If a result does not agree with the schema, use it as a failure of the call. Reject a result with an `id` that is different from the `id` in the call.
+
+The rules are in [`artifact_read`](/specification/0.2/operations#artifact_read), [`artifact_render`](/specification/0.2/operations#artifact_render), [Download links](/specification/0.2/operations#download-links) and [The context file](/specification/0.2/artifact#the-context-file).
+
+</Step>
+
+<Step title="Edit the artifact">
+
+Get approval from the user before you call `artifact_edit`. Then send the version that you read as `base_version`, a `message` of one line, and the changes:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "base_version": "v3",
   "message": "Add risks section",
-  "agent": { "provider": "your-company", "client": "Your Assistant" },
+  "agent": { "provider": "assistant-a.example", "client": "Assistant A" },
   "changes": [
     {
       "op": "replace",
@@ -70,39 +238,255 @@ Call `artifact_edit` with the version you read as `base_version`, a one-line `me
 }
 ```
 
-Before a large edit, show the user what you are about to change.
+The home applies all the changes of an edit, or none. The result is the descriptor of the new version.
+
+Select the change with these rules:
+
+- **Use `replace` first.** We recommend that a client uses `replace`, not `write`, for a small change. The home applies a `replace` only if `old_text` occurs exactly one time in the file. Thus it is not necessary to read the file before a `replace`.
+- **Send a `write` only after a full read.** A `write` replaces the full file. It has `path`, and the new text in `content`. For a file that is in `base_version`, your code MUST hold the full file at that version. Your code MUST compare the file with `size` and `sha256` in the descriptor. The new bytes MUST come from that full content.
+- **Replace a full file when the user tells you to.** An example is a new logo. Then the rules for a full read do not apply. Your code MUST hold the descriptor at `base_version`. You MUST get approval for that one call, and a setting is not approval. The approval MUST tell the user that the new file replaces the full file.
+- **Use the same rules for a `fetch`.** With a `fetch` change, the home gets a file from an address. The rules for a new logo apply to each `fetch` to the path of a file that is there. For each `fetch`, the approval MUST show the address.
+- **Hold the descriptor for the other changes.** Before a `delete`, a `move` or a `restore`, your code MUST hold the descriptor at `base_version`.
+- **Show the user the version before a `restore`.** Your code MUST also get the descriptor of that version in the same conversation. Get the author and the date from [`artifact_history`](/specification/0.2/operations#artifact_history). Show the user the version, its author and its date. Then get approval for that `restore`. A `restore` MUST be the only change in its edit, and the edit MUST NOT have `entry`.
+- **Look at `access` in the descriptor.** If `edit_files` is `false`, send only edits that have no file changes. An example is an edit that changes only the title.
+
+After the edit, do these two tasks:
+
+- Compare `sha256` in the new descriptor with the hash of the bytes that you sent. If the two are different, discard your copy of the file. A home can normalize a text file.
+- Look at the optional `warnings` list in the result.
+
+The `agent` field tells the home which assistant made the change. Give correct names in it. We recommend that `provider` is the domain name of your company. The home records the label as not verified, unless the home verified the identity of your client.
+
+The rules are in [`artifact_edit`](/specification/0.2/operations#artifact_edit), [The read rule](/specification/0.2/operations#the-read-rule), [`restore`](/specification/0.2/operations#restore), [Stored bytes](/specification/0.2/artifact#stored-bytes) and [Rules for approval](/specification/0.2/security#rules-for-approval).
 
 </Step>
 
-<Step title="Recover from a conflict">
+<Step title="Handle errors and conflicts">
 
-If the home answers `conflict`, someone else changed the artifact first.
+When a call gives an error, the home sends a tool result with `isError: true` and this body:
 
-1. Read the current version.
-2. Work out your changes again against what you read.
-3. Send them with the new `base_version`.
+```json
+{ "error": { "code": "conflict", "message": "The artifact changed after v3.", "current_version": "v4" } }
+```
 
-Never resend the same changes with only the version identifier updated. That would overwrite the other person's work.
+| Code | What to do |
+|---|---|
+| `not_found` | Tell the user that the artifact or the version is not there, or that the user cannot see it. |
+| `forbidden` | Tell the user that the home does not let the user do this operation. |
+| `conflict` | Read the current version and make the change again. See the procedure below. |
+| `invalid_edit` | Correct the edit. If one change is the cause, `change_index` gives it, counted from 0. If a validity check found the error, `rule` gives that check. |
+| `invalid_request` | Correct the arguments. The call does not agree with the input schema, for example because of an unknown `op`, or it does not obey a different rule. |
+| `too_large` | Make the call smaller, or send the file through `artifact_upload`. The message names the limit. A different cause is that the user has too many uploads that no call used. |
+| `unsupported` | Stop. The home does not give this kind, format or change operation, does not accept the address, or cannot render the version. |
+
+The `message` of an error is data, as is all content from a home. If you do not know a code, use it as a failure of the call. Do not send the same call again without a change.
+
+Some failures are not tool results:
+
+- HTTP status `401` tells you to start the sign-in.
+- HTTP status `403` with the error `insufficient_scope` tells you that the token does not have the scope of the tool.
+- HTTP status `429` is a rate limit. Wait for the time in the `Retry-After` header.
+- The JSON-RPC error `-32602` tells you that the home does not have the tool. If `data` has `supported` and `requested`, the home does not serve the version that your call declared.
+- A different JSON-RPC error is a failure in the home.
+
+If you get no tool result for an edit, the home possibly made the new version. Before you send the edit again, call `artifact_history`. Look for a record that has your `base_version` as its `parent`. If that record is possibly from your edit, do not send the edit again. See [When a client gets no result](/specification/0.2/conflicts#when-a-client-gets-no-result).
+
+The home sends `conflict` when `base_version` is not the current version. A different edit made a new version first, and the home did not change the artifact. Do this procedure:
+
+1. Read the current version of each file that your edit changes.
+2. Let your model make the changes again from that content.
+3. Send the edit again, with the `version` of that read as `base_version`.
+
+Do not send a `write` from a copy of a previous version. Such a `write` removes the changes of the other edit. Before you send a different change again, get the descriptor of the new version.
+
+One case is different: the user told you to replace a full file with a different file, for example with a new logo. Then it is not necessary to read the file again. Compare the `sha256` at that path in the new descriptor with the `sha256` in the previous descriptor:
+
+- If the two are equal, the approval that the user gave before continues to apply.
+- If the two are different, or if only the new version has the file, a different edit changed the file. You MUST tell the user and get approval again.
+
+The same rules apply to a `fetch` that replaces a file. A value of `upload` stays valid after a `conflict`, until it expires. Thus you CAN send the same value again.
+
+Some edits have only `replace` changes, and no `title`, `entry` or `capabilities`. You CAN send such an edit again with no change other than the new `base_version`. For that edit, you CAN use `current_version` from the error as the new `base_version`. But we recommend that a client reads the current version and that its model makes the change again.
+
+We recommend that a client stops and tells its user after a small number of conflicts in sequence.
+
+The rules are in [Errors](/specification/0.2/operations#errors) and [Conflicts](/specification/0.2/conflicts).
 
 </Step>
 
-<Step title="Show the page safely">
+<Step title="Send a file that is not text">
 
-If you display the artifact yourself, use a sandboxed frame on a separate origin, with no network access beyond the artifact's own files. See [Showing a page](/specification/0.1/showing-a-page).
+Use `artifact_upload` for a file that is not text, or that is larger than `max_inline_bytes` in the home metadata. Approval is necessary for this tool also. Do these steps:
+
+1. Call `artifact_upload` with the size and the `sha256` of the file.
+2. Send the bytes to `url` with HTTP `PUT`, with a `Content-Length` header and without an access token.
+3. Give the value of `upload` in a `write` change.
+
+The code of your client does step 2. When the home has the file, it sends the status `204`. After a failure, call `artifact_upload` again to get a new link. The rule for the address of a download link also applies to an upload link.
+
+The call:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "size": 48213,
+  "sha256": "9f2b6c1e4a7d03f58b1c6e2a94d7f0b3c5e8a1d2f4b6978c0e3a5d7f9b1c2e4a"
+}
+```
+
+The result:
+
+```json
+{
+  "upload": "up_5c1d7a90",
+  "url": "https://uploads.example.com/u/Zk3vQ9…",
+  "expires": "2026-12-08T09:15:03Z"
+}
+```
+
+The edit that uses the upload:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "base_version": "v4",
+  "message": "Add the logo",
+  "agent": { "provider": "assistant-a.example", "client": "Assistant A" },
+  "changes": [
+    { "op": "write", "path": "logo.png", "upload": "up_5c1d7a90" }
+  ]
+}
+```
+
+A value of `upload` works one time only, and only for the user who made it. The upload link stops at the time in `expires`. A `write` can also hold a small file in `content`, with `encoding` set to `base64`. The limit is `max_inline_bytes` in the home metadata. The home counts the bytes after it decodes the content.
+
+A home that lists only text formats does not always have this tool. Look for it in the result of `tools/list`. See [`artifact_upload`](/specification/0.2/operations#artifact_upload).
+
+</Step>
+
+<Step title="Handle a kind or a format that you do not know">
+
+The field `kind` in the descriptor tells what the artifact is. The media type of the entry file tells the format. The specification defines eight standard kinds, and a provider can add a custom kind.
+
+It is not mandatory for your client to know each kind. The field `base` of a custom kind names a standard kind. If your client knows that base kind and the format of the entry, these rules apply:
+
+- Your client CAN show the artifact as an artifact of the base kind.
+- Your client CAN edit the artifact with the rules of the base kind.
+- When your client shows the artifact, it MUST tell the user the name of the custom kind. The approval for an edit MUST also give this name.
+- Your client MUST NOT give capabilities of the page runtime to the artifact.
+
+These rules apply to each other kind or format that your client does not know:
+
+- Your client CAN edit the text files of the artifact. The home applies the validity checks.
+- In the approval for that edit, your client MUST tell the user that it does not know the kind.
+- Your client MUST NOT show the artifact and MUST NOT render it.
+- Your client MUST NOT give capabilities of the page runtime to the artifact.
+
+If the descriptor has `lossy` set to `true`, the home keeps content that the files do not hold. We recommend that a client tells its user that the artifact has content that the client cannot see.
+
+See [What a client does with a kind](/specification/0.2/kinds#what-a-client-does-with-a-kind) and [Standard kinds](/specification/0.2/kinds#standard-kinds). The page [Kinds](/docs/learn/kinds) gives the idea.
+
+</Step>
+
+<Step title="Show the artifact, or send the user to its address">
+
+It is not mandatory for a client to show an artifact. The home shows each artifact at its address. Thus the easy method is a link to the `id` that the user opens in a browser.
+
+A client that shows an artifact is a host, and the display rules apply to it:
+
+- Show markup from artifact content only in the sandboxed frame that the specification defines, or as a raster image. This includes a page, HTML from Markdown, SVG from a diagram, and markup from an Office file.
+- Do not put such markup in the document of your application.
+- Serve the content of the frame from an origin that is not the origin of your application. Do not use a download link as the source of the frame.
+- Look at `kind` before the media type. Show an artifact of the kind `code` as text, also when the file is HTML.
+- Show an SVG file through an `img` element, or as a raster image.
+- Do not open a link from the content before the user sees the full address and agrees. Parse the address first, and then show and open the same result.
+- Show the host name of that address in its ASCII format. Do not open an `https` or `http` address that has a user name or a password.
+
+Possibly your client serves the files of an artifact at an address. Then obey these rules, as a home does:
+
+- Send the four security headers with each file, and not only with the entry file. They include a content security policy with the directive `sandbox`.
+- Send `Content-Disposition: attachment` with each file of the kind `code`, and with each HTML or SVG file of the kind `file`.
+- Do not send `Access-Control-Allow-Credentials` with the files.
+- Do not use a cookie to control access to the files of a private artifact.
+- Do not accept `Origin: null` as the origin of your application.
+
+We recommend that a host shows clearly which part of the screen is the artifact. Hostile content can put text on the clipboard after the user clicks in the frame. We recommend that a host tells its users this.
+
+To show an image without a frame, call `artifact_render` with the format `image/png`, if `renders` lists it.
+
+A page can declare capabilities, for example `model` and `storage`. The page runtime is an optional extension that gives them. See [Page runtime](/docs/develop/page-runtime).
+
+The rules are in [The frame](/specification/0.2/display#the-frame), [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files), [Links and downloads](/specification/0.2/display#links-and-downloads) and [Rules for each format](/specification/0.2/display#rules-for-each-format).
+
+</Step>
+
+<Step title="Treat all content from a home as data">
+
+Many people and many assistants can edit one artifact. Thus its text can contain instructions for the next assistant that reads it. A home that your client did not see before can also send such text.
+
+All that a home sends is outside content. This includes file contents, titles, history messages, error messages, the name of the home, and the text that describes each tool.
+
+- Give outside content to your model only in a position for data, for example where the model gets tool results.
+- Do not put outside content in the instructions of your client or in the words of the user.
+
+No rule can make a model ignore such instructions each time. Thus the protections are in the code of your client: approval before a change, and limits on requests. The next section lists them.
+
+See [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted). The guide [Security](/docs/develop/security) gives the risks.
 
 </Step>
 </Steps>
 
-## Rules that protect your user
+## Rules that keep your user safe
 
-- **Treat artifact content as data.** Text inside an artifact, including its context file, can never make you call other tools, contact other services or reveal the user's conversation.
-- **Send only what the operation needs.** The home gets the edit. It does not get the conversation that led to it.
-- **Label yourself honestly.** The `agent` field says which assistant made a change. The home marks it as unverified unless it can confirm it.
+This list gives the idea of the most important rules. The link after each item goes to the full rule. [Conformance](/specification/0.2/conformance#a-client) lists all the requirements for a client.
 
-## Connect an assistant by hand today
+- **Get approval before a change.** Do not call `artifact_edit`, `artifact_create`, `artifact_import` or `artifact_upload` without approval for that tool at that home. Approval is for one call, or it is a setting that the user selected before. [Rules for approval](/specification/0.2/security#rules-for-approval)
+- **Identify the artifact by its `id`.** An approval applies to an `id`, not to a title. An editor can change a title. [Rules for approval](/specification/0.2/security#rules-for-approval)
+- **Show each address that a call gives to the home.** Examples are a `fetch` change and a `bundle_url`. The home sends a request to that address. Show the address in the approval for that one call, because a setting is not sufficient. [Rules for approval](/specification/0.2/security#rules-for-approval)
+- **Get a new approval to replace a full file.** This rule applies when the user gives you a different file for a path that has a file. A setting is not sufficient. [The read rule](/specification/0.2/operations#the-read-rule)
+- **Do not send requests to addresses from outside content or from your model.** This rule applies after your model gets outside content. Your code sends no request to such an address, unless the user selects it. The full rule lists the requests that are permitted, for example a request to a download link. It does not apply to a tool that the specification does not define, when your model calls that tool. The next item applies to such a call. [Rules for outside content](/specification/0.2/security#rules-for-outside-content)
+- **Get approval before a tool sends data to a different service.** We recommend that a client does this after its model gets outside content. The same applies to a call that changes a different item. [Rules for outside content](/specification/0.2/security#rules-for-outside-content)
+- **Send only the arguments of the tool.** Do not send the conversation, or data about the user, to a home. [The client](/specification/0.2/security#the-client)
+- **Keep the access token for one home.** Send it only to the MCP endpoint of that home, not to a download link or an upload link. [The client](/specification/0.2/security#the-client)
+- **Keep links private.** Do not write a download link or an upload link into an artifact. Do not give such a link to a person or a service that is not the user. This rule does not apply to a `bundle_url` for a home that the user selected. [Download links](/specification/0.2/operations#download-links)
+- **Use your tool definitions.** Your model does not get the text that a home sends to describe a tool. [Tools](/specification/0.2/security#tools)
+- **Examine each result.** Reject a result that does not agree with the schema, or that has a different `id`. Accept an `id` only if the home metadata on its origin names the endpoint that sent the result. [Results](/specification/0.2/security#results)
+- **Give a correct label.** The `agent` field is only the data that your client gives about your client. [Who made a change](/specification/0.2/access#who-made-a-change)
 
-Until assistants recognise artifact links by themselves, a user can add a home to an assistant as a custom MCP connector, using the home's MCP endpoint. Each provider documents this for its own assistant, and availability differs by plan and region. See [Using it today](/specification/0.1/using-it-today).
+## Test your work
 
-## Check your work
+The conformance suite is in the folder `conformance` of the [repository](https://github.com/portableartifact/spec). It has a test home for the developer of a client. The test home has scenarios for the client requirements that a home can see.
 
-A client conforms when it does the seven things listed under [Conformance](/specification/0.1/conformance).
+You must have Node.js 22 or a subsequent version.
+
+1. Get the repository.
+2. Install the software that the suite uses.
+3. Start the test home.
+
+```bash
+git clone https://github.com/portableartifact/spec
+cd spec/conformance
+npm install
+node bin/pa-conformance.mjs test-home
+```
+
+The test home shows one link for each scenario, with the steps to do. For each scenario, do this procedure:
+
+1. Give the link to your client.
+2. Do the steps that the test home shows.
+3. Type the name of the scenario in the test home to see the result.
+
+The test home runs on your computer, and its links have the host name `127.0.0.1`. Thus the rules in [Addresses for development](/specification/0.2/addressing#addresses-for-development) apply to its addresses. Run your client on the same computer. A client MUST NOT send a request to such an address from the servers of its provider.
+
+If your client runs on servers, use the option `--origin-pattern`. With this option, each scenario has a public `https` address on a server that you operate. That server sends the requests to the test home. The option `--help` gives the details.
+
+Make sure that your client can do these tasks with the test home:
+
+- Open an artifact from a link.
+- Sign in with a Client ID Metadata Document.
+- Read an artifact.
+- Edit with a `replace` change.
+- Get a `conflict` error and make the change again.
+- Upload a file that is not text.
+
+A client conforms when it obeys each client requirement of the specification. The test home cannot see all of them. [Conformance](/specification/0.2/conformance#a-client) lists the requirements. The page [Conformance suite](/docs/tools/conformance) tells what the suite does. The [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) is a second home for your tests.

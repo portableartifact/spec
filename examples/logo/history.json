@@ -1,0 +1,30 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/e6d09b12",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-11-12T10:36:54Z",
+      "author": {
+        "name": "Imani K.",
+        "agent": { "provider": "assistant-c.example", "client": "Assistant C", "verified": false }
+      },
+      "message": "Create the logo",
+      "changed": ["logo.svg"],
+      "title": "Reading room logo",
+      "entry": "logo.svg"
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-11-13T17:09:31Z",
+      "author": {
+        "name": "Imani K.",
+        "agent": { "provider": "assistant-c.example", "client": "Assistant C", "verified": false }
+      },
+      "message": "Use the darker green for the background",
+      "changed": ["logo.svg"]
+    }
+  ]
+}

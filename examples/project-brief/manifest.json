@@ -1,0 +1,19 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/3b8d41c6",
+  "title": "Project brief: reading room pilot",
+  "kind": "document",
+  "version": "v3",
+  "updated": "2026-11-24T16:03:51Z",
+  "home": {
+    "name": "Example Artifacts",
+    "mcp": "https://artifacts.example.com/mcp"
+  },
+  "entry": "brief.md",
+  "files": [
+    { "path": "brief.md", "type": "text/markdown", "size": 1373, "sha256": "098fc64a5eecedfb6481a953edc3be8bfb2a4eb5a7c0702c008fc8f593384420" },
+    { "path": "images/timeline.png", "type": "image/png", "size": 258, "sha256": "02748a4633d527bf670e1df8deb7db56c1f479cd99d54be91f3903e06c28db18" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 789, "sha256": "ad432e1df0be9140014dbaefa434605ee974863cc0764e7616d6d1725b36719c" }
+  ],
+  "context": "CONTEXT.md"
+}

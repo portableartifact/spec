@@ -18,11 +18,11 @@
   </g>
   <g text-anchor="middle" fill="#09090b">
     <text x="200" y="131" font-size="19" font-weight="600">Chat assistants</text>
-    <text x="200" y="157" font-size="15" fill="#52525b">ask for a change in plain words</text>
+    <text x="200" y="157" font-size="15" fill="#52525b">change an artifact in plain words</text>
     <text x="200" y="243" font-size="19" font-weight="600">Coding agents</text>
-    <text x="200" y="269" font-size="15" fill="#52525b">edit files and data precisely</text>
+    <text x="200" y="269" font-size="15" fill="#52525b">change files and data</text>
     <text x="200" y="355" font-size="19" font-weight="600">Other AI apps</text>
-    <text x="200" y="381" font-size="15" fill="#52525b">read, summarise, keep in step</text>
+    <text x="200" y="381" font-size="15" fill="#52525b">read artifacts and make summaries</text>
   </g>
 
   <!-- Protocol -->
@@ -46,11 +46,11 @@
   </g>
   <g text-anchor="middle" fill="#09090b">
     <text x="1000" y="131" font-size="19" font-weight="600">AI providers</text>
-    <text x="1000" y="157" font-size="15" fill="#52525b">host what their assistant makes</text>
-    <text x="1000" y="243" font-size="19" font-weight="600">Open-source hosts</text>
+    <text x="1000" y="157" font-size="15" fill="#52525b">keep what their assistant makes</text>
+    <text x="1000" y="243" font-size="19" font-weight="600">Open-source homes</text>
     <text x="1000" y="269" font-size="15" fill="#52525b">run by a team or a company</text>
     <text x="1000" y="355" font-size="19" font-weight="600">Your own server</text>
-    <text x="1000" y="381" font-size="15" fill="#52525b">keep artifacts where you choose</text>
+    <text x="1000" y="381" font-size="15" fill="#52525b">keep artifacts at your address</text>
   </g>
 
   <!-- Arrows -->
@@ -63,5 +63,5 @@
     <path d="M740 360 H850"/>
   </g>
 
-  <text x="600" y="446" text-anchor="middle" font-size="15" fill="#52525b">Each artifact has one home. Any assistant can open and edit it there.</text>
+  <text x="600" y="446" text-anchor="middle" font-size="15" fill="#52525b">Each artifact has one home. An assistant that implements the protocol can edit it there.</text>
 </svg>

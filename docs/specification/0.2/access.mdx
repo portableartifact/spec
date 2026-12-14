@@ -1,0 +1,224 @@
+---
+title: "Access"
+description: "This page gives the rules for sign-in, scopes, roles and guests, and tells how a home records the author of a change."
+---
+
+## Sign-in
+
+A client connects to the MCP server of a home for one user. The home authenticates the user and authorizes the client with OAuth 2.1. The authorization part of MCP revision `2026-07-28` gives the rules. This section sets the items that MCP does not set. As a result, each client and each home have one sign-in procedure that the two can use.
+
+The authorization rules are the same for the baseline revision and for the legacy revision of MCP. See [MCP revisions](/specification/0.2/architecture#mcp-revisions).
+
+### The authorization server
+
+- A home MUST publish protected resource metadata (RFC 9728) for its MCP endpoint, as MCP defines.
+- The authorization server of the home MUST publish its metadata, as RFC 8414 or OpenID Connect Discovery defines.
+- A client MUST use PKCE with the `S256` method, and the authorization server MUST accept that method.
+
+### Registration
+
+These rules let a client sign in at a home that did not see that client before:
+
+- The authorization server of a home MUST accept Client ID Metadata Documents. With such a document, an `https` address identifies the client.
+- The authorization server MUST advertise this in its metadata, with `client_id_metadata_document_supported` set to `true`. A client looks for that value.
+- A client MUST be able to register with a Client ID Metadata Document.
+- An authorization server MUST NOT refuse a client only because it did not see that client before.
+- An authorization server CAN refuse a client because of abuse, or because of a policy that it publishes.
+- A home and a client CAN also use a client identifier that they agreed on before the client connects.
+- A home and a client CAN also use Dynamic Client Registration, which MCP deprecates.
+
+These rules tell how an authorization server refuses a client:
+
+- At the token endpoint, the authorization server MUST send the OAuth error `invalid_client`.
+- At the authorization endpoint, the authorization server MUST show a page. The page tells the person that the server refuses the client.
+
+To accept a Client ID Metadata Document, the authorization server gets the document from an address that the client selected. The authorization server MUST apply these rules of [How a home gets a bundle](/specification/0.2/bundle#how-a-home-gets-a-bundle) to that request:
+
+- The rules for the address of the request. The server refuses an address that is not public, and it connects only to the address that it examined.
+- The rule for redirects.
+- The rules for the response: the limits on the size and on the time, and the rule for the `Content-Encoding` header.
+- The rule for credentials.
+
+The rule that a home selects the addresses does not apply to that request. The rule for the value of `bundle_url` also does not apply.
+
+These rules apply to the errors of the authorization server:
+
+- If no document came back, the error tells only that fact. The error MUST NOT give a detail of the response.
+- If a document came back, the authorization server CAN tell which rule the document did not obey. Then the developer of the client can correct the document.
+- The authorization server MUST NOT put text from the document in an error.
+
+A redirect address MUST be an `https` address, or an `http` address with the host name `localhost`, `127.0.0.1` or `[::1]`. The authorization server MUST NOT accept a redirect address with a different scheme. On a device, a hostile application can register for the scheme of a different application. Then it can get the authorization code.
+
+A client that runs on the computer of its user frequently gets a different port each time it starts. Thus the authorization server MUST accept each port in a redirect address if the host name is `127.0.0.1` or `[::1]`. RFC 8252, section 7.3, gives this rule.
+
+The project publishes a conformance client document at `https://portableartifact.org/conformance/client.json`. It is a Client ID Metadata Document, and its `application_type` is `native`. It lists only redirect addresses with the host name `127.0.0.1` or `[::1]`. These addresses have no port, and the document does not use `localhost`.
+
+A home MUST complete the sign-in of a client that uses this document when the conformance suite examines the home. Each program can use this document, thus the document does not identify a client. At all other times, the operator of a home CAN refuse this document. The operator CAN also accept it only for the accounts that the operator selects for tests.
+
+### Requests with no valid token
+
+A home MUST send HTTP status `401` for an MCP request in these three cases:
+
+- The request has an access token that is not valid. This rule applies to each request, and it includes `server/discover`, `initialize` and `tools/list`.
+- The request has no access token, and the correct error for the request is `not_found` or `forbidden`. The status `401` replaces that error.
+- The request has no access token, and it calls a tool that is not `artifact_describe` or `artifact_read`. This rule also applies when the artifact is public.
+
+The `401` response MUST have a `WWW-Authenticate` header with `resource_metadata`, as MCP defines. This response tells the client to start the sign-in. For a tool call, the header also names [scopes](#scopes).
+
+The status `401` comes before the errors of a call. A home MUST examine the access token before it does a different check that uses the arguments of the call. This rule also applies to the check of the version of this specification that the call [declares](/specification/0.2/architecture#the-declaration-of-a-client).
+
+For `artifact_describe` and `artifact_read` without an access token, the home first finds if the artifact is public. If it is not, the home sends the status `401` and does no other check.
+
+The response MUST be the same if the artifact is there or not. Thus the response does not show which artifacts the home has. [How to open the address](/specification/0.2/addressing#how-to-open-the-address) tells when two responses are the same.
+
+[Requests with no access token](/specification/0.2/architecture#requests-with-no-access-token) lists the requests that a home serves with no access token.
+
+### One token for one home
+
+An access token is for one home only. The resource of the token is the MCP endpoint of that home. These rules apply:
+
+- The value of `resource` MUST be the exact text of `mcp` in the [home metadata](/specification/0.2/addressing#home-metadata). This rule applies to the protected resource metadata and to the requests of a client.
+- A client MUST name the MCP endpoint of the home as the resource, as RFC 8707 defines. This rule applies to each authorization request and to each token request.
+- The authorization server of a home MUST give a token for that endpoint only.
+- An authorization request or a token request can have no `resource`, or a `resource` that is not the exact text of `mcp`. The authorization server MUST reject such a request with the OAuth error `invalid_target`. It MUST NOT ignore the incorrect value and then give a token.
+- A home MUST refuse a token that an authorization server gave for a different resource.
+- The home selects how long an access token is valid. We recommend a maximum of one hour.
+
+Without these rules, a hostile home can send a client to the sign-in page of a different home. Then the hostile home gets the token that comes back.
+
+A home MUST identify the caller of its MCP endpoint only from the access token in the `Authorization` header. It MUST NOT accept a cookie at the MCP endpoint or at the token endpoint. Without this rule, a hostile site can use the session of a person in a browser to send a call.
+
+### Clients in a browser
+
+A home CAN let a client that runs in a browser use its MCP endpoint and its token endpoint through CORS. These rules apply to such a home:
+
+- The home MUST NOT send the header `Access-Control-Allow-Credentials` from these two endpoints.
+- We recommend that the home lets the client read the `WWW-Authenticate` header of a response. That header starts the sign-in.
+
+### Public artifacts
+
+A home CAN serve `artifact_describe` and `artifact_read` for a public artifact to a caller who did not sign in. A home MUST NOT serve a different tool to such a caller. The descriptor that such a caller gets has `access` with the role `viewer`. That `access` has no `user_id`.
+
+In that descriptor, the value `viewer` tells only what the caller can do without sign-in. The user can have a different role after sign-in. Thus a client MUST let the user sign in before it tells the user that an edit is not permitted.
+
+When an owner makes an artifact public, the previous versions of the artifact also become public. We recommend that a home tells the owner this before the owner makes the artifact public.
+
+### Development
+
+MCP makes `https` mandatory for each authorization endpoint. A home in development CAN run on one of the host names in [Addresses for development](/specification/0.2/addressing#addresses-for-development). Such a home CAN use `http` for the authorization endpoints of that home, on that computer only.
+
+## Scopes
+
+A scope sets the tools that an access token can use. This specification defines two scopes:
+
+| Scope | Tools |
+|---|---|
+| `artifact.read` | `artifact_describe`, `artifact_read`, `artifact_history`, `artifact_export`, `artifact_list`, `artifact_render` |
+| `artifact.write` | `artifact_edit`, `artifact_create`, `artifact_import`, `artifact_upload` |
+
+These rules apply:
+
+- A home MUST list the two scopes in `scopes_supported` of its protected resource metadata.
+- A client selects the scopes for a token as MCP describes.
+- The scope `artifact.write` does not include the scope `artifact.read`. A client that reads and writes gets the two scopes.
+- If an authorization request names no scope, the authorization server MUST use the two scopes for that request.
+- If an access token does not have the scope of the tool, the home MUST send HTTP status `403`, as MCP defines. The home does this check immediately after the check of the token, and before it examines the arguments. The `WWW-Authenticate` header of the response has the error `insufficient_scope`.
+
+When the home sends status `401` or `403` for a tool call, the `WWW-Authenticate` header MUST have the parameter `scope`:
+
+- For a tool that reads, the parameter names `artifact.read`.
+- For a tool that writes, the parameter names the two scopes. Thus the client gets one token that can read and write.
+- With status `403`, the parameter also names each scope that the token has. Thus the new token also has the scopes of the previous token.
+
+The page runtime adds two tools to a home. The tool `artifact_storage_read` uses the scope `artifact.read`, and the tool `artifact_storage_write` uses the scope `artifact.write`. See [Home tools](/specification/0.2/runtime#home-tools).
+
+A scope does not give a role. The role of the user sets the permissions for one artifact.
+
+## Roles
+
+A role gives a user permissions for one artifact. A role is for one artifact only.
+
+A person **has a role on** an artifact only if the person is its owner, or if the owner gave the person a role. A different person can open a public artifact, and then `role` in the descriptor is `viewer`. That value tells only what the person can do. Such a person has no role on the artifact, also after sign-in.
+
+| Role | Permissions |
+|---|---|
+| `viewer` | Describe, read, see the history and get a render. Export, if the owner lets users with this role export. |
+| `editor` | All the permissions of the role `viewer`, and edit. |
+| `owner` | All the permissions of an editor. Also: select who has access, and delete the artifact. |
+
+These rules apply:
+
+- The home selects the users that it lets create or import an artifact. The user who creates or imports an artifact is its owner.
+- A home MUST refuse, with the error `forbidden`, a title change by a user who has the role `viewer`. A home CAN refuse a title change by an editor with the same error. Then only the owner can change the title.
+- A home CAN have more roles than these three in its interface. Such a home MUST use one of the three roles for each of them in this protocol. For example, a role that only lets a person add comments is the role `viewer` here.
+
+Some procedures are in the interface of the home and are not a part of this version of the specification:
+
+- How an owner shares an artifact, removes access and deletes an artifact.
+- How an owner lets users with the role `viewer` export, or refuses that. The `export` part of `access` tells each caller the result.
+
+### The `access` field
+
+The field `access` of a descriptor has four parts. The parts `role` and `export` give the permissions of the caller for the artifact. The part `edit_files` gives a limit of the home for the protocol, and it is not a permission. The part `user_id` identifies the caller, and it is not a permission.
+
+| Part | Value |
+|---|---|
+| `role` | The role of the caller: `viewer`, `editor` or `owner`. |
+| `export` | `true` if the caller can export the artifact. If not, `false`. |
+| `edit_files` | `false` if the home does not accept file changes for this artifact through the protocol. If not, `true`. This part is optional. |
+| `user_id` | A string that identifies the caller for this artifact. This part is optional. |
+
+If `edit_files` is `false`, the home MUST send the error `unsupported` for an edit that has file changes. [What a client does with a kind](/specification/0.2/kinds#what-a-client-does-with-a-kind) gives the rule for the client.
+
+A home CAN omit `edit_files`. A descriptor without `edit_files` has the same meaning as a descriptor with the value `true`.
+
+A home CAN include `user_id` for a caller who signed in. These rules apply to the value:
+
+- The home makes the value. The value is a string that has no meaning for a client.
+- The value MUST stay the same for one person on one artifact.
+- The value of a person MUST be different on each other artifact.
+- The value MUST NOT be an email address.
+- The value is equal to `user.id` of the page runtime. A client that is the host gives this value to the page as `user.id`. See [The `user` object](/specification/0.2/runtime#the-user-object).
+
+## Guests
+
+A guest is a person that a user of the home invited to an artifact. Possibly the guest has no account and no plan at the home.
+
+- A home MUST let a guest open the artifact with no paid plan at the home. If the role of the guest lets the guest edit, this rule also applies to an edit.
+- A home CAN tell a guest to sign in at no cost, to make sure that the guest is the invited person.
+- A user can invite a guest by an email address. Then the home MUST make sure that the person controls that email address before it gives the role to that person.
+- A home MUST NOT make it necessary for a guest to use the assistant of the home.
+
+## What a client can do
+
+A client makes calls only for its user, with the role of that user. A home MUST apply the same permissions to a call from a client as to that user in the interface of the home. This rule does not apply to the limit that `edit_files` gives.
+
+## Who made a change
+
+Each [version record](/specification/0.2/artifact#versions) has an author. These rules apply to the name of the author:
+
+- The home sets `author.name` from the record that the home has of the signed-in user. A home MUST NOT get the identity of the author from the client.
+- Two people who have access to one artifact at the same time can have the same display name. Then the home MUST make the `author.name` of each of them different, for example with a part of an identifier. If not, one person can edit with the name of the other person.
+- A home MUST NOT show the email address of a user to other users unless that user agreed.
+
+The field `author.agent` records the assistant. The home sets it as this table shows:
+
+| Condition | `author.agent` |
+|---|---|
+| The home verified the identity of the client. | The home sets `verified` to `true`. It sets `provider` and `client` from the record that the home has of that client. |
+| The home has only the `agent` argument that the client sent. | The home MUST set `verified` to `false`. |
+| The home did not verify the identity of the client, and the client sent no `agent` argument. | The version record has no `author.agent`. |
+
+### How a home verifies a client
+
+A home verifies the identity of a client only when it knows the assistant from a source that is not the client. These are examples:
+
+- The client authenticated with credentials that the home, or the operator of the home, gave to the provider of that assistant.
+- A document identifies the client. The operator of the home made sure that the address of the document is an address of the provider. This specification gives no procedure for that work.
+
+These rules also apply:
+
+- The name that a client gave at registration does not count. A home accepts the registration of a client that it did not see before. Thus a client can register with a name that it selects.
+- A sign-in can use a redirect address with the host name `localhost`, `127.0.0.1` or `[::1]`. For such a sign-in, a home MUST NOT set `verified` to `true` only because of a client document. Each program on that computer can use the same document and the same redirect address.
+- A home MUST ignore `verified` if a client sends it.
+- The value of `model` is always information from the client only, also when `verified` is `true`.

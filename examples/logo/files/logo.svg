@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">Reading room logo: an open book below a lamp</title>
+  <rect width="128" height="128" rx="28" fill="#1f5a4a"/>
+  <circle cx="64" cy="38" r="12" fill="#f4c95d"/>
+  <path d="M64 62 C50 52 34 52 22 58 V98 C34 92 50 92 64 102 Z" fill="#faf7ef"/>
+  <path d="M64 62 C78 52 94 52 106 58 V98 C94 92 78 92 64 102 Z" fill="#e3ddcd"/>
+  <path d="M64 62 V102" stroke="#1f5a4a" stroke-width="3" stroke-linecap="round"/>
+</svg>

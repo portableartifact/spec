@@ -1,0 +1,157 @@
+{
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portableartifact.org/schemas/0.2/tools/artifact_storage_read.output.json",
+  "title": "artifact_storage_read output, Portable Artifact version 0.2",
+  "description": "The published output schema of `artifact_storage_read`: the result, or the error body.",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/artifact_storage_read_result"
+    },
+    {
+      "$ref": "#/$defs/storage_tool_error"
+    }
+  ],
+  "$defs": {
+    "artifact_storage_read_result": {
+      "description": "When the input has `key`, this is the result of `storage/get`. If not, it is the result of `storage/list`.",
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/storage_get_result"
+        },
+        {
+          "$ref": "#/$defs/storage_list_result"
+        }
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    "revision": {
+      "description": "The revision of one stored value: a string that is not empty. Only the home knows its meaning. A key with the stored value `null` has a revision.",
+      "type": "string",
+      "minLength": 1
+    },
+    "storage_get_result": {
+      "description": "The value and its revision. When the key is not there, each of the two is `null`.",
+      "type": "object",
+      "required": [
+        "value",
+        "revision"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "revision": {
+              "$ref": "#/$defs/revision"
+            }
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "type": "null"
+            },
+            "revision": {
+              "type": "null"
+            }
+          }
+        }
+      ]
+    },
+    "storage_key": {
+      "description": "The key of one stored value. It has no control character, no line separator and no character that changes the direction of text.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+    },
+    "storage_list_result": {
+      "type": "object",
+      "required": [
+        "keys"
+      ],
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "revision"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/storage_key"
+              },
+              "revision": {
+                "$ref": "#/$defs/revision"
+              }
+            }
+          },
+          "description": "The keys in the sequence of their UTF-16 code units."
+        },
+        "next": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "storage_tool_error": {
+      "description": "The body of a call to a storage tool that has an error. It has the form of the error body of the operations. Here, `conflict` tells that the condition of `if_revision` is not true. It has `current_revision` and no `current_version`.",
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "description": "The known codes are `not_found`, `forbidden`, `unsupported`, `invalid_request`, `too_large` and `conflict`. A subsequent version can add a code. A client uses a code that it does not know as a failure of the call.",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            },
+            "current_revision": {
+              "description": "The revision of the key at that time. It is `null` when the key is not there.",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/revision"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "if": {
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "const": "conflict"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "current_revision"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

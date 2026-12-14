@@ -1,0 +1,195 @@
+---
+title: "Specification"
+description: "The goals, the requirement words, the versions and the terms of the Portable Artifact protocol."
+---
+
+<Warning>
+  **Version 0.2 is a proposal.** One [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) implements most of it. No assistant and no public service implements it. A subsequent version can change the protocol.
+</Warning>
+
+An **artifact** is a piece of work that an AI assistant makes for people to open and use. Examples are a page, a document, slides, a sheet, a diagram, an image, source code and a file.
+
+At this time, an artifact stays in the assistant that made it. A person who uses a different assistant can possibly look at the artifact. But the assistant of that person cannot change it.
+
+This protocol lets an assistant from one provider open and edit an artifact that a different provider hosts.
+
+The protocol operates as email does. Each artifact has one **home**, the service that hosts it. A home is an MCP server. The assistants that connect to the home are **clients**. A client can be from the provider of the home or from a different provider.
+
+A client reads and edits the artifact at its home through MCP tools. Thus there is only one copy of the artifact.
+
+<Frame>
+  <img src="/images/overview.svg" alt="Diagram: AI assistants on the left reach artifacts hosted by homes on the right, through the Portable Artifact protocol in the middle." />
+</Frame>
+
+The cost of the storage goes to the home. The cost of the work of the AI model goes to the provider of the client.
+
+## Parts of this specification
+
+The specification has these pages:
+
+| Page | Content |
+|---|---|
+| [Architecture](/specification/0.2/architecture) | The roles, the steps of a connection, the MCP revisions and the MCP extension. |
+| [The artifact](/specification/0.2/artifact) | The files, the media types, the versions and the descriptor. |
+| [Kinds](/specification/0.2/kinds) | The standard kinds, their formats and the checks that a home applies. |
+| [Addresses and discovery](/specification/0.2/addressing) | The address of an artifact, the home metadata and how a client finds the home. |
+| [Operations](/specification/0.2/operations) | The tools of a home, their results and their errors. |
+| [Access](/specification/0.2/access) | Sign-in, scopes, roles and guests. |
+| [Conflicts](/specification/0.2/conflicts) | The procedure when two edits start from the same version. |
+| [The bundle](/specification/0.2/bundle) | The file that holds an artifact, and how to move an artifact to a different home. |
+| [How to show an artifact](/specification/0.2/display) | The frame with a sandbox, and the rules for each format. |
+| [Page runtime](/specification/0.2/runtime) | An experimental extension that gives a model and storage to a page. |
+| [Security and privacy](/specification/0.2/security) | The rules that keep users, homes and clients safe. |
+| [Conformance](/specification/0.2/conformance) | The list of requirements and the conformance suite. |
+| [Schema](/specification/0.2/schema) | The JSON schemas of the descriptor, the home metadata and the tools. |
+| [An example](/specification/0.2/example) | One artifact, from the first link to an edit by a different assistant. |
+| [Changelog](/specification/0.2/changelog) | The content of each version of this specification. |
+| [Future work](/specification/0.2/future-work) | The topics that version 0.2 does not define. |
+
+## Goals
+
+1. A person can share one link to an artifact. A person with permission can open and edit the artifact from the assistant that this person uses.
+2. Each change is a version, with the name of an author and the name of an assistant.
+3. An assistant cannot replace the edit of a different assistant without notice.
+4. An artifact, with its history, can move from its home to a different home.
+5. Each person and each organization can implement the format and the protocol at no cost.
+6. A home can host each kind of artifact that assistants make at this time.
+
+## Not in version 0.2
+
+Version 0.2 does not define these items:
+
+- Edits by two or more people at the same time, where the home merges the edits.
+- Comments and proposed edits.
+- Sign-in to a home with an identity from a different provider.
+- A method to use the protocol through HTTP without MCP.
+- A verified record of the author that stays valid when an artifact moves to a different home.
+- Standard formats for whiteboards, design canvases and video.
+- For the [page runtime](/specification/0.2/runtime): tool calls from a page, file uploads from a page, a stream of model output, and image output.
+- A neutral service that hosts artifacts for all providers. Each provider hosts its artifacts.
+
+See [Future work](/specification/0.2/future-work).
+
+## Requirement words
+
+The specification uses four requirement words. The table shows each word and the equivalent word in BCP 14 (RFC 2119 and RFC 8174).
+
+| Word | Meaning | BCP 14 |
+|---|---|---|
+| MUST | A requirement. An implementation that does not obey it does not conform. | `MUST` |
+| MUST NOT | A prohibition. An implementation that does this does not conform. | `MUST NOT` |
+| "We recommend that" | The best practice. A different behavior is permitted for a good cause. | `SHOULD` |
+| CAN | A permission. The behavior is optional. | `MAY` |
+
+These rules apply to the requirement words:
+
+- The words MUST, MUST NOT and CAN are requirement words only as upper-case words.
+- The lower-case word "can" is not a requirement word. It tells only that a behavior or a result is possible.
+- A prohibition always uses MUST NOT.
+- The specification does not use the other words of BCP 14.
+
+The text of the specification is Simplified Technical English (ASD-STE100, Issue 9) with American English spelling. See [How to write](/community/writing).
+
+## Versions of this specification
+
+This text is version 0.2 of the specification. It is a release. Its stage is Proposal. See [Stages](#stages).
+
+### The value of `spec`
+
+A home and a client send one value to name a version of this specification. The value is the release name of that version. For version 0.2, the value is `0.2`.
+
+The value is in these items:
+
+- `spec` in a [descriptor](/specification/0.2/artifact#the-descriptor).
+- `spec` in the files `manifest.json` and `history.json` of a [bundle](/specification/0.2/bundle).
+- Each item of `spec_versions` in the [home metadata](/specification/0.2/addressing#home-metadata).
+- The settings of [the MCP extension](/specification/0.2/architecture#the-mcp-extension).
+- The settings of the [page runtime](/specification/0.2/runtime#home-tools) extension, and `specVersion` in [its initialize method](/specification/0.2/runtime#the-initialize-method).
+
+Each value obeys the pattern `^[0-9]+\.[0-9]+(\.[0-9]+-draft\.[0-9]+)?$`.
+
+The paths of this site are `/specification/0.2/...`. The path of this page is `/specification/0.2`. The schema addresses are `https://portableartifact.org/schemas/0.2/...`.
+
+### How a client and a home find a version
+
+A home lists the values that it serves in `spec_versions`. A client and a home operate together only through a value that the two know.
+
+- A client MUST NOT use a home if the client knows none of the values in `spec_versions`.
+- A client knows a draft value only if the client implements the draft with that same value. A different draft, or a release, is a different value.
+- If a client knows more than one value in `spec_versions`, it uses the highest of those values.
+- The order of two values is by their numbers, from left to right. A draft value is before the release that has the same first two numbers.
+- A client MUST NOT edit an artifact if the client does not know the `spec` value in its descriptor.
+- To use a value for a call, a client declares that value in [the MCP extension](/specification/0.2/architecture#the-mcp-extension).
+- If a client declares no value for a call, the home uses the first value in `spec_versions`.
+- A call in the legacy revision of MCP cannot declare a value. [The declaration of a client](/specification/0.2/architecture#the-declaration-of-a-client) gives the rules for such a call, and for a value that the home does not list.
+
+### Releases and corrections
+
+- The text of a release does not change.
+- A correction release only corrects the text of version 0.2 and makes it clear. The first such release is `0.2.1`. The value of `spec` stays `0.2`.
+- A correction release has the same addresses as version 0.2. This rule applies to the paths of this site and to the schema addresses.
+- A change to the data that a home or a client sends or accepts gets a new version, `0.3`.
+- A tool that this version names keeps its meaning. If a subsequent version changes a tool and a client of this version cannot obey the change, the tool gets a new name.
+- The repository has a Git tag for each release and for each draft. The name of the tag is the name of the release or of the draft.
+- The [changelog](/specification/0.2/changelog) has an entry for each version.
+
+### Drafts of a subsequent version
+
+- A draft of a subsequent version has a draft value, for example `0.3.0-draft.1`.
+- Each draft value names one text that does not change.
+- A draft can break an implementation of a previous draft. The [changelog](/specification/0.2/changelog) lists each such change.
+- An implementation of a draft is experimental.
+
+### Stages
+
+A version of this specification has a stage. The stages are Proposal and Stable, in that sequence.
+
+| Stage | Meaning |
+|---|---|
+| Proposal | The version is a release. The project looks for implementers. |
+| Stable | The version is a release, and the four conditions below are true for it. |
+
+Version 0.2 is at the stage Proposal. Version 0.2 becomes Stable when all these conditions are true:
+
+- Two homes and two clients complete the [conformance](/specification/0.2/conformance) suite with no failure.
+- Each of these four implementations comes from a different organization and has different source code.
+- The reference home is not one of the two homes.
+- Each of the four pairs of one home and one client completes the scenarios that the conformance page lists.
+
+The scenarios use three tools that are optional for a home: `artifact_create`, `artifact_upload` and `artifact_import`. Thus the two homes implement these tools, and the two clients use them.
+
+The [page runtime](/specification/0.2/runtime) is an extension, and it has a different stage, Experimental. An extension at this stage is optional. A subsequent version of this specification can change it or remove it.
+
+### Fields that an implementation does not know
+
+- A client and a home MUST ignore each field that they do not know, in each object that this specification defines.
+- A field with a name that starts with `x-` is experimental. A subsequent version will not define a name that starts with `x-`.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| **Artifact** | A set of files, with a history of versions, at a permanent address. |
+| **Home** | The service that hosts an artifact. The home is the authority for the content, the history and the access. |
+| **Client** | An assistant, or other software, that reads or edits an artifact at its home for a user. |
+| **User** | A person who uses a client or a home. The user of a client is the person that the client does work for. A user of a home is a person who signs in to that home. |
+| **Guest** | A person that a user of the home invited to an artifact. See [Guests](/specification/0.2/access#guests). |
+| **Caller** | A person who sends a request to a home, possibly through a client. Possibly the person did not sign in. |
+| **Provider** | The company, or the person, that supplies an assistant or a home. |
+| **Operator** | The company, or the person, that operates the servers of a home or of a client. The operator and the provider can be the same. |
+| **Home metadata** | The JSON document that describes a home. See [Home metadata](/specification/0.2/addressing#home-metadata). |
+| **Version** | One state of the files, the title, the entry and the capabilities of an artifact. A version does not change. |
+| **Descriptor** | A JSON document that describes one version of an artifact. |
+| **Bundle** | A ZIP file that holds an artifact. A bundle moves an artifact between homes, or keeps it offline. |
+| **Kind** | The type of an artifact, for example `page` or `document`. See [Standard kinds](/specification/0.2/kinds#standard-kinds). |
+| **Entry** | The file of an artifact that a host opens first. |
+| **Role** | The permissions of a user for one artifact. The roles are `viewer`, `editor` and `owner`. See [Roles](/specification/0.2/access#roles). |
+| **Capability** | A function that a host can give to a page, for example `model` or `storage`. See [Page runtime](/specification/0.2/runtime). |
+| **Host** | The software that shows an artifact to a person. The host is the home, at the address of the artifact, or a client. A client that is a host does not host the artifact. For the part of an address, the specification uses the term "host name". See [How to show an artifact](/specification/0.2/display) and [Page runtime](/specification/0.2/runtime). |
+| **Outside content** | All the data that a client gets from a home or from a download link. See [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted). |
+| **Approval** | A decision that a person gives in the interface of a client or of a host. See [Three terms](/specification/0.2/security#three-terms) and, for the page runtime, [Approval](/specification/0.2/runtime#approval). |
+| **Change proposal** | A text that describes one change to this specification. Without the word "change", "Proposal" is the name of a [stage](#stages). See [the procedure for a change](/community/proposals). |
+
+## License
+
+The license of this specification is the Community Specification License 1.0. The project supplies these materials "as is". See [License](/community/license).

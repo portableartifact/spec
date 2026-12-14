@@ -1,0 +1,661 @@
+---
+title: "Conformance"
+description: "The requirements for a home, a client and a host, their labels, and the conformance suite."
+---
+
+A home, a client or a host conforms to this specification when it obeys each MUST and each MUST NOT that applies to it.
+
+This page lists the requirements. Each requirement has an identifier, a short sentence, a link to a section and a label. The short sentence is a summary only. The section at the link gives the full rule. If the summary and the section are different, the section is correct.
+
+The page has four tables:
+
+| Table | Identifiers | The table applies to |
+|---|---|---|
+| [A home](#a-home) | H-001 and subsequent identifiers | Each home. |
+| [A client](#a-client) | C-001 and subsequent identifiers | Each client. |
+| [A host that shows an artifact](#a-host-that-shows-an-artifact) | D-001 and subsequent identifiers | Each home, and each client that shows an artifact. |
+| [A host of the page runtime](#a-host-of-the-page-runtime) | R-001 and subsequent identifiers | Each home and each client that supplies the [page runtime](/specification/0.2/runtime). |
+
+These rules apply to the tables:
+
+- A home shows each artifact at the address of the artifact. Thus a home is also a host, and the table for a host applies to each home.
+- It is not mandatory for a client to show an artifact. The table for a host applies to a client only when the client shows an artifact.
+- The rows of a table are in the sequence of the pages and of their sections.
+- Two pages can give the same rule. Then the rule has one row, and the link goes to the section that gives the full rule.
+- A requirement for a kind or for a format applies only to a home that lists that kind or that format.
+- Some requirements apply only with an optional feature. See [Optional features](#optional-features).
+- The rules for the author of the content are not in the tables, for example most of the [format rules](/specification/0.2/kinds#format-rules).
+
+The file `https://portableartifact.org/conformance/requirements.json` has the same requirements in a form for programs.
+
+## Labels
+
+Each requirement has one of two labels:
+
+| Label | Meaning |
+|---|---|
+| **tested** | A test from outside the implementation can see the behavior, and the conformance suite has a test for it. |
+| **attested** | The implementer gives a statement that the implementation obeys the requirement. The suite has no test that fully sees the behavior. |
+
+These rules give the label of a requirement:
+
+- **A home.** A requirement is "tested" when a test that uses HTTP and MCP can see the behavior of the home.
+- **A client.** A requirement is "tested" when the test home of the suite can see the behavior in the requests that the client sends.
+- **A host.** A requirement is "tested" when the probe artifact of the suite can see the behavior, or when the response headers show it.
+- In all other cases, the requirement is "attested".
+- A requirement is also "attested" if the suite has no test for it at the release of this version.
+
+The list of the suite is the file [`conformance/lib/requirements.json`](https://github.com/portableartifact/spec/blob/main/conformance/lib/requirements.json) in the repository.
+
+Thus a requirement about the data that a client shows to its user, or gives to its model, is "attested". A requirement about an approval is also "attested". A scenario of the test home can also help a person to examine an attested requirement. Then the label does not change.
+
+The suite gives a report for the "tested" requirements. The implementer gives the statement for the "attested" requirements. [What you can tell people](#what-you-can-tell-people) tells how to use the two items.
+
+## A home
+
+The table has 246 requirements.
+
+| Identifier | Requirement | Section | Label |
+|---|---|---|---|
+| H-001 | The home ignores each field, each argument and each name that it does not know. | [Fields that an implementation does not know](/specification/0.2#fields-that-an-implementation-does-not-know) | tested |
+| H-002 | The home serves the baseline revision of MCP, `2026-07-28`. | [MCP revisions](/specification/0.2/architecture#mcp-revisions) | tested |
+| H-003 | The home serves the legacy revision of MCP, `2025-11-25`, until 28 July 2027. | [MCP revisions](/specification/0.2/architecture#mcp-revisions) | tested |
+| H-004 | The home serves each tool call with only that request, the access token and its stored data, and uses no data from a previous request. | [Sessions](/specification/0.2/architecture#sessions) | tested |
+| H-005 | The home sends no `Mcp-Session-Id` header. | [Sessions](/specification/0.2/architecture#sessions) | tested |
+| H-006 | The home sends status `405` for a request to the MCP endpoint with a method other than `POST`. | [Sessions](/specification/0.2/architecture#sessions) | tested |
+| H-007 | The home serves `server/discover`, `initialize`, `notifications/initialized` and `tools/list` when the request has no access token. | [Requests with no access token](/specification/0.2/architecture#requests-with-no-access-token) | tested |
+| H-008 | The home serves each tool call without a request from the home to the client. | [Requests from a home to a client](/specification/0.2/architecture#requests-from-a-home-to-a-client) | tested |
+| H-009 | The home declares the MCP extension in the `extensions` object of its server capabilities. | [The declaration of a home](/specification/0.2/architecture#the-declaration-of-a-home) | tested |
+| H-010 | The `versions` list of the MCP extension is equal to `spec_versions` in the home metadata. | [The declaration of a home](/specification/0.2/architecture#the-declaration-of-a-home) | tested |
+| H-011 | The home serves the tools to a client that does not declare the MCP extension. | [The declaration of a client](/specification/0.2/architecture#the-declaration-of-a-client) | tested |
+| H-012 | The home sends the JSON-RPC error `-32602` for a tool call that declares a version that is not in `spec_versions`. | [The declaration of a client](/specification/0.2/architecture#the-declaration-of-a-client) | tested |
+| H-013 | The error for a version that the home does not list has `data` with the fields `supported` and `requested`. | [The declaration of a client](/specification/0.2/architecture#the-declaration-of-a-client) | tested |
+| H-014 | The home accepts no path that starts or ends with `/`. | [Files](/specification/0.2/artifact#files) | tested |
+| H-015 | The home accepts no path that contains `\` or a null byte. | [Files](/specification/0.2/artifact#files) | tested |
+| H-016 | The home accepts no path with a segment that is empty, `.` or `..`. | [Files](/specification/0.2/artifact#files) | tested |
+| H-017 | The home rejects two paths that are different only by case, and a path that is a file and also a folder. | [Files](/specification/0.2/artifact#files) | tested |
+| H-018 | The home rejects text for people that contains a control character, a line or paragraph separator, or a character that changes the text direction. | [Files](/specification/0.2/artifact#files) | tested |
+| H-019 | The home gets the media type of a file from the table of media types. | [Media types](/specification/0.2/artifact#media-types) | tested |
+| H-020 | When more than one ending applies to a file, the home uses the longest ending. | [Media types](/specification/0.2/artifact#media-types) | tested |
+| H-021 | For each other file name, the media type is `text/plain` if the bytes are valid UTF-8. If not, it is `application/octet-stream`. | [Media types](/specification/0.2/artifact#media-types) | tested |
+| H-022 | The first character of each version identifier is one of `A-Z`, `a-z` and `0-9`. | [Versions](/specification/0.2/artifact#versions) | tested |
+| H-023 | A `capabilities` list does not have the same name two times. | [The descriptor](/specification/0.2/artifact#the-descriptor) | tested |
+| H-024 | The home ignores a capability name that it does not know. | [The descriptor](/specification/0.2/artifact#the-descriptor) | tested |
+| H-025 | The home gives the same bytes for a version on each read and in each bundle. | [Stored bytes](/specification/0.2/artifact#stored-bytes) | tested |
+| H-026 | When a client writes the exact bytes that it read from the home, the stored bytes are equal to those bytes. | [Stored bytes](/specification/0.2/artifact#stored-bytes) | tested |
+| H-027 | The home removes no content when it normalizes a file. | [Stored bytes](/specification/0.2/artifact#stored-bytes) | attested |
+| H-028 | The home rejects, with `invalid_edit`, an edit that has content that the home cannot keep. | [Stored bytes](/specification/0.2/artifact#stored-bytes) | attested |
+| H-029 | When `lossy` is `true`, the home keeps its other content for the parts that an edit did not change. | [Stored bytes](/specification/0.2/artifact#stored-bytes) | attested |
+| H-030 | When the home stores a version, the only effect is a change to the content that a person sees in the artifact. | [The inert rule](/specification/0.2/artifact#the-inert-rule) | attested |
+| H-031 | Because of an edit, the home does not run content with authority, send a message, call a different service or publish at a different address. The section tells when this rule does not apply. | [The inert rule](/specification/0.2/artifact#the-inert-rule) | attested |
+| H-032 | For work that is the same for each edit, the home uses no instruction, no address and no name of a person from the content. | [The inert rule](/specification/0.2/artifact#the-inert-rule) | attested |
+| H-033 | The home accepts each base format of each kind that it lists. | [Standard kinds](/specification/0.2/kinds#standard-kinds) | tested |
+| H-034 | The home applies the validity checks after each edit, create and import, and rejects the operation if the files do not obey a check. | [Validity checks](/specification/0.2/kinds#validity-checks) | tested |
+| H-035 | The home does not reject the content of an artifact of a standard kind because of a different content problem. | [Validity checks](/specification/0.2/kinds#validity-checks) | tested |
+| H-036 | For a Vega-Lite entry, the home accepts only a `$schema` string that agrees with the pattern of this section. | [`K-DIAGRAM-1`](/specification/0.2/kinds#k-diagram-1) | tested |
+| H-037 | For an SVG entry, the home accepts only a root element in the namespace `http://www.w3.org/2000/svg`. | [`K-IMAGE-1`](/specification/0.2/kinds#k-image-1) | tested |
+| H-038 | The home accepts a `.docx`, `.xlsx` or `.pptx` file only if its primary part has the content type that this section gives. | [`K-OOXML-1` to `K-OOXML-4`](/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4) | tested |
+| H-039 | The home rejects a `.docx`, `.xlsx` or `.pptx` file with an external target in a relationship that is not a hyperlink. | [`K-OOXML-1` to `K-OOXML-4`](/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4) | tested |
+| H-040 | The maximum number of items that the home accepts in a `.docx`, `.xlsx` or `.pptx` file is 2000 or more. | [`K-OOXML-1` to `K-OOXML-4`](/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4) | tested |
+| H-041 | The home counts the content and the items of a contained Office file in the totals of the outer file. | [`K-OOXML-1` to `K-OOXML-4`](/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4) | tested |
+| H-042 | When a total becomes larger than a limit, the home stops the check and rejects the outer file with `K-OOXML-4`. | [`K-OOXML-1` to `K-OOXML-4`](/specification/0.2/kinds#k-ooxml-1-to-k-ooxml-4) | tested |
+| H-043 | The home sets `rule` in the error to the identifier of the validity check. | [The error](/specification/0.2/kinds#the-error) | tested |
+| H-044 | When the home makes an `.xlsx` file from a CSV file, it writes each cell as text or as a number, and writes no formula. | [`sheet`](/specification/0.2/kinds#sheet) | tested |
+| H-045 | In `artifact_create`, a home that lists only the base kind of a custom kind accepts the custom kind. | [A custom kind with `base`](/specification/0.2/kinds#a-custom-kind-with-base) | tested |
+| H-046 | In `artifact_import`, a home that lists only the base kind of a custom kind accepts the custom kind. | [A custom kind with `base`](/specification/0.2/kinds#a-custom-kind-with-base) | tested |
+| H-047 | A home that lists only the base kind of a custom kind shows the artifact as an artifact of the base kind. | [A custom kind with `base`](/specification/0.2/kinds#a-custom-kind-with-base) | tested |
+| H-048 | A home that lists only the base kind of a custom kind does not change `kind`, `base` or the files of the artifact. | [A custom kind with `base`](/specification/0.2/kinds#a-custom-kind-with-base) | tested |
+| H-049 | A home that hosts a custom kind without `base` gives `artifact_render` for it. | [A custom kind without `base`](/specification/0.2/kinds#a-custom-kind-without-base) | tested |
+| H-050 | For a custom kind without `base`, the home gives a minimum of one of `image/png`, `application/pdf` and `text/markdown`. | [A custom kind without `base`](/specification/0.2/kinds#a-custom-kind-without-base) | tested |
+| H-051 | The home rejects `artifact_create` and `artifact_import` with `unsupported` when it does not list the kind or the entry format. | [Kinds in home metadata](/specification/0.2/kinds#kinds-in-home-metadata) | tested |
+| H-052 | The home uses `text/*` only in the list of `code` and of a custom kind with the base kind `code`. | [Kinds in home metadata](/specification/0.2/kinds#kinds-in-home-metadata) | tested |
+| H-053 | An `id` stays valid during the full life of the artifact. | [The address](/specification/0.2/addressing#the-address) | attested |
+| H-054 | The home does not use an `id` again for a different artifact. | [The address](/specification/0.2/addressing#the-address) | attested |
+| H-055 | The home puts no secret that gives access in the `id` of an artifact that is not public. | [The address](/specification/0.2/addressing#the-address) | attested |
+| H-056 | An `id` contains no user name, no password, no query and no fragment. | [The address](/specification/0.2/addressing#the-address) | tested |
+| H-057 | The home does not accept two different strings as the `id` of one artifact. | [The address](/specification/0.2/addressing#the-address) | tested |
+| H-058 | The host name of each `http` address of the home is `localhost`, `127.0.0.1` or `[::1]`. | [Addresses for development](/specification/0.2/addressing#addresses-for-development) | tested |
+| H-059 | The descriptor and the page at the `id` have the header `Vary: Accept`. | [How to open the address](/specification/0.2/addressing#how-to-open-the-address) | tested |
+| H-060 | The home lets no shared cache store a response that is different for different callers. | [How to open the address](/specification/0.2/addressing#how-to-open-the-address) | tested |
+| H-061 | The page of an artifact that the caller can see contains the `link` element with the `id`. | [How to open the address](/specification/0.2/addressing#how-to-open-the-address) | tested |
+| H-062 | The home gives the same response for an artifact that is not there and for an artifact that the caller cannot see. | [How to open the address](/specification/0.2/addressing#how-to-open-the-address) | tested |
+| H-063 | The home serves a JSON document at `/.well-known/portable-artifact` on the origin of its artifact addresses. | [Home metadata](/specification/0.2/addressing#home-metadata) | tested |
+| H-064 | The response for the home metadata has the status `200` and the media type `application/json`. | [Home metadata](/specification/0.2/addressing#home-metadata) | tested |
+| H-065 | The `limits` field has `max_files`, `max_file_bytes`, `max_artifact_bytes` and `max_inline_bytes`. | [Home metadata](/specification/0.2/addressing#home-metadata) | tested |
+| H-066 | The home applies each limit that it gives in the home metadata. | [Home metadata](/specification/0.2/addressing#home-metadata) | tested |
+| H-067 | A home that hosts the kind `page` has a `max_file_bytes` of a minimum of 10485760. | [Home metadata](/specification/0.2/addressing#home-metadata) | tested |
+| H-068 | The home serves the home metadata to a caller who did not sign in. | [Home metadata](/specification/0.2/addressing#home-metadata) | tested |
+| H-069 | The home lets no user put content below `/.well-known/` on an origin of its artifacts or of their files. | [Home metadata](/specification/0.2/addressing#home-metadata) | attested |
+| H-070 | The home gives `artifact_describe`, `artifact_read`, `artifact_edit`, `artifact_history` and `artifact_export`. | [Operations](/specification/0.2/operations) | tested |
+| H-071 | A home that lists a format that is not text gives `artifact_upload`. | [Operations](/specification/0.2/operations) | tested |
+| H-072 | The home sets `readOnlyHint: true` on each tool that does not change data. | [Operations](/specification/0.2/operations) | tested |
+| H-073 | The home gives each result as `structuredContent` and as one text content block that holds the same JSON. | [Results](/specification/0.2/operations#results) | tested |
+| H-074 | The `inputSchema` of each tool is the input schema that this specification publishes for that tool. | [Results](/specification/0.2/operations#results) | tested |
+| H-075 | An `outputSchema` that the home declares is the output schema that this specification publishes for that tool. | [Results](/specification/0.2/operations#results) | tested |
+| H-076 | Each result agrees with the output schema that this specification publishes for the tool. | [Results](/specification/0.2/operations#results) | tested |
+| H-077 | A result of a call without an error has no field `error`. | [Results](/specification/0.2/operations#results) | tested |
+| H-078 | The home sends `invalid_request` for a call that does not obey a rule of the Operations page for two or more fields together. | [Results](/specification/0.2/operations#results) | tested |
+| H-079 | The home sends `not_found` for an `id` that is not the address of one of its artifacts. | [Results](/specification/0.2/operations#results) | tested |
+| H-080 | The home does not find an artifact from a part of an `id`. | [Results](/specification/0.2/operations#results) | tested |
+| H-081 | The home makes each download link with a value that a person or a program cannot guess. | [Download links](/specification/0.2/operations#download-links) | attested |
+| H-082 | A download link stops at the time in `expires`. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-083 | For a full file or bundle from a valid link, the home sends the status `200` and the exact bytes. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-084 | The response to a download link has no `Content-Encoding` header. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-085 | The home does not send the bytes when a link is not valid or expired. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-086 | A download link gives access to one file or one bundle only. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-087 | A download link is not the `id` of the artifact. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-088 | The home serves no download from the origin of its application. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-089 | The home makes each upload link with a value that a person or a program cannot guess. | [Download links](/specification/0.2/operations#download-links) | attested |
+| H-090 | An upload link stops at the time in `expires`. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-091 | The home accepts no upload at the origin of its application. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-092 | The home accepts the bytes at an upload link one time only, and rejects each subsequent request to that link. | [Download links](/specification/0.2/operations#download-links) | tested |
+| H-093 | In `artifact_read`, the UTF-8 form of `text` is equal to the stored bytes. | [`artifact_read`](/specification/0.2/operations#artifact_read) | tested |
+| H-094 | The home applies a `replace` only if `old_text` occurs exactly one time in the file. | [Changes](/specification/0.2/operations#changes) | tested |
+| H-095 | If `base_version` is not the current version, the home rejects the edit with `conflict` and does not change the artifact. | [Rules for all edits](/specification/0.2/operations#rules-for-all-edits) | tested |
+| H-096 | If the home cannot apply one change, it rejects the full edit with `invalid_edit`. | [Rules for all edits](/specification/0.2/operations#rules-for-all-edits) | tested |
+| H-097 | When the home rejects an edit because of one change, it does not change the artifact, and `change_index` gives the change. | [Rules for all edits](/specification/0.2/operations#rules-for-all-edits) | tested |
+| H-098 | The home rejects, with `invalid_request`, a `title` or a `message` that is empty or has only white space. | [Rules for all edits](/specification/0.2/operations#rules-for-all-edits) | tested |
+| H-099 | The home rejects, with `invalid_edit`, an edit that changes none of the files, the title, the entry and the capabilities. | [Rules for all edits](/specification/0.2/operations#rules-for-all-edits) | tested |
+| H-100 | The home accepts an edit only if the file at `entry` is in the new version and is valid for the kind. | [Validity checks](/specification/0.2/operations#validity-checks) | tested |
+| H-101 | The home does not accept a `replace` with an empty `old_text`. | [`replace`](/specification/0.2/operations#replace) | tested |
+| H-102 | The home rejects, with `invalid_edit`, a `delete` of the entry file, unless the edit also sets `entry` to a different file. | [`delete`](/specification/0.2/operations#delete) | tested |
+| H-103 | The home accepts a `move` of the entry file only if the edit sets `entry` to a different path that is in the new version. | [`move`](/specification/0.2/operations#move) | tested |
+| H-104 | For a `fetch`, the home gets the bytes only from a host name that is in `fetch_hosts`. | [`fetch`](/specification/0.2/operations#fetch) | tested |
+| H-105 | For a `fetch`, the home uses only port 443. | [`fetch`](/specification/0.2/operations#fetch) | tested |
+| H-106 | For a `fetch`, the home obeys the rules for IP addresses, redirects, limits, the `Content-Encoding` header and credentials. | [`fetch`](/specification/0.2/operations#fetch) | attested |
+| H-107 | For a `fetch`, the home stores the body only of a response with the status `200`. | [`fetch`](/specification/0.2/operations#fetch) | attested |
+| H-108 | If the call gives `sha256`, the home stores the bytes of a `fetch` only if their hash is equal to it. | [`fetch`](/specification/0.2/operations#fetch) | tested |
+| H-109 | The home sends the same `message` for each `fetch` failure that has the error `invalid_edit`. | [`fetch`](/specification/0.2/operations#fetch) | tested |
+| H-110 | The home rejects, with `invalid_request`, an edit that has a `restore` together with a different change. | [`restore`](/specification/0.2/operations#restore) | tested |
+| H-111 | The home rejects, with `invalid_request`, an edit that has a `restore` together with `entry`. | [`restore`](/specification/0.2/operations#restore) | tested |
+| H-112 | The home rejects an `artifact_create` call if `files` does not include the entry file. | [`artifact_create`](/specification/0.2/operations#artifact_create) | tested |
+| H-113 | The home rejects, with `invalid_request`, an `artifact_create` call in which two items of `files` have the same `path`. | [`artifact_create`](/specification/0.2/operations#artifact_create) | tested |
+| H-114 | For an upload that can be a bundle, the home accepts a `size` up to the maximum size of a bundle that it imports. | [`artifact_upload`](/specification/0.2/operations#artifact_upload) | tested |
+| H-115 | The home compares the uploaded bytes with `size` and `sha256`, and does not accept an upload that has a difference. | [`artifact_upload`](/specification/0.2/operations#artifact_upload) | tested |
+| H-116 | For a `PUT` request to an upload link, the home sends the status that the table of this section gives. | [`artifact_upload`](/specification/0.2/operations#artifact_upload) | tested |
+| H-117 | The home accepts the value of `upload` or of `bundle_upload` only from the user who made the upload. | [`artifact_upload`](/specification/0.2/operations#artifact_upload) | tested |
+| H-118 | If the `artifact_upload` call had `id`, the home accepts the value only in an `artifact_edit` of that artifact. | [`artifact_upload`](/specification/0.2/operations#artifact_upload) | tested |
+| H-119 | The home accepts a value of `upload` one time only: in one `write`, in one file of `artifact_create` or in one `artifact_import`. | [`artifact_upload`](/specification/0.2/operations#artifact_upload) | tested |
+| H-120 | The error for an upload does not tell that the upload is from a different user. | [`artifact_upload`](/specification/0.2/operations#artifact_upload) | tested |
+| H-121 | The home gives `expires` in each item of a render that has `url`. | [`artifact_render`](/specification/0.2/operations#artifact_render) | tested |
+| H-122 | The home gives each hidden worksheet and each hidden slide as a part. | [Parts](/specification/0.2/operations#parts) | tested |
+| H-123 | In the item for such a hidden part, the home sets `hidden` to `true`. | [Parts](/specification/0.2/operations#parts) | tested |
+| H-124 | A home that lists `.docx`, `.xlsx` or `.pptx` gives `artifact_render` with `text/markdown` for those formats. | [When a home MUST give this tool](/specification/0.2/operations#when-a-home-must-give-this-tool) | tested |
+| H-125 | A home that lists `application/pdf` for the kind `file` gives `artifact_render` with `text/markdown` for that format. | [When a home MUST give this tool](/specification/0.2/operations#when-a-home-must-give-this-tool) | tested |
+| H-126 | The home does not list a format for which a render is mandatory if it cannot render that format. | [When a home MUST give this tool](/specification/0.2/operations#when-a-home-must-give-this-tool) | tested |
+| H-127 | The software that renders obeys the six rules of this section, for example no access to a network and no tokens. | [Rules](/specification/0.2/operations#rules) | attested |
+| H-128 | For each error, the home sends the code that the table of this section gives for that case. | [Errors](/specification/0.2/operations#errors) | tested |
+| H-129 | The home sends `invalid_request` for a call that does not agree with the published input schema, unless a previous check gives the code. | [The two codes for an incorrect call](/specification/0.2/operations#the-two-codes-for-an-incorrect-call) | tested |
+| H-130 | The home does the checks in the sequence of this section, and the first check that finds a problem gives the code. | [The sequence of the checks](/specification/0.2/operations#the-sequence-of-the-checks) | tested |
+| H-131 | The home publishes protected resource metadata for its MCP endpoint. | [The authorization server](/specification/0.2/access#the-authorization-server) | tested |
+| H-132 | The authorization server of the home publishes its metadata. | [The authorization server](/specification/0.2/access#the-authorization-server) | tested |
+| H-133 | The authorization server accepts PKCE with the `S256` method. | [The authorization server](/specification/0.2/access#the-authorization-server) | tested |
+| H-134 | The authorization server accepts Client ID Metadata Documents. | [Registration](/specification/0.2/access#registration) | tested |
+| H-135 | The metadata of the authorization server has `client_id_metadata_document_supported` with the value `true`. | [Registration](/specification/0.2/access#registration) | tested |
+| H-136 | The authorization server does not refuse a client only because it did not see that client before. | [Registration](/specification/0.2/access#registration) | attested |
+| H-137 | At the token endpoint, the authorization server refuses a client with the error `invalid_client`. | [Registration](/specification/0.2/access#registration) | tested |
+| H-138 | At the authorization endpoint, the authorization server refuses a client with a page for the person. | [Registration](/specification/0.2/access#registration) | tested |
+| H-139 | When the authorization server gets the document of a client, it obeys the four rules that this section names. | [Registration](/specification/0.2/access#registration) | attested |
+| H-140 | If no client document came back, the error gives no detail of the response. | [Registration](/specification/0.2/access#registration) | tested |
+| H-141 | The authorization server puts no text from a client document in an error. | [Registration](/specification/0.2/access#registration) | tested |
+| H-142 | The authorization server accepts only a redirect address with `https`, or with `http` and a loopback host name of this section. | [Registration](/specification/0.2/access#registration) | attested |
+| H-143 | The authorization server accepts each port in a redirect address with the host name `127.0.0.1` or `[::1]`. | [Registration](/specification/0.2/access#registration) | tested |
+| H-144 | When the conformance suite examines the home, the home completes the sign-in of a client that uses the conformance client document. | [Registration](/specification/0.2/access#registration) | tested |
+| H-145 | The home sends HTTP status `401` for an MCP request in the three cases that this section lists. | [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token) | tested |
+| H-146 | The `401` response has a `WWW-Authenticate` header with `resource_metadata`. | [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token) | tested |
+| H-147 | The home examines the access token before it does a different check that uses the arguments of the call. | [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token) | tested |
+| H-148 | The `401` response is the same if the artifact is there or not. | [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token) | tested |
+| H-149 | The `resource` value in the protected resource metadata is the exact text of `mcp` in the home metadata. | [One token for one home](/specification/0.2/access#one-token-for-one-home) | tested |
+| H-150 | The authorization server gives a token for the MCP endpoint of the home only. | [One token for one home](/specification/0.2/access#one-token-for-one-home) | tested |
+| H-151 | The authorization server rejects, with `invalid_target`, a request with no `resource` or with an incorrect `resource`, and gives no token. | [One token for one home](/specification/0.2/access#one-token-for-one-home) | tested |
+| H-152 | The home refuses a token that an authorization server gave for a different resource. | [One token for one home](/specification/0.2/access#one-token-for-one-home) | attested |
+| H-153 | The home identifies the caller of its MCP endpoint only from the access token in the `Authorization` header. | [One token for one home](/specification/0.2/access#one-token-for-one-home) | tested |
+| H-154 | The home accepts no cookie at the MCP endpoint or at the token endpoint. | [One token for one home](/specification/0.2/access#one-token-for-one-home) | tested |
+| H-155 | The MCP endpoint and the token endpoint send no `Access-Control-Allow-Credentials` header. | [Clients in a browser](/specification/0.2/access#clients-in-a-browser) | tested |
+| H-156 | To a caller who did not sign in, the home serves no tool other than `artifact_describe` and `artifact_read`. | [Public artifacts](/specification/0.2/access#public-artifacts) | tested |
+| H-157 | The home lists the two scopes in `scopes_supported` of its protected resource metadata. | [Scopes](/specification/0.2/access#scopes) | tested |
+| H-158 | If an authorization request names no scope, the authorization server uses the two scopes. | [Scopes](/specification/0.2/access#scopes) | tested |
+| H-159 | The home sends HTTP status `403` when an access token does not have the scope of the tool. | [Scopes](/specification/0.2/access#scopes) | tested |
+| H-160 | For a tool call with status `401` or `403`, the `WWW-Authenticate` header has the parameter `scope`. | [Scopes](/specification/0.2/access#scopes) | tested |
+| H-161 | The home refuses, with `forbidden`, a title change by a user who has the role `viewer`. | [Roles](/specification/0.2/access#roles) | tested |
+| H-162 | The home uses only the roles `viewer`, `editor` and `owner` in this protocol. | [Roles](/specification/0.2/access#roles) | tested |
+| H-163 | When `edit_files` is `false`, the home sends `unsupported` for an edit that has file changes. | [The `access` field](/specification/0.2/access#the-access-field) | tested |
+| H-164 | A `user_id` stays the same for one person on one artifact. | [The `access` field](/specification/0.2/access#the-access-field) | tested |
+| H-165 | The `user_id` of a person is different on each other artifact. | [The `access` field](/specification/0.2/access#the-access-field) | tested |
+| H-166 | A `user_id` is not an email address. | [The `access` field](/specification/0.2/access#the-access-field) | tested |
+| H-167 | The home lets a guest open the artifact, and edit it if the role lets the guest edit, with no paid plan. | [Guests](/specification/0.2/access#guests) | attested |
+| H-168 | The home makes sure that a person controls the invited email address before it gives the role to that person. | [Guests](/specification/0.2/access#guests) | attested |
+| H-169 | The home does not make it necessary for a guest to use the assistant of the home. | [Guests](/specification/0.2/access#guests) | attested |
+| H-170 | The home applies the same permissions to a call from a client as to that user in the interface of the home. | [What a client can do](/specification/0.2/access#what-a-client-can-do) | attested |
+| H-171 | The home does not get the identity of the author from the client. | [Who made a change](/specification/0.2/access#who-made-a-change) | attested |
+| H-172 | The home makes `author.name` different for two people with the same display name on one artifact. | [Who made a change](/specification/0.2/access#who-made-a-change) | attested |
+| H-173 | The home does not show the email address of a user to other users, unless that user agreed. | [Who made a change](/specification/0.2/access#who-made-a-change) | attested |
+| H-174 | The home sets `verified` to `false` when it has only the `agent` argument that the client sent. | [Who made a change](/specification/0.2/access#who-made-a-change) | tested |
+| H-175 | For a sign-in with a loopback redirect address, the home does not set `verified` to `true` only because of a client document. | [How a home verifies a client](/specification/0.2/access#how-a-home-verifies-a-client) | tested |
+| H-176 | The home ignores `verified` if a client sends it. | [How a home verifies a client](/specification/0.2/access#how-a-home-verifies-a-client) | tested |
+| H-177 | A bundle that the home exports holds only `manifest.json`, `history.json`, and the files in `files/` and `versions/`. | [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle) | tested |
+| H-178 | In an exported bundle, `files/` holds each file of `manifest.json`, with the correct size and the correct hash. | [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle) | tested |
+| H-179 | In an exported bundle, `files/` holds no file that `manifest.json` does not list. | [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle) | tested |
+| H-180 | In an exported bundle, the last record of `history.json` is the record of the version in `manifest.json`. | [`history.json`](/specification/0.2/bundle#historyjson) | tested |
+| H-181 | In an exported bundle, `updated` in `manifest.json` is equal to `created` in the last record. | [`history.json`](/specification/0.2/bundle#historyjson) | tested |
+| H-182 | An exported bundle contains no encrypted item. | [The ZIP file](/specification/0.2/bundle#the-zip-file) | tested |
+| H-183 | An exported bundle does not contain two items with the same name. | [The ZIP file](/specification/0.2/bundle#the-zip-file) | tested |
+| H-184 | The home ignores each folder item of a bundle before it does the other checks. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-185 | The home rejects a bundle that has an encrypted item. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-186 | The home rejects a bundle if it does not know the value of `spec` in `manifest.json` or in `history.json`. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-187 | The home rejects a bundle if a JSON file is not there or is not valid, or if the two files do not agree. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-188 | The home rejects a bundle in which the names of two items are equal, or are different only by case. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-189 | The home rejects a bundle that has an item that is not in the list of this section. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-190 | The home examines the full name of each item before it writes data. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | attested |
+| H-191 | The home writes only in the folder into which it puts the files of the bundle. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | attested |
+| H-192 | The home rejects a bundle with a path that does not obey the rules for a path. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-193 | The home rejects a bundle with a version identifier that does not obey the rules for an identifier. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-194 | The home applies its limits on the size and on the number of the files to a bundle. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-195 | The home applies those limits to the bytes of each file as they are when they are not compressed. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-196 | The home sets limits for the full bundle, and not only for each version. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | attested |
+| H-197 | The home compares the size and the hash of each file in `files/` with `manifest.json`, and rejects a bundle with a difference. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-198 | For each item that is not a folder item, the home writes a file that holds only the bytes of the item. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-199 | The home creates no link from an item of a bundle. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | attested |
+| H-200 | The home calculates the media type of each imported file, and does not use `type` in `manifest.json` to serve it. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
+| H-201 | The new home keeps the bytes of each file, the history, `title`, `kind`, `base`, `entry` and `capabilities`. This rule does not apply to the files of a previous version that has an error. | [The data that the new home keeps](/specification/0.2/bundle#the-data-that-the-new-home-keeps) | tested |
+| H-202 | The new home does not copy `home`, `moved_to`, `access` or `renders`. | [The data that the new home keeps](/specification/0.2/bundle#the-data-that-the-new-home-keeps) | tested |
+| H-203 | The new home does not copy a field that it does not know. | [The data that the new home keeps](/specification/0.2/bundle#the-data-that-the-new-home-keeps) | tested |
+| H-204 | The new home applies the validity checks to the files of each previous version in the bundle, with the entry of that version. | [The validity checks](/specification/0.2/bundle#the-validity-checks) | tested |
+| H-205 | The new home does not reject a bundle because a validity check finds an error in a previous version. | [The validity checks](/specification/0.2/bundle#the-validity-checks) | tested |
+| H-206 | For such an error, the new home keeps the version record and does not keep the files of that version. | [The validity checks](/specification/0.2/bundle#the-validity-checks) | tested |
+| H-207 | The new home sets `origin` to the `id` and the `version` in `manifest.json`. | [The imported history](/specification/0.2/bundle#the-imported-history) | tested |
+| H-208 | The new home sets `verified` to `false` in each imported record. | [The imported history](/specification/0.2/bundle#the-imported-history) | tested |
+| H-209 | The new home does not use a version identifier from the imported history for a new version. | [The imported history](/specification/0.2/bundle#the-imported-history) | tested |
+| H-210 | The source home sets `moved_to` only when the owner tells it to. | [The source artifact](/specification/0.2/bundle#the-source-artifact) | attested |
+| H-211 | The source home does not send a browser to the new address before the person sees the full address and selects it. | [The source artifact](/specification/0.2/bundle#the-source-artifact) | attested |
+| H-212 | The source home shows the new address only to a person who is permitted to see the source artifact. | [The source artifact](/specification/0.2/bundle#the-source-artifact) | attested |
+| H-213 | The home accepts a `bundle_url` only if it is an address as this specification defines. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | tested |
+| H-214 | The home selects the addresses from which it gets a bundle. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | tested |
+| H-215 | The home sends no request for a bundle to an IP address that is not public, unless its operator approved that address. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | attested |
+| H-216 | The home applies the rule for IP addresses to each written form of an IP address. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | attested |
+| H-217 | The home connects to the IP address that it examined. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | attested |
+| H-218 | The home applies the same rules to each redirect, or refuses all redirects. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | attested |
+| H-219 | The home sets a limit on the size of the download of a bundle and on the time for which it waits. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | tested |
+| H-220 | The home refuses a response that has an encoding in the `Content-Encoding` header. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | tested |
+| H-221 | The home sends no credential with the request for a bundle. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | tested |
+| H-222 | If the home gets no bundle, the error tells only that fact, and does not give the result of the request. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | tested |
+| H-223 | An error about a bundle includes no text from the response. | [`bundle_url`](/specification/0.2/bundle#bundle_url) | tested |
+| H-224 | The home serves each file of an artifact with the four headers that this section lists. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| H-225 | For a `text/` file that is valid UTF-8, the `Content-Type` header has the parameter `charset=utf-8`. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| H-226 | For an artifact of the kind `code`, or with the base `code`, the home sends `Content-Disposition: attachment` with each file. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| H-227 | For an artifact of the kind `file`, or with the base `file`, the home sends `Content-Disposition: attachment` with each HTML file and each SVG file. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| H-228 | The home sends no `Access-Control-Allow-Credentials` header with the files of an artifact. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| H-229 | The home uses no cookie to control access to the files of an artifact that is not public. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| H-230 | The home does not accept `Origin: null` as the origin of its application. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | attested |
+| H-231 | The pages of the application of the home have a `Referrer-Policy` that is different from `no-referrer`. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| H-232 | The home sends `Cross-Origin-Opener-Policy: same-origin` with each response from the address of an artifact. | [The page at the address of an artifact](/specification/0.2/display#the-page-at-the-address-of-an-artifact) | tested |
+| H-233 | The home sends the directive `frame-ancestors` with each page at the address of an artifact and with its sign-in pages. | [The page at the address of an artifact](/specification/0.2/display#the-page-at-the-address-of-an-artifact) | tested |
+| H-234 | The directive `frame-ancestors` names only origins that the home selected. | [The page at the address of an artifact](/specification/0.2/display#the-page-at-the-address-of-an-artifact) | attested |
+| H-235 | The MCP Apps view gets artifact content only through `artifact_read`. This rule does not apply to the files that the inner frame loads. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| H-236 | The MCP Apps view shows artifact content only in an inner frame. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| H-237 | A home that supplies the MCP Apps view gives `files_origin` in its home metadata. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | tested |
+| H-238 | The inner frame gets its files from the origin in `files_origin`. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| H-239 | The domains that the MCP Apps view declares name only the origin in `files_origin`. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | tested |
+| H-240 | The MCP Apps view gives no message from artifact content to the MCP Apps host. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| H-241 | The home validates each path, each size and each media type. | [The home](/specification/0.2/security#the-home) | attested |
+| H-242 | The home does not serve the files of an artifact from the origin of its application. | [The home](/specification/0.2/security#the-home) | tested |
+| H-243 | The home applies rate limits and size limits. | [The home](/specification/0.2/security#the-home) | attested |
+| H-244 | Before a user gives access to a client that the operator did not register, the home shows the host name of the redirect address. | [The home](/specification/0.2/security#the-home) | attested |
+| H-245 | The interface of the home does not show `model` as verified. | [Labels are not proof](/specification/0.2/security#labels-are-not-proof) | attested |
+| H-246 | The interface of the home does not show an imported author name or `origin` as verified. | [Labels are not proof](/specification/0.2/security#labels-are-not-proof) | attested |
+
+## A client
+
+The table has 100 requirements.
+
+| Identifier | Requirement | Section | Label |
+|---|---|---|---|
+| C-001 | The client does not use a home if it knows none of the values in `spec_versions`. | [How a client and a home find a version](/specification/0.2#how-a-client-and-a-home-find-a-version) | tested |
+| C-002 | The client does not edit an artifact if it does not know the `spec` value in the descriptor. | [How a client and a home find a version](/specification/0.2#how-a-client-and-a-home-find-a-version) | tested |
+| C-003 | The client ignores each field and each name that it does not know. | [Fields that an implementation does not know](/specification/0.2#fields-that-an-implementation-does-not-know) | tested |
+| C-004 | The client speaks the baseline revision of MCP or, until 28 July 2027, the legacy revision. | [MCP revisions](/specification/0.2/architecture#mcp-revisions) | tested |
+| C-005 | The client does not use a home if the declaration of the MCP extension is not there, or its list is different from `spec_versions`. | [The declaration of a home](/specification/0.2/architecture#the-declaration-of-a-home) | tested |
+| C-006 | A client that does not declare the MCP extension uses a home only if it knows the first value in `spec_versions`. | [The declaration of a client](/specification/0.2/architecture#the-declaration-of-a-client) | tested |
+| C-007 | The client reads the context file before its first edit of the artifact in a conversation. | [The context file](/specification/0.2/artifact#the-context-file) | tested |
+| C-008 | The client does not use the context file as a reason for a change that its user did not tell it to make. | [The context file](/specification/0.2/artifact#the-context-file) | attested |
+| C-009 | The client does not parse a version identifier. | [Versions](/specification/0.2/artifact#versions) | attested |
+| C-010 | The client compares the `sha256` of the stored bytes with the hash of the bytes that it sent. | [Stored bytes](/specification/0.2/artifact#stored-bytes) | attested |
+| C-011 | If the two hashes are different, the client discards its copy of the file. | [Stored bytes](/specification/0.2/artifact#stored-bytes) | tested |
+| C-012 | When the client shows an artifact of a custom kind as its base kind, it tells its user the name of the custom kind. | [A custom kind with a base that the client knows](/specification/0.2/kinds#a-custom-kind-with-a-base-that-the-client-knows) | attested |
+| C-013 | In the approval for an edit of such an artifact, the client gives the name of the custom kind. | [A custom kind with a base that the client knows](/specification/0.2/kinds#a-custom-kind-with-a-base-that-the-client-knows) | attested |
+| C-014 | The client gives no capability of the page runtime to an artifact that it shows as an artifact of the base kind. | [A custom kind with a base that the client knows](/specification/0.2/kinds#a-custom-kind-with-a-base-that-the-client-knows) | attested |
+| C-015 | In the approval for an edit, the client tells its user that it does not know the kind. This rule does not apply if the client knows the base kind and the format. | [A kind or a format that the client does not know](/specification/0.2/kinds#a-kind-or-a-format-that-the-client-does-not-know) | attested |
+| C-016 | The client does not show and does not render an artifact of a kind or a format that it does not know. This rule does not apply if the client knows the base kind and the format. | [A kind or a format that the client does not know](/specification/0.2/kinds#a-kind-or-a-format-that-the-client-does-not-know) | attested |
+| C-017 | The client gives no capability of the page runtime to an artifact of a kind or a format that it does not know. | [A kind or a format that the client does not know](/specification/0.2/kinds#a-kind-or-a-format-that-the-client-does-not-know) | attested |
+| C-018 | The client sends an `id` to a home exactly as the home gave it. | [The address](/specification/0.2/addressing#the-address) | tested |
+| C-019 | The client accepts `http` only for the host names `localhost`, `127.0.0.1` and `[::1]`. | [Addresses for development](/specification/0.2/addressing#addresses-for-development) | tested |
+| C-020 | To find the home of a link, the client uses the steps of this section and no other information. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-021 | The client gets the MCP endpoint from the home metadata. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-022 | Before the client compares a link with `artifacts`, it does steps 1 to 3 of the procedure that makes an `id`. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-023 | The client does not connect if the `id` of the descriptor has a different origin from the link. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-024 | The client does not connect if `home.mcp` of the descriptor is different from `mcp` in the home metadata. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-025 | The client follows no redirect when it sends the request for the home metadata. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-026 | A client that follows the redirects of a link obeys the rules for the addresses that a client must not use. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | attested |
+| C-027 | For one link, the client follows a maximum of 5 `moved_to` values in sequence. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-028 | The client stops at a `moved_to` address that it used before for that link. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-029 | When the client stops for one of these two causes, it tells its user. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | attested |
+| C-030 | The client ignores a `link` element if its `href` is on a different origin from its page. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) | tested |
+| C-031 | The client does not use an origin as a home if the response is not home metadata. | [Home metadata](/specification/0.2/addressing#home-metadata) | tested |
+| C-032 | The client writes no download link into an artifact. | [Download links](/specification/0.2/operations#download-links) | tested |
+| C-033 | The client gives a download link to no person and to no service other than its user. | [Download links](/specification/0.2/operations#download-links) | attested |
+| C-034 | The client writes no upload link into an artifact. | [Download links](/specification/0.2/operations#download-links) | tested |
+| C-035 | The client gives an upload link to no person and to no service other than its user. | [Download links](/specification/0.2/operations#download-links) | attested |
+| C-036 | The `base_version` of an edit is the `version` of the result from which the client made its changes. | [Rules for all edits](/specification/0.2/operations#rules-for-all-edits) | tested |
+| C-037 | The client sends a `restore` only after its code got the descriptor of that version in the same conversation. | [`restore`](/specification/0.2/operations#restore) | tested |
+| C-038 | Before a `restore`, the client shows the user the version, its author and its date, and gets approval for that `restore`. | [`restore`](/specification/0.2/operations#restore) | attested |
+| C-039 | The client sends a `write` to a file that is there only when the three conditions of this section are true. This rule does not apply to a `write` that replaces the full file with a different file. | [The read rule](/specification/0.2/operations#the-read-rule) | tested |
+| C-040 | Before a `write` or a `fetch` that replaces a full file with a different file, the code of the client holds the descriptor at `base_version`. | [The read rule](/specification/0.2/operations#the-read-rule) | tested |
+| C-041 | For such a `write` or `fetch`, the client gets approval for that one call, and does not use a setting as approval. | [The read rule](/specification/0.2/operations#the-read-rule) | attested |
+| C-042 | In the approval for such a `write` or `fetch`, the client tells the user that the new file replaces the full file. | [The read rule](/specification/0.2/operations#the-read-rule) | attested |
+| C-043 | The client sends a `delete`, a `move` or a `restore` only if its code holds the descriptor at `base_version`. | [The read rule](/specification/0.2/operations#the-read-rule) | tested |
+| C-044 | The client uses an error code that it does not know as a failure of the call. | [The sequence of the checks](/specification/0.2/operations#the-sequence-of-the-checks) | attested |
+| C-045 | After an error code that it does not know, the client does not send the same call again without a change. | [The sequence of the checks](/specification/0.2/operations#the-sequence-of-the-checks) | tested |
+| C-046 | The client uses PKCE with the `S256` method. | [The authorization server](/specification/0.2/access#the-authorization-server) | tested |
+| C-047 | The client can register with a Client ID Metadata Document. | [Registration](/specification/0.2/access#registration) | tested |
+| C-048 | In each authorization request and each token request, the client names the exact text of `mcp` as the resource. | [One token for one home](/specification/0.2/access#one-token-for-one-home) | tested |
+| C-049 | The client lets the user sign in before it tells the user that an edit is not permitted. | [Public artifacts](/specification/0.2/access#public-artifacts) | attested |
+| C-050 | After a `conflict`, the client sends a `write` to a file only when the three conditions are true at the new `base_version`. This rule does not apply to a `write` that replaces the full file with a different file. | [`write`](/specification/0.2/conflicts#write) | tested |
+| C-051 | After a `conflict`, the client sends again a `write` that replaces the full file only with the descriptor at the new `base_version`. | [`write`](/specification/0.2/conflicts#write) | tested |
+| C-052 | Before it sends such a `write` or `fetch` again, the client compares the `sha256` of the file in the new and the previous descriptor. | [`write`](/specification/0.2/conflicts#write) | attested |
+| C-053 | If a different edit changed the file at that path, the client tells the user this. | [`write`](/specification/0.2/conflicts#write) | attested |
+| C-054 | If a different edit changed the file at that path, the client gets approval again before it sends the `write` or `fetch`. | [`write`](/specification/0.2/conflicts#write) | attested |
+| C-055 | After a `conflict`, the client sends a `delete`, a `move` or a `restore` only with the descriptor at the new `base_version`. | [`delete`, `move` and `restore`](/specification/0.2/conflicts#delete-move-and-restore) | tested |
+| C-056 | After a `conflict`, the client sends a `fetch` to a file that is there only with the descriptor at the new `base_version`. | [`fetch`](/specification/0.2/conflicts#fetch) | tested |
+| C-057 | After a `conflict`, the client sends `title`, `entry` or `capabilities` again only with the descriptor at the new `base_version`. | [The title, the entry and the capabilities](/specification/0.2/conflicts#the-title-the-entry-and-the-capabilities) | tested |
+| C-058 | After an `artifact_edit` with no tool result, the client calls `artifact_history` before it sends the edit again. | [When a client gets no result](/specification/0.2/conflicts#when-a-client-gets-no-result) | tested |
+| C-059 | The client looks for the record that has the `base_version` of the edit as its `parent`. | [When a client gets no result](/specification/0.2/conflicts#when-a-client-gets-no-result) | attested |
+| C-060 | The client does not send the edit again if that record is possibly from the edit. | [When a client gets no result](/specification/0.2/conflicts#when-a-client-gets-no-result) | tested |
+| C-061 | If the edit that the client sends again gets `conflict`, the client does these steps again. | [When a client gets no result](/specification/0.2/conflicts#when-a-client-gets-no-result) | tested |
+| C-062 | After an `artifact_create` or an `artifact_import` with no tool result, the client tells its user before it sends the call again. | [When a client gets no result](/specification/0.2/conflicts#when-a-client-gets-no-result) | attested |
+| C-063 | The client uses `moved_to` as a new link. | [The source artifact](/specification/0.2/bundle#the-source-artifact) | tested |
+| C-064 | In an exposed conversation, the client sends no request to the `moved_to` address before its user selects it. | [The source artifact](/specification/0.2/bundle#the-source-artifact) | tested |
+| C-065 | The client does not send to the new home data that the source home gave it. | [The source artifact](/specification/0.2/bundle#the-source-artifact) | tested |
+| C-066 | The client gives outside content to its model only in a position for data. | [Rules for outside content](/specification/0.2/security#rules-for-outside-content) | attested |
+| C-067 | The client does not put outside content in its instructions or in the words of the user. | [Rules for outside content](/specification/0.2/security#rules-for-outside-content) | attested |
+| C-068 | In an exposed conversation, the client sends no request to an address from outside content or from model output, unless the user selects it. The section tells when this rule does not apply. | [Rules for outside content](/specification/0.2/security#rules-for-outside-content) | tested |
+| C-069 | The client shows the `moved_to` address to the user. | [Rules for outside content](/specification/0.2/security#rules-for-outside-content) | attested |
+| C-070 | The client sends a tool call that creates, edits, imports or uploads only with approval for that tool at that home. | [Rules for approval](/specification/0.2/security#rules-for-approval) | attested |
+| C-071 | In an approval for one artifact, the client identifies the artifact by its `id`. | [Rules for approval](/specification/0.2/security#rules-for-approval) | attested |
+| C-072 | The client stores an approval for one artifact with the `id` of that artifact. | [Rules for approval](/specification/0.2/security#rules-for-approval) | attested |
+| C-073 | The client makes no approval that applies to a title. | [Rules for approval](/specification/0.2/security#rules-for-approval) | attested |
+| C-074 | The client shows the address of a `fetch`, of a file with `url` or of a `bundle_url` in the approval for the call. | [Rules for approval](/specification/0.2/security#rules-for-approval) | attested |
+| C-075 | For a call that gives such an address to the home, the client gets approval for that one call. | [Rules for approval](/specification/0.2/security#rules-for-approval) | attested |
+| C-076 | The client gives its model the tool definitions that the client makes from this specification. | [Tools](/specification/0.2/security#tools) | attested |
+| C-077 | The client does not give its model the `description`, the `title` or the `annotations` that a home sends for these tools. | [Tools](/specification/0.2/security#tools) | attested |
+| C-078 | The client makes a tool that this specification does not define available to its model only when its user selects that tool. | [Tools](/specification/0.2/security#tools) | attested |
+| C-079 | The client gives a home no feature that lets a server tell the client or its user to do a task. | [Requests from a home to a client](/specification/0.2/security#requests-from-a-home-to-a-client) | tested |
+| C-080 | The client uses a result that does not agree with the schema for the tool as a failure of the call. | [Results](/specification/0.2/security#results) | tested |
+| C-081 | The client rejects a result with an `id` that is different from the `id` in the call. | [Results](/specification/0.2/security#results) | tested |
+| C-082 | The client accepts the `id` of an artifact only if the home metadata on its origin names the MCP endpoint of that home. | [Results](/specification/0.2/security#results) | tested |
+| C-083 | The client sends a request to a download link or to an upload link only if the link is an address as this specification defines. | [Results](/specification/0.2/security#results) | tested |
+| C-084 | The client sends no access token and no different credential with a request to a download link or to an upload link. | [Results](/specification/0.2/security#results) | tested |
+| C-085 | The client sets a limit on the size and on the time of each response from a home. | [Results](/specification/0.2/security#results) | tested |
+| C-086 | The client stops a download if the file has more bytes than `size` in the descriptor. | [Results](/specification/0.2/security#results) | tested |
+| C-087 | If the `sha256` of a downloaded file is different, the client uses the download as a failure. | [Results](/specification/0.2/security#results) | attested |
+| C-088 | The client sends no request from the servers of its provider to an address that is not public. | [Addresses that a client must not use](/specification/0.2/security#addresses-that-a-client-must-not-use) | attested |
+| C-089 | A client on the computer of its user sends no request to an address that is not public if a public address gave it. | [Addresses that a client must not use](/specification/0.2/security#addresses-that-a-client-must-not-use) | attested |
+| C-090 | A client that uses a loopback address uses only the same port, apart from the addresses that this section lists. | [Addresses that a client must not use](/specification/0.2/security#addresses-that-a-client-must-not-use) | tested |
+| C-091 | The client sends a home only the arguments that this specification defines for the tool that it calls. | [The client](/specification/0.2/security#the-client) | tested |
+| C-092 | The client does not attach the conversation of its user to a request. | [The client](/specification/0.2/security#the-client) | tested |
+| C-093 | The client sends a home no data about its user, apart from the access token. | [The client](/specification/0.2/security#the-client) | tested |
+| C-094 | The client sends the access token of a home only to the MCP endpoint of that home. | [The client](/specification/0.2/security#the-client) | tested |
+| C-095 | Before the first connection to a home, the client gets approval from the user. | [The client](/specification/0.2/security#the-client) | attested |
+| C-096 | The client shows the host name of the MCP endpoint of the home, in its ASCII format. | [The client](/specification/0.2/security#the-client) | attested |
+| C-097 | If `mcp` in the home metadata changes, the client gets approval again. | [The client](/specification/0.2/security#the-client) | attested |
+| C-098 | The client makes sure that a link goes to a home before it tells the user that it can connect. | [The client](/specification/0.2/security#the-client) | attested |
+| C-099 | The interface of the client does not show `model` as verified. | [Labels are not proof](/specification/0.2/security#labels-are-not-proof) | attested |
+| C-100 | The interface of the client does not show an imported author name or `origin` as verified. | [Labels are not proof](/specification/0.2/security#labels-are-not-proof) | attested |
+
+## A host that shows an artifact
+
+The table has 71 requirements. [How to show an artifact](/specification/0.2/display) gives most of the rules.
+
+| Identifier | Requirement | Section | Label |
+|---|---|---|---|
+| D-001 | The host uses `kind` before the media type when it selects how to show an artifact. | [Kinds](/specification/0.2/kinds) | attested |
+| D-002 | The host does not load a file of a different type in the frame because of a link in a document. | [Links and images](/specification/0.2/kinds#links-and-images) | attested |
+| D-003 | The host shows a link in a document as text if its address is not relative and its scheme is not permitted. | [Links and images](/specification/0.2/kinds#links-and-images) | attested |
+| D-004 | The host loads no remote image and no `data:` image for a document. | [Links and images](/specification/0.2/kinds#links-and-images) | attested |
+| D-005 | The host does not calculate a cell of a CSV file as a formula. | [`sheet`](/specification/0.2/kinds#sheet) | attested |
+| D-006 | The host shows the entry of an artifact of the kind `code` as text. | [`code`](/specification/0.2/kinds#code) | attested |
+| D-007 | The host does not run or render the entry of an artifact of the kind `code`. | [`code`](/specification/0.2/kinds#code) | attested |
+| D-008 | A tool that opens a bundle for a person applies the protections of the frame. | [A page that a person opens from a bundle](/specification/0.2/bundle#a-page-that-a-person-opens-from-a-bundle) | attested |
+| D-009 | The host shows markup from artifact content only in the frame, or as a raster image. | [How to show an artifact](/specification/0.2/display) | tested |
+| D-010 | The host does not put markup from artifact content in the document of the application. | [How to show an artifact](/specification/0.2/display) | tested |
+| D-011 | Software on a server that makes a raster image from artifact content obeys the rules for the software that renders. | [How to show an artifact](/specification/0.2/display) | attested |
+| D-012 | The host serves the content of the frame from an origin that is different from the origin of the application. | [Origins](/specification/0.2/display#origins) | tested |
+| D-013 | The host keeps each artifact apart from all other artifacts. | [Origins](/specification/0.2/display#origins) | tested |
+| D-014 | The `sandbox` attribute of the frame has exactly the value that this section gives. | [The `sandbox` attribute](/specification/0.2/display#the-sandbox-attribute) | tested |
+| D-015 | The host applies exactly the content security policy of this section to the content of the frame. | [The content security policy](/specification/0.2/display#the-content-security-policy) | tested |
+| D-016 | `FILES` gives only the files of that artifact. | [The content security policy](/specification/0.2/display#the-content-security-policy) | tested |
+| D-017 | Each source expression in `FILES` is a host name with a path, or `'self'` if the origin has the files of only that artifact. | [The content security policy](/specification/0.2/display#the-content-security-policy) | tested |
+| D-018 | `FILES` has no `*` character, no scheme without a host name, no `nonce` value and no hash. | [The content security policy](/specification/0.2/display#the-content-security-policy) | tested |
+| D-019 | The policy has no different host name in a directive. | [The content security policy](/specification/0.2/display#the-content-security-policy) | tested |
+| D-020 | The host applies the same policy to a document that it makes to show an artifact. | [The content security policy](/specification/0.2/display#the-content-security-policy) | attested |
+| D-021 | If the host serves such a document at an address, it sends the headers for the files of an artifact. | [The content security policy](/specification/0.2/display#the-content-security-policy) | tested |
+| D-022 | The host serves the content with the header `X-DNS-Prefetch-Control: off`. | [Requests that the policy does not stop](/specification/0.2/display#requests-that-the-policy-does-not-stop) | tested |
+| D-023 | The host makes sure that the frame loads only the files of the artifact. | [Requests that the policy does not stop](/specification/0.2/display#requests-that-the-policy-does-not-stop) | tested |
+| D-024 | The content cannot do the six operations that this section lists, for example a download. | [Windows, forms and device features](/specification/0.2/display#windows-forms-and-device-features) | tested |
+| D-025 | The host opens a new window for the content only when the three conditions of this section are true. | [Windows, forms and device features](/specification/0.2/display#windows-forms-and-device-features) | attested |
+| D-026 | The application accepts the message about a link only from the window of that frame. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-027 | The application uses that message as artifact content. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-028 | The application opens a window only for an address with the scheme `https`, `http` or `mailto`. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-029 | The application parses the address before it shows the address, and shows and opens the same result. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-030 | The application shows the host name of an `https` or `http` address in its ASCII format. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-031 | The application does not show the text of the message as the address. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-032 | The application does not open an `https` or `http` address that has a user name or a password. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-033 | The application opens the new window with `noopener` and `noreferrer`. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-034 | A download starts from the application and not from the frame. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-035 | The application makes a `blob:` address on its origin for a file of an artifact only if the type of the data is safe. | [Links and downloads](/specification/0.2/display#links-and-downloads) | attested |
+| D-036 | A client that is the host uses UTF-8 when it shows a `text/` file that is valid UTF-8. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| D-037 | The requests of the content for the files of the artifact get those files. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | tested |
+| D-038 | A client that is the host does not use a download link as the source of the frame or in `FILES`. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | attested |
+| D-039 | A client that serves the files of an artifact at an address sends the four headers of this section with each file. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | attested |
+| D-040 | Such a client sends `Content-Disposition: attachment` with the files for which a home sends that header. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | attested |
+| D-041 | Such a client sends no `Access-Control-Allow-Credentials` header with the files. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | attested |
+| D-042 | Such a client uses no cookie to control access to the files of an artifact that is not public. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | attested |
+| D-043 | Such a client does not accept `Origin: null` as the origin of its application. | [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) | attested |
+| D-044 | The host shows the entry file of a page or of a deck in the frame, or shows the artifact as raster images. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | tested |
+| D-045 | When the host makes a document from a deck, it does not change the files of the artifact. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-046 | The host shows an SVG file through an `img` element, or as a raster image. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-047 | The address of an `img` element outside the frame is a `data:` address, or is on the origin that serves the files. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-048 | The host does not put the markup of an SVG file in a document. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-049 | The host does not show an SVG file through an `object` element or an `embed` element. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-050 | The host renders Mermaid source with `securityLevel` set to `strict`. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-051 | The host ignores the settings and the directives that are in Mermaid source. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-052 | The host ignores each `click` instruction and each link that is in Mermaid source. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-053 | The host shows the text of a Mermaid label as text and not as HTML. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-054 | The diagram that the host shows from Mermaid source has no link, no script and no HTML label. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-055 | The Vega-Lite loader of the host reads only files of the artifact, and refuses all other addresses. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-056 | The host makes the HTML of a Markdown file as the document rules tell. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-057 | The host shows the alternative text and the address of an image that it does not load. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-058 | The HTML that the host makes from Markdown has no script and no address with the scheme `javascript`. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-059 | The HTML that the host makes from Markdown has no attribute that runs a script. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-060 | A formula gives no link, no image, no script and no HTML attribute that the source of the formula names. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-061 | The host sets a limit on the macros of a formula. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-062 | The host shows each cell of a CSV file as text. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-063 | The host uses one of the three methods of this section for an Office file, a PDF file, audio and video. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-064 | The host lets the person download each other file of the kind `file`, or shows it as text. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-065 | The host does not run such a file and does not render it as markup. | [Rules for each format](/specification/0.2/display#rules-for-each-format) | attested |
+| D-066 | A client that shows the MCP Apps view shows it in a frame. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| D-067 | The client serves the content of that frame from an origin that is different from the origin of its application. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| D-068 | The client uses each message from the MCP Apps view as outside content. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| D-069 | The client does not serve `ui/message`, `ui/update-model-context` or `sampling/createMessage` from the MCP Apps view. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| D-070 | The client serves a `tools/call` from the MCP Apps view only for a tool of the home that supplied the view. | [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view) | attested |
+| D-071 | The host does not calculate a formula that gets data from an address or that starts a program. | [Software that shows an artifact](/specification/0.2/security#software-that-shows-an-artifact) | attested |
+
+## A host of the page runtime
+
+This table applies only to an implementation that supplies the [page runtime](/specification/0.2/runtime) extension. The extension is optional for a home and for a client. The table has 61 requirements.
+
+In this table, the host is the software that shows the page: the home or a client. A row that starts with "A home" or "The home" is a requirement for the home only. A row that starts with "A client" or "The host code of a client" is a requirement for a client only.
+
+| Identifier | Requirement | Section | Label |
+|---|---|---|---|
+| R-001 | The host sends a response to `artifact/initialize` for each page that it shows with scripts. | [The host](/specification/0.2/runtime#the-host) | tested |
+| R-002 | The host shows each approval question outside the frame. | [Approval](/specification/0.2/runtime#approval) | attested |
+| R-003 | An approval question contains no text that the page sent. | [Approval](/specification/0.2/runtime#approval) | attested |
+| R-004 | After a person refuses, the host shows the question again only when one of the two conditions of this section is true. | [Approval](/specification/0.2/runtime#approval) | attested |
+| R-005 | The host gives a capability only if the descriptor of the version that it shows declares that capability. | [How an artifact declares a capability](/specification/0.2/runtime#how-an-artifact-declares-a-capability) | tested |
+| R-006 | The host ignores a capability name that it does not know. | [How an artifact declares a capability](/specification/0.2/runtime#how-an-artifact-declares-a-capability) | tested |
+| R-007 | A client shows a link to the address of the artifact when it does not give a capability that the artifact declares. | [How an artifact declares a capability](/specification/0.2/runtime#how-an-artifact-declares-a-capability) | attested |
+| R-008 | The host connects the channel to the frame by the identity of the window, and not by the `origin` of a message. | [The channel](/specification/0.2/runtime#the-channel) | tested |
+| R-009 | The host ignores each message that comes from a different window. | [The channel](/specification/0.2/runtime#the-channel) | tested |
+| R-010 | The host makes a JSON copy of each message before it reads a field, and uses only that copy. | [The channel](/specification/0.2/runtime#the-channel) | attested |
+| R-011 | The host sends each response only to the window of that frame. | [The channel](/specification/0.2/runtime#the-channel) | tested |
+| R-012 | The host sends the JSON-RPC error `-32601` for each method that is not in the closed set. | [Methods](/specification/0.2/runtime#methods) | tested |
+| R-013 | A host that is also an MCP Apps host does not serve the five requests of this section from an artifact frame. | [Methods](/specification/0.2/runtime#methods) | tested |
+| R-014 | At the load event of the frame, the host ends the capabilities, unless it got `artifact/initialize` after the previous load event. | [The document in the frame](/specification/0.2/runtime#the-document-in-the-frame) | tested |
+| R-015 | At the load event of the frame, the host closes each approval question that is open. | [The document in the frame](/specification/0.2/runtime#the-document-in-the-frame) | attested |
+| R-016 | When the host removes the frame, it stops all the requests of the page. | [The document in the frame](/specification/0.2/runtime#the-document-in-the-frame) | attested |
+| R-017 | When the window that contains the frame is not in view, the host stops the model requests of the page. | [The document in the frame](/specification/0.2/runtime#the-document-in-the-frame) | attested |
+| R-018 | The host sends the error `rate_limited` for each model request that it stops for that cause. | [The document in the frame](/specification/0.2/runtime#the-document-in-the-frame) | attested |
+| R-019 | The host sends the error `rate_limited` for each model request that comes before the window is in view again. | [The document in the frame](/specification/0.2/runtime#the-document-in-the-frame) | attested |
+| R-020 | The host does not wait for a decision of the person before it sends the response to `artifact/initialize`. | [The initialize method](/specification/0.2/runtime#the-initialize-method) | tested |
+| R-021 | The host does not refuse a capability because the person gave no decision before. | [The initialize method](/specification/0.2/runtime#the-initialize-method) | attested |
+| R-022 | The `user.id` value stays the same for one person on one artifact. | [The `user` object](/specification/0.2/runtime#the-user-object) | tested |
+| R-023 | The `user.id` value of a person is different on each other artifact. | [The `user` object](/specification/0.2/runtime#the-user-object) | tested |
+| R-024 | The `user.id` value is not an email address. | [The `user` object](/specification/0.2/runtime#the-user-object) | tested |
+| R-025 | A client that is the host sends `null` for `user` if the descriptor has no `user_id`. | [The `user` object](/specification/0.2/runtime#the-user-object) | tested |
+| R-026 | The host sends no request to an address in the schema of a model request. | [`model/generate`](/specification/0.2/runtime#modelgenerate) | tested |
+| R-027 | The host accepts a schema only if each `$ref` and each `$dynamicRef` starts with `#`. | [`model/generate`](/specification/0.2/runtime#modelgenerate) | tested |
+| R-028 | The host sets a limit for the size of the schema and a limit for its number of levels. | [`model/generate`](/specification/0.2/runtime#modelgenerate) | attested |
+| R-029 | The host sets a limit for the time that it uses to compare the output with the schema. | [`model/generate`](/specification/0.2/runtime#modelgenerate) | attested |
+| R-030 | The host makes each request a new and independent model call. | [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request) | attested |
+| R-031 | The host gives no tools, no memory and no conversation to the model call. | [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request) | attested |
+| R-032 | The host gives no data about the person and no instructions of the person to the model call. | [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request) | attested |
+| R-033 | The host does not add the request or the output to a conversation or to a history. | [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request) | attested |
+| R-034 | The host sends the output only to the page. | [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request) | attested |
+| R-035 | The host gets approval from the person before the first model request of an artifact. | [Approval for the model](/specification/0.2/runtime#approval-for-the-model) | attested |
+| R-036 | In the approval for the model, the host tells the person the host name of the home. | [Approval for the model](/specification/0.2/runtime#approval-for-the-model) | attested |
+| R-037 | In the approval for the model, the host tells the person who pays for the model. | [Approval for the model](/specification/0.2/runtime#approval-for-the-model) | attested |
+| R-038 | The host gets approval again when a subsequent version adds a capability to the artifact. | [Approval for the model](/specification/0.2/runtime#approval-for-the-model) | attested |
+| R-039 | The host applies a limit to the requests and a limit to the tokens, for each artifact and for each person. | [Limits for the model](/specification/0.2/runtime#limits-for-the-model) | attested |
+| R-040 | The home does not give the `user` data of a person to the owner or to a different caller. | [Scopes](/specification/0.2/runtime#scopes) | tested |
+| R-041 | The home lets no owner and no different caller write or delete the `user` data of a person. | [Scopes](/specification/0.2/runtime#scopes) | tested |
+| R-042 | The home refuses a `shared` write or delete, unless it comes from a signed-in person who has a role on the artifact. | [Scopes](/specification/0.2/runtime#scopes) | tested |
+| R-043 | The home sends `forbidden` for a `shared` write or delete by a person who can open the artifact only because it is public. | [Scopes](/specification/0.2/runtime#scopes) | tested |
+| R-044 | The host gets approval from a person before the first `shared` write of an artifact by that person. | [Scopes](/specification/0.2/runtime#scopes) | attested |
+| R-045 | In that approval, the host tells the person that each signed-in person who can open the artifact can read the data. | [Scopes](/specification/0.2/runtime#scopes) | attested |
+| R-046 | In that approval, the host tells the person that the page can put the `user` data of that person in the `shared` data. | [Scopes](/specification/0.2/runtime#scopes) | attested |
+| R-047 | The home gives no scope to a person who is not signed in. | [Scopes](/specification/0.2/runtime#scopes) | tested |
+| R-048 | For a person who is not signed in, the host sends `null` as the `storage` capability. | [Scopes](/specification/0.2/runtime#scopes) | tested |
+| R-049 | The home does not accept an empty key. | [Keys](/specification/0.2/runtime#keys) | tested |
+| R-050 | The home does not accept a key that contains a character in the list of this section. | [Keys](/specification/0.2/runtime#keys) | tested |
+| R-051 | The home puts the keys of a list in the sequence of their UTF-16 code units. | [`storage/list`](/specification/0.2/runtime#storagelist) | tested |
+| R-052 | A home that gives the `storage` capability at the address of an artifact gives the two storage tools. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
+| R-053 | A home that gives the two storage tools declares the page runtime extension in its server capabilities. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
+| R-054 | The home sends `unsupported` for a storage tool if the descriptor of the current version does not declare `storage`. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
+| R-055 | A client does not make the two storage tools available to its model. | [Home tools](/specification/0.2/runtime#home-tools) | attested |
+| R-056 | The host code of a client calls the storage tools only for the artifact of the page that it shows at that time. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
+| R-057 | The host code of a client sets `id`, and does not use a value from a message of the page as `id`. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
+| R-058 | A client does not give `storage` if the home does not declare the page runtime extension. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
+| R-059 | The host sends the error code of a storage tool to the page, with the two changes that this section gives. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
+| R-060 | The home does not accept an `artifact_storage_read` call that has `key` together with `prefix`, `cursor` or `limit`. | [`artifact_storage_read`](/specification/0.2/runtime#artifact_storage_read) | tested |
+| R-061 | The home accepts an `artifact_storage_write` call only if it has one of `value` and `delete: true`, and not the two. | [`artifact_storage_write`](/specification/0.2/runtime#artifact_storage_write) | tested |
+
+## Optional features
+
+Some requirements apply only to an implementation that supplies an optional feature. The table shows these requirements. Each other requirement applies with or without these features.
+
+| Optional feature | Requirements that apply only with the feature |
+|---|---|
+| `artifact_create` | H-045, H-112 and H-113. |
+| `artifact_import` | H-046, H-184 to H-209 and H-213 to H-223. |
+| `artifact_upload` | For a home: H-089 to H-092 and H-114 to H-120. For a client: C-034 and C-035. |
+| `artifact_render` | H-044, H-121 to H-123 and H-127. |
+| The `fetch` change | For a home: H-104 to H-109. For a client: C-056. |
+| A format that is not text | H-071, H-124 and H-125. |
+| A custom kind without `base` | H-049 and H-050. |
+| A text file that the home normalizes | H-027. |
+| Content that the files do not hold (`lossy`) | H-029. |
+| `edit_files` in `access` | H-163. |
+| `user_id` in `access` | H-164 to H-166. |
+| `moved_to` | For a home: H-210 to H-212. For a client: C-027 to C-029, C-063 to C-065 and C-069. |
+| Clients in a browser | H-155. |
+| The MCP Apps view | For a home: H-235 to H-240. For a client that shows the view: D-066 to D-070. |
+| The page runtime | Each requirement of [A host of the page runtime](#a-host-of-the-page-runtime). For a client: C-014 and C-017. |
+
+These rules also apply to the optional features:
+
+- `artifact_list` has no requirement that applies only to it. The requirements for all tools apply to it, for example H-072 and H-076.
+- The validity checks of H-034 apply to `artifact_edit`, and also to `artifact_create` and `artifact_import` if the home gives them.
+- The requirements H-071, H-124 and H-125 tell when the tools `artifact_upload` and `artifact_render` are mandatory for a format. The requirement H-049 tells when `artifact_render` is mandatory for a custom kind.
+
+A home tells a client which optional tools it gives in the MCP list of tools. A home lists its kinds and its formats in the [home metadata](/specification/0.2/addressing#home-metadata).
+
+## The conformance suite
+
+The conformance suite is software that tests an implementation against the requirements of this page. The suite is in the folder [`conformance/`](https://github.com/portableartifact/spec/tree/main/conformance) of the repository `https://github.com/portableartifact/spec`.
+
+The suite has four parts:
+
+| Part | Function |
+|---|---|
+| Tests for a home | The suite sends requests to a home through HTTP and through MCP, and examines each response. |
+| A test home | The developer of a client connects the client to the test home. The test home has one or more scenarios for each client requirement with the label "tested". |
+| A fixture set for each kind | A fixture is a set of files for a test. Some fixtures obey the [validity checks](/specification/0.2/kinds#validity-checks) of the kind, and some do not. |
+| A probe artifact | The probe artifact is a page. It tries the operations that the frame stops, and it shows which operations the host lets it do. |
+
+These rules apply to the suite:
+
+- The result of each test gives the identifier of the requirement that it is for, for example H-001. One requirement can have more than one test.
+- The suite has a test for each requirement with the label "tested". A test for a requirement with the label "attested" does not replace the statement of the implementer.
+- The suite does not run the tests for an optional feature, a kind or a format that the implementation does not supply.
+- For the sign-in, the tests for a home use the conformance client document at `https://portableartifact.org/conformance/client.json`. See [Registration](/specification/0.2/access#registration).
+
+## What you can tell people
+
+You can tell people that a product "implements Portable Artifact 0.2 as a home" only when these two conditions are true:
+
+- Each "tested" requirement that applies to that part of the product has the result `pass` in the report of the suite.
+- You publish the report of the suite, and also your statement for the "attested" requirements.
+
+The same conditions apply to the words "as a client" and "as a host". If the product supplies the page runtime, [its requirements](#a-host-of-the-page-runtime) are also requirements for that part.
+
+In all other cases, tell people which parts of the specification the product has, and do not use the word "conforms".
+
+No person and no organization gives a certificate to products for this project. The licenses do not give a right to the name "Portable Artifact" as the name of a product. See [The name](/community/license#the-name).
+
+## How version 0.2 becomes Stable
+
+Version 0.2 is at the stage Proposal. See [Stages](/specification/0.2#stages). Version 0.2 becomes Stable when all these conditions are true:
+
+- Two homes and two clients complete the conformance suite with no failure.
+- Each of these four implementations comes from a different organization and has different source code.
+- The reference home is not one of the two homes.
+- Each of the four pairs of one home and one client completes the seven scenarios below.
+
+The scenarios use three tools that are optional for a home: `artifact_create`, `artifact_upload` and `artifact_import`. Thus the two homes implement these tools, and the two clients use them.
+
+When the four conditions are true, the Maintainer, who is named in [`Notices.md`](https://github.com/portableartifact/spec/blob/main/Notices.md), declares the stage Stable. The Maintainer uses the decision procedure of [`Governance.md`](https://github.com/portableartifact/spec/blob/main/Governance.md).
+
+The conditions do not include the page runtime, because the stage of that extension is Experimental.
+
+In each pair, the user of the client does these steps with an artifact at the home:
+
+1. Open the artifact from a link.
+2. Sign in at the home with a Client ID Metadata Document.
+3. Read the artifact.
+4. Edit the artifact with a `replace` change.
+5. Get a `conflict` error for an edit, and then make the edit again from the current version.
+6. Upload a file that is not text, and write that file into the artifact.
+7. Export the artifact, and import the bundle at the other home.
+
+## Change proposals
+
+A [change proposal](/community/proposals) cannot become `final` before each MUST and each MUST NOT that it adds has an identifier and a label on this page.
+
+## Development
+
+A home in development that runs on one computer CAN use `http` in its addresses. The host name of such an address is `localhost`, `127.0.0.1` or `[::1]`. [Addresses for development](/specification/0.2/addressing#addresses-for-development) gives this permission and the fields that it applies to. [Development](/specification/0.2/access#development) gives the same permission for the authorization endpoints.
+
+- The requirement H-058 gives the host names of such an address.
+- Such a home is for development and for tests. It is not for an artifact that people share.
+- The permission does not change a different requirement of this page.
+- The requirements C-019, C-088, C-089 and C-090 give the rules for a client that gets such an address.

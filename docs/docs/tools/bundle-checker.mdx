@@ -1,27 +1,28 @@
 ---
 title: Bundle checker
-description: A small script that checks an exported artifact against the specification.
+description: A small script that checks a bundle against the specification.
 ---
 
-The bundle checker tells you whether an unpacked [bundle](/specification/0.1/bundle) is valid. Use it to test a home's exports, or to check a bundle before you import it.
+The bundle checker tells you if a [bundle](/specification/0.2/bundle) is valid. A bundle is a ZIP file that holds one artifact and its history. Use the tool to test the bundles that a home exports. Use the tool also before you import a bundle.
 
-It is a single file with no dependencies. It needs Node.js 18 or later.
+The tool is one file, and it uses no other software. `Node.js` 18 or a subsequent version is necessary. The tool checks bundles of version `0.2` only.
 
-## Run it
+## How to run the tool
 
-Unzip the bundle, then point the checker at the folder:
+1. Put the content of the ZIP file into a folder.
+2. Run the tool with the path of that folder.
 
 ```bash
 node tools/check-bundle.mjs examples/quarterly-report
 ```
 
-A valid bundle prints one line and exits with code 0:
+For a valid bundle, the tool shows one line. The exit code is 0.
 
 ```text
-OK: examples/quarterly-report is a valid Portable Artifact 0.1 bundle (2 files, 3 versions).
+OK: examples/quarterly-report is a valid Portable Artifact 0.2 bundle (kind page, 2 files, 3 versions).
 ```
 
-An invalid bundle lists every problem and exits with code 1:
+For a bundle that is not valid, the tool shows each problem. The exit code is 1.
 
 ```text
 FAILED: 2 problem(s) in my-bundle
@@ -29,21 +30,72 @@ FAILED: 2 problem(s) in my-bundle
   - files/index.html: sha256 does not match the manifest
 ```
 
-## What it checks
+When a [validity check](/specification/0.2/kinds#validity-checks) of a kind finds a problem, the line starts with the identifier of that check.
+
+```text
+FAILED: 1 problem(s) in my-deck
+  - K-SLIDES-2: two slides have the same "id" "why"
+```
+
+The tool also shows a line that starts with `Note:` for each check that it cannot do. A note does not change the exit code.
+
+## What the tool checks
 
 | Area | Checks |
 |---|---|
-| The manifest | Matches the descriptor schema. Has no `access` field. Its time is a valid UTC time. |
-| Files | Every listed file is present, with the stated size and hash. No file is present without being listed. Nothing is a link. |
-| Layout | The folder holds nothing but `manifest.json`, `history.json`, `files/` and `versions/`. Each folder under `versions/` is named after an earlier version in the history. |
-| Paths | No path starts or ends with `/`, contains a backslash, a control character or a character that changes the direction of text, or has an empty, `.` or `..` segment. No two paths differ only by case, and no name is both a file and a folder. |
-| The entry | The entry and the context file are in the file list. A page's entry is `index.html`. |
-| History | Matches the history schema. Versions form a single line, oldest first, with no repeats, and no two identifiers differ only by case. |
-| Agreement | The last version in the history is the one the manifest describes. |
+| `manifest.json` | The file agrees with the descriptor schema. The value of `spec` is `"0.2"`. The fields `access` and `renders` are not there. The time is a valid UTC time. The field `base` is there only with a custom kind. |
+| Files | Each file in the list is in `files/`, with the correct size and hash. Each file in `files/` is in the list. No item is a link. |
+| Media types | The `type` of each file is the media type that the specification gives for the name of the file. The longest ending in the table of the specification applies. For other endings, a file of valid UTF-8 is `text/plain`. |
+| Layout | The folder holds only `manifest.json`, `history.json`, `files/` and `versions/`. Each folder in `versions/` has the name of a previous version in the history. |
+| Paths | A path does not start or end with `/`. It has no `\` character, no control character and no character that changes the direction of text. It has no segment that is empty, `.` or `..`. No two paths are different only by case. No name is a file and also a folder. |
+| Context file | If the file list has `CONTEXT.md`, `manifest.json` has the field `context` with the value `CONTEXT.md`. If `manifest.json` has that field, the file is in the list. A file with this name in a folder is not a context file. |
+| `history.json` | The file agrees with the history schema. The versions are in one line, and the first version is first. No two identifiers are the same, or different only by case. The first record has `title` and `entry`. The value of `restored_from` is a previous version. A record with an empty `changed` list has `title`, `entry` or `capabilities`. |
+| The two files | The last version in the history is the version that `manifest.json` describes. The title, the entry and the capabilities in the history agree with `manifest.json`. No `title` and no `message` has only white space. |
+
+## The validity checks of a kind
+
+The tool applies these checks to the entry file. It applies the `K-OOXML` checks to each `.docx`, `.xlsx` and `.pptx` file.
+
+| Check | Applies to | What the tool makes sure of |
+|---|---|---|
+| `K-ENTRY-1` | All kinds | The entry file is in the bundle. |
+| `K-LIMIT-1` | All kinds | The tool can examine the structure of the file safely. The limit of the tool is 5000 levels. |
+| `K-PAGE-1` | A page and a deck | The entry path is `index.html`. |
+| `K-TEXT-1` | The text formats and the kind `code` | The entry is valid UTF-8. For the kind `code`, the entry can have each ending and each media type. |
+| `K-SLIDES-1` | A deck | Each element child of `body` is a `section`, `script`, `style` or `template`. A minimum of one is a `section`. There is no text directly in `body`, apart from white space. |
+| `K-SLIDES-2` | A deck | Each `section` child of `body` has an `id` that is not empty. No two of them are the same. |
+| `K-SHEET-1` | A CSV file | The file obeys the rules of RFC 4180 for the `"` character. Each record has the same number of fields. A record ends with CRLF or with LF. A CR with no LF after it is text. |
+| `K-DIAGRAM-1` | A Vega-Lite file | The entry is a JSON object. Its `$schema` string agrees with the [pattern for a Vega-Lite schema](/specification/0.2/kinds#k-diagram-1). |
+| `K-IMAGE-1` | An SVG file | The entry is well-formed XML in UTF-8. Its root element is `svg` in the SVG namespace. A DOCTYPE has no "internal subset". |
+| `K-IMAGE-2` | `.png`, `.jpg`, `.gif`, `.webp` and `.avif` files | The first bytes agree with the media type. |
+| `K-OOXML-1` | `.docx`, `.xlsx`, `.pptx` | The file is a ZIP file that has `[Content_Types].xml`. No two names in it are different only by case. Each XML part is well-formed and has no DOCTYPE. The primary part has the primary content type of the format. |
+| `K-OOXML-2` | `.docx`, `.xlsx`, `.pptx` | The file has no macro part, no OLE object and no ActiveX part. It is not encrypted. |
+| `K-OOXML-3` | `.docx`, `.xlsx`, `.pptx` | No relationship has an external target, apart from a hyperlink. |
+
+The media type of the entry is also in the list of the kind, apart from the kinds `code` and `file`. A message about this rule has no identifier, because the check `K-ENTRY-2` is only for an edit.
+
+A `.docx`, `.xlsx` or `.pptx` file can hold a second file of these formats, for example the data of a chart. Such a file is permitted. The tool applies the `K-OOXML` checks to the second file also.
+
+For a custom kind with `base`, the tool applies the checks of the base kind. A problem has the identifier of the check of the base kind.
+
+The tool shows a note in each of these cases:
+
+| Case | Cause |
+|---|---|
+| `K-OOXML-4` | The limits are those of a home. The note gives the number of items in the ZIP file and their size. |
+| `K-LIMIT-1` | Each home selects its limit. The note is for a file of more than 1048576 bytes or of more than 256 levels. |
+| The kind `file` | Each home has a different list of media types for this kind. |
+| The slide size | The slide size of a deck is not correct. Thus the default size applies. |
+| `K-CUSTOM-1` | The owner of a custom kind publishes the checks of that kind. The tool does not know them. |
 
 ## Limits
 
-- It accepts `http` addresses on `localhost`, which the specification allows for development, and prints a note when it sees one.
-- It checks an unpacked folder. It does not unzip, so it cannot check the rules for the zip file, or catch a zip built to expand to an enormous size. A home must not use it as its only check on a bundle it imports. See [Reading a bundle safely](/specification/0.1/bundle#reading-a-bundle-safely).
-- It does not check that a page meets the rules for a portable page, such as loading nothing from other sites.
-- It is not a conformance test for a home or a client. A test suite is on the [roadmap](/community/roadmap).
+- The tool accepts `http` addresses on a loopback host and shows a note. These addresses are only for tests on one computer.
+- The tool checks a folder. It does not open the ZIP file of a bundle. Thus it cannot check the rules for the ZIP file, and it cannot find a ZIP file that becomes very large.
+- A home MUST NOT use the tool as its only check on a bundle that it imports. Refer to [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely).
+- For a deck, the tool finds the child elements of `body` as an HTML parser does, with scripts on and with scripts off. It does not run a script. It is not a full HTML parser. For example, it does not find the content that a parser moves out of a `table`.
+- The XML check does not read a DTD. It does not check each character of a name against the XML standard.
+- For `.docx`, `.xlsx` and `.pptx` files, the tool does not read the zip64 format. It opens only the XML parts and a second file of these formats. It shows a note for a part that is too large for it.
+- The tool does not check the [format rules](/specification/0.2/kinds#format-rules) for authors. For example, it does not make sure that a page uses only the files of the artifact. It does not check Mermaid source.
+- The tool does not check the sizes, the hashes or the content of the files in `versions/`. A home that imports the bundle applies the validity checks to those files also. See [The validity checks](/specification/0.2/bundle#the-validity-checks) of an import.
+- The tool does not test that a home or a client conforms. Refer to [Conformance](/specification/0.2/conformance).

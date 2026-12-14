@@ -1,0 +1,30 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/c41f07aa",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-12-02T11:45:19Z",
+      "author": {
+        "name": "Tomasz W.",
+        "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
+      },
+      "message": "Create the launch deck with four slides",
+      "changed": ["index.html", "CONTEXT.md"],
+      "title": "Reading room: launch plan",
+      "entry": "index.html"
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-12-04T08:30:02Z",
+      "author": {
+        "name": "Imani K.",
+        "agent": { "provider": "assistant-c.example", "client": "Assistant C", "verified": false }
+      },
+      "message": "Add speaker notes to each slide",
+      "changed": ["index.html"]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "spec": "0.1",
+  "spec": "0.2",
   "id": "https://artifacts.example.com/a/7f3c9e21",
   "versions": [
     {
@@ -8,10 +8,12 @@
       "created": "2026-12-01T10:02:11Z",
       "author": {
         "name": "Asha R.",
-        "agent": { "provider": "anthropic", "client": "Claude", "verified": true }
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
       },
       "message": "Create Q3 revenue report",
-      "changed": ["index.html", "CONTEXT.md"]
+      "changed": ["index.html", "CONTEXT.md"],
+      "title": "Q3 revenue report",
+      "entry": "index.html"
     },
     {
       "version": "v2",
@@ -19,7 +21,7 @@
       "created": "2026-12-03T15:40:27Z",
       "author": {
         "name": "Ben O.",
-        "agent": { "provider": "openai", "client": "ChatGPT", "verified": true }
+        "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
       },
       "message": "Update figures to the final Q3 close",
       "changed": ["index.html"]
@@ -30,7 +32,7 @@
       "created": "2026-12-08T08:15:03Z",
       "author": {
         "name": "Mei T.",
-        "agent": { "provider": "xai", "client": "Grok", "verified": false }
+        "agent": { "provider": "assistant-c.example", "client": "Assistant C", "verified": false }
       },
       "message": "Add risks section",
       "changed": ["index.html", "CONTEXT.md"]

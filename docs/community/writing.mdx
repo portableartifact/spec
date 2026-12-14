@@ -1,0 +1,96 @@
+---
+title: "How to write"
+description: "How to write text for the specification and for this site."
+---
+
+This project writes its pages in Simplified Technical English (STE). STE is the standard ASD-STE100. Issue 9 is the applicable issue.
+
+STE has a small dictionary and a small set of grammar rules. A person who knows only some English can read STE text. A translator, or a program, makes a smaller number of errors with STE text.
+
+ASD supplies the standard at no cost. You can get it from [the ASD-STE100 site](https://www.asd-ste100.org).
+
+## The primary rules
+
+- Write short sentences. A sentence that gives information has a maximum of 25 words.
+- A step in a procedure has a maximum of 20 words. Give one instruction in each step.
+- A paragraph has a maximum of six sentences. A paragraph has one topic.
+- Use the active voice. Tell the reader who does the work.
+- Use only these tenses: "simple present", "simple past" and "simple future".
+- Do not use a verb that ends in "-ing".
+- Use a word with one meaning only. Use the same word each time for the same item.
+- Put a maximum of three words together as one noun.
+- Use a vertical list for a long group of items.
+- Do not use contractions, semicolons or Latin abbreviations.
+- Use American English spelling.
+
+## Requirement words
+
+The specification uses four requirement words. The table shows each word and the equivalent word in BCP 14 (RFC 2119 and RFC 8174).
+
+| Word | Meaning | BCP 14 |
+|---|---|---|
+| MUST | A requirement. An implementation that does not obey it does not conform. | MUST |
+| MUST NOT | A prohibition. An implementation that does this does not conform. | MUST NOT |
+| "We recommend that" | The best practice. A different behavior is permitted for a good cause. | SHOULD |
+| CAN | A permission. The behavior is optional. | MAY |
+
+STE does not approve the words "should", "shall" and "may". Thus the specification does not use them.
+
+## Words to use
+
+The table shows words that STE does not approve and the words to use.
+
+| Do not write | Write |
+|---|---|
+| `should` | MUST, or "We recommend that" |
+| `may`, `might`, `could` | CAN, or "possibly" |
+| `need`, `require` | MUST, or "is necessary" |
+| `allow`, `permit` | let, CAN, or "is permitted" |
+| `ensure`, `check`, `confirm` | make sure |
+| `provide`, `return` | give, send or supply |
+| `ask` | tell, or "get approval from" |
+| `exist` | be |
+| `every`, `any` | each, all or "a" |
+| `another` | "a different", or "one more" |
+| `whether` | if |
+| `so`, `therefore` | thus, or "as a result" |
+| `however`, `although` | but |
+| `otherwise` | "if not" |
+| `such as` | for example |
+| `never` | not, or MUST NOT |
+| `at least` | "a minimum of" |
+| `later`, `earlier` | subsequent, previous, before or after |
+| `choose`, `decide` | select |
+| `say` | tell, give or show |
+
+## Technical nouns and technical verbs
+
+STE lets a writer use a word that is not in its dictionary if the word is a technical noun or a technical verb. Computer terms, the names of standards and the terms that this specification defines are technical nouns.
+
+The file [`tools/ste-terms.json`](https://github.com/portableartifact/spec/blob/main/tools/ste-terms.json) lists the technical nouns and technical verbs of this project. These rules apply to that list:
+
+- Add a word only if no approved word gives the same information.
+- Use one term for one item. Do not add a second term for the same item.
+- Do not use a technical noun as a verb.
+- Do not use a technical verb as a noun.
+
+A name from the protocol, for example `artifact_edit`, is text that you cannot change. Write it in code marks. STE counts it as one word.
+
+## The check
+
+A tool checks the pages against the rules that a program can check. Run the tool before you send a change.
+
+```bash
+node tools/check-ste.mjs --dictionary ste-dictionary.json
+```
+
+The tool checks these items:
+
+- The number of words in each sentence.
+- The number of sentences in each paragraph.
+- Contractions, semicolons and Latin abbreviations.
+- Each word. A word must be an approved word of STE, or a term in `tools/ste-terms.json`.
+
+The STE dictionary is not in this repository. Its license does not let this project supply it. Without the dictionary, the tool checks the words against a short list only.
+
+A person must check the other rules. The most important are the active voice and the correct meaning of each word.

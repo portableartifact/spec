@@ -1,0 +1,138 @@
+---
+title: "Future work"
+description: "The topics that version 0.2 does not define, and the conditions that a solution for each topic must obey."
+---
+
+This page lists the topics that version 0.2 does not define. For each topic, it gives the question and the conditions that a solution must obey.
+
+This page is not normative. It gives no requirement to a home or to a client. A lower-case "must" on this page gives a condition for a future change proposal.
+
+A solution comes as a [change proposal](/community/proposals). Each requirement that a change proposal adds must have a conformance label. See [Conformance](/specification/0.2/conformance).
+
+## Identity and trust
+
+### Identity between providers
+
+A person signs in at each home. See [Sign-in](/specification/0.2/access#sign-in). The question is if a user can invite a person by the identity that the person has at a different provider. Then the person does not sign in again at the home.
+
+A solution must let the home verify that identity. It must not give the home a credential that a different service accepts.
+
+### A home that is not safe
+
+Before a client connects to a home for the first time, it gets approval from its user. The client shows the host name of the MCP endpoint of the home. See [The client](/specification/0.2/security#the-client). Version 0.2 gives the client no method to know that a home is not safe.
+
+A solution must use a source that a hostile home cannot change. It must not reject a home only because the home is new.
+
+### How a home verifies the identity of a client
+
+A home sets `verified` to `true` only when it knows the assistant from a source that is not the client. [Who made a change](/specification/0.2/access#who-made-a-change) gives examples of such sources, but it does not give a full list.
+
+A solution must define exactly each step that a home does before it sets `verified` to `true`. Then a test in the conformance suite can show that a home does each step.
+
+### A verified record that moves between homes
+
+A home that imports a bundle sets `verified` to `false` in each imported record. See [How to move an artifact](/specification/0.2/bundle#how-to-move-an-artifact). Thus the history does not show that a previous home verified a record.
+
+A solution must keep the name of the home that verified each record. Two possible methods are a signed history, and a field that names that home. A solution must not let a bundle show a record as verified when no home verified it.
+
+## Work by two or more people
+
+### Comments and proposed edits
+
+Version 0.2 has no operation for a comment or for a proposed edit. A home that keeps comments sets `lossy` to `true` in [the descriptor](/specification/0.2/artifact#the-descriptor), but a client cannot read them. People who review a document use comments and proposed edits.
+
+A solution must connect each comment to a part of a file, and must keep that connection when the file changes. The text of a comment must be outside content.
+
+### Edits at the same time
+
+When two edits start from the same version, the home accepts one edit and rejects the other edit with `conflict`. See [Conflicts](/specification/0.2/conflicts). The question is if the protocol defines a procedure to merge such edits, or if each home merges them in its interface.
+
+A solution must not remove the change of one person because of the edit of a different person. A client that sends only `base_version` must continue to work.
+
+### A notification when an artifact changes
+
+A client knows that an artifact changed only when it gets data from the home again, for example the descriptor or a `conflict` error. Version 0.2 has no notification for a change.
+
+A solution must not use a session, because [no operation uses a session](/specification/0.2/architecture#mcp-revisions). It must notify only a caller that can open the artifact. It must not show to other callers that the artifact is there.
+
+## Formats
+
+### Whiteboards, design canvases and video
+
+Version 0.2 has no standard kind for a whiteboard or for a design canvas. A home hosts them as a [custom kind](/specification/0.2/kinds#custom-kinds). A video is one file of the `file` kind, and a client replaces the full file to change it.
+
+A new standard kind must have a base format that is text. The [standard kinds](/specification/0.2/kinds#standard-kinds) have such a format, apart from `image` and `file`. A solution must also give the validity checks of the format and the rules to show it safely. An open format that is available is better than a new format, if such a format is applicable.
+
+### A text format for spreadsheets
+
+The base format of the `sheet` kind is CSV, which holds one table and no formulas. Formulas, charts and more than one worksheet are possible only in the `.xlsx` format, which is not text. Thus a client cannot change one cell of such a spreadsheet with `replace`. See [Format rules](/specification/0.2/kinds#format-rules).
+
+A solution must define a text format that holds formulas and two or more worksheets. It must define a closed set of functions. A function in that set must not get data from a network or start a program. An open format that is available is better than a new format, if such a format is applicable.
+
+## Page runtime
+
+The [page runtime](/specification/0.2/runtime) is an extension that gives a page a model and storage. The extension does not define these topics in version 0.2.
+
+### Tool calls and file uploads from a page
+
+The page runtime gives a page no method to call a tool of the host or to upload a file. A page is untrusted content, and a tool of the host can read private data and send it out. See [The channel](/specification/0.2/runtime#the-channel).
+
+A solution must get approval from the person for each tool, and must show which artifact makes the call. A page must get a file only when the person selects that file.
+
+### A stream of output, and image output
+
+`model/generate` sends the full output of the model in one result, and that output is text. See [Model](/specification/0.2/runtime#model).
+
+A solution for a stream must keep the limits on requests and tokens. It must stop the stream when the host closes the frame, or when the person cannot see the frame. A solution for image output must send the image as data, because [the frame](/specification/0.2/display#the-frame) cannot load an address on a different origin.
+
+## The protocol
+
+### Version identifiers from content
+
+The home makes each version identifier, and the identifier has no meaning for a client. See [Versions](/specification/0.2/artifact#versions). The question is if a home calculates the identifier from the content of the version. Then two homes give the same identifier to the same content.
+
+A solution must define exactly the input from which a home calculates the identifier. Then two homes get the same result. It must also tell how a home keeps the identifiers of the versions that it made before.
+
+### HTTP without MCP
+
+Each operation is an MCP tool. Thus a program that is not an MCP client cannot call an operation.
+
+A solution must give the same operations, the same errors and the same access rules through HTTP only. It must not add an operation that the MCP tools do not give.
+
+### More limits in home metadata
+
+[Home metadata](/specification/0.2/addressing#home-metadata) defines the names of six limits. Two of them are optional and are for a bundle with full history. A home also has other limits, for example on the number of versions and on the number of uploads that no call used. No standard name is there for these limits, thus a client knows such a limit only when the home rejects a call.
+
+A solution must give a standard name to each new limit, and must define the quantity that the home counts.
+
+### Names to register with IANA
+
+These names are not in the registries of IANA:
+
+- The path `/.well-known/portable-artifact`, where a home serves its home metadata.
+- The media type `application/vnd.portable-artifact+json` of the descriptor.
+- The media type `application/vnd.vegalite+json` of a Vega-Lite file.
+
+A solution must register each name. If a name changes, the solution must tell how a home and a client that use the previous name continue to work.
+
+## Security
+
+### WebRTC, `preconnect` and DNS prefetch in the frame
+
+At this time, browsers do not let a content security policy stop WebRTC. Thus content in [the frame](/specification/0.2/display#the-frame) can send a small quantity of data through WebRTC.
+
+The same applies to a `link` element with `rel="preconnect"`. It opens a connection to a host name, and the host name can contain data. Some browsers also do a DNS prefetch: they look for the address of a host name before a request. Only the header `X-DNS-Prefetch-Control` gives protection from that, and a browser can ignore the header.
+
+A solution is possible only when browsers have directives that stop these three methods. Then a subsequent version must add those directives to the policy of the frame.
+
+### Approval before each tool that sends data out
+
+Version 0.2 makes approval mandatory before a client changes an artifact at a home. In an exposed conversation, a different tool can send private data to a different service. For that tool, version 0.2 only recommends approval. [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted) defines an exposed conversation.
+
+Some assistants have tools that are on by default, and they cannot get approval for each tool at this time. A solution must give a rule that these assistants can obey. Then that rule can become a requirement.
+
+### Data that a client keeps in memory
+
+A client can keep data from one conversation in memory and use it in a subsequent conversation. Version 0.2 gives no rule for the data that a client keeps from an exposed conversation.
+
+A solution must make sure that an instruction in outside content has no effect on a subsequent conversation.

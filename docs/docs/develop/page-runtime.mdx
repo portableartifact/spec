@@ -1,0 +1,333 @@
+---
+title: "Use the page runtime"
+description: "How a page gets a model and storage from its host, and the rules that a host obeys."
+---
+
+<Note>
+  The page runtime is an extension of the specification. The stage of the extension is Experimental. The extension is optional for a home and for a client. The rules are in [Page runtime](/specification/0.2/runtime).
+</Note>
+
+A host shows a page in a sandboxed frame. The sandbox gives the page no network access and no browser storage. See [The frame](/specification/0.2/display#the-frame).
+
+The page runtime is a message channel between a page and its host. Through the channel, a page can use a model and can store data.
+
+This guide has two parts. The first part is for the author of a page, or for an assistant that writes a page. The second part is for a host.
+
+## The idea
+
+- The **host** is the software that shows the page to a person. The host is the home, at the address of the artifact, or a client.
+- A host can give two capabilities to a page: `model` and `storage`.
+- With `model`, the page sends messages to a model and gets text.
+- With `storage`, the page stores JSON values at the home.
+- The host supplies the model. The home keeps the stored data, also when a client is the host.
+- A host CAN give the two capabilities, one of them, or none.
+
+The extension applies to the kind `page` and to the deck form of the kind `slides`.
+
+## Declare the capabilities
+
+An artifact declares the capabilities that its page uses. The declaration is the `capabilities` field of [the descriptor](/specification/0.2/artifact#the-descriptor). The field is a list of capability names.
+
+Send the list in `capabilities` when you create the artifact with [`artifact_create`](/specification/0.2/operations#artifact_create). To change the list, send the new full list with [`artifact_edit`](/specification/0.2/operations#artifact_edit).
+
+These fields of a descriptor show a page that uses the two capabilities:
+
+```json
+{
+  "spec": "0.2",
+  "kind": "page",
+  "entry": "index.html",
+  "capabilities": ["model", "storage"]
+}
+```
+
+The list is not a permission. A host gives a capability only when the descriptor of the version that it shows declares it. A host CAN refuse a capability that the artifact declares. See [How an artifact declares a capability](/specification/0.2/runtime#how-an-artifact-declares-a-capability).
+
+## Make a page that operates without a capability
+
+A page MUST operate, with a smaller set of functions, when the host does not give a capability. Write the page for these three cases:
+
+- **No response.** The host does not implement the extension. The page gets no response to its first request.
+- **No capability.** The host sends a response, but the value of a capability is `null`. The response gives a reason, for example `sign_in_required` or `declined`.
+- **An error.** The host gave the capability, but one request gives an error. An example is the error `rate_limited`. A host also sends this error for a model request when the window that contains the page is not in view. The page CAN send the request again when the window is in view.
+
+In each case, show the page without the function that uses the capability. A short message can tell the person why. Keep the other functions of the page in operation.
+
+A client that implements the extension obeys one more rule when it is the host. If it does not give a capability that the artifact declares, it MUST show a link to the address of the artifact. At that address, the home is the host. Thus, with such a client, it is not necessary for the page to show that link. A host that does not implement the extension possibly shows no link.
+
+## Send a request
+
+A page and its host send JSON-RPC 2.0 messages. The page sends each request with `window.parent.postMessage`. The host sends each response to the window of the page. See [The channel](/specification/0.2/runtime#the-channel).
+
+This JavaScript code is for a page. The function `request` sends one request and waits for the response.
+
+```js
+const requests = new Map();
+let nextId = 1;
+
+// Accept a response only from the parent window.
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+  const message = event.data;
+  if (!message || message.jsonrpc !== "2.0") return;
+  if (!("result" in message) && !("error" in message)) return;
+  const entry = requests.get(message.id);
+  if (!entry) return;
+  requests.delete(message.id);
+  clearTimeout(entry.timer);
+  if (message.error) entry.reject(message.error);
+  else entry.resolve(message.result);
+});
+
+// Send one JSON-RPC request to the host.
+// `limit` is an optional time limit in milliseconds.
+function request(method, params, limit) {
+  return new Promise((resolve, reject) => {
+    const id = nextId++;
+    const entry = { resolve, reject, timer: null };
+    if (limit) {
+      entry.timer = setTimeout(() => {
+        requests.delete(id);
+        reject({ message: "The host sent no response." });
+      }, limit);
+    }
+    requests.set(id, entry);
+    window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+  });
+}
+```
+
+Three notes about the code:
+
+- The second argument of `postMessage` is `"*"`. The host also uses `"*"`, because it cannot name the origin of a sandboxed frame.
+- The page accepts a message only when its `source` value is `window.parent`.
+- When the host sends an error, the function gives the JSON-RPC error object. For most errors, the `data.code` field of that object has the error code. Some JSON-RPC errors have no `data.code`, for example `-32601`. The object that the function makes after the time limit also has no `data` field. Use `error.data?.code` to read the code. See [Errors](/specification/0.2/runtime#errors).
+
+## Start the channel
+
+Send `artifact/initialize` first, before each other method. The `params` object has the version of the specification and the capabilities that the page uses. The result tells the page which capabilities the host gives.
+
+If the page gets no response in 3 seconds, the page operates as it does when the host gives no capability.
+
+```js
+async function start() {
+  try {
+    return await request(
+      "artifact/initialize",
+      { specVersion: "0.2", capabilities: ["model", "storage"] },
+      3000
+    );
+  } catch {
+    // No response in 3 seconds, or an error: the page has no capability.
+    return {
+      specVersion: "0.2",
+      capabilities: { model: null, storage: null },
+      reasons: {},
+      user: null
+    };
+  }
+}
+```
+
+The result always has these four fields:
+
+| Field | What the page gets |
+|---|---|
+| `specVersion` | The version of the specification that the host uses. The value is `0.2`. |
+| `capabilities` | An object with the fields `model` and `storage`. Each value is a capability object, or `null`. |
+| `reasons` | One reason for each capability that the page uses and the host does not give. |
+| `user` | An object with the field `id`, or `null`. The value is `null` when the person is not signed in, or when a client has no identifier from the home. |
+
+If the host does not implement the version in `specVersion` of the page, each reason is `not_supported`. A subsequent version can add a reason. Use a reason that you do not know as you use each other reason.
+
+The `id` identifies the person to the page. It stays the same for one person on one artifact. It is not an email address, and it is different on each other artifact. See [The initialize method](/specification/0.2/runtime#the-initialize-method) and [Reasons](/specification/0.2/runtime#reasons).
+
+## Use the model
+
+The method `model/generate` sends messages to a model. The host sends the full output in one response.
+
+```js
+async function suggestNames(runtime) {
+  if (!runtime.capabilities.model) return null;
+  try {
+    const result = await request("model/generate", {
+      messages: [
+        {
+          role: "user",
+          content: [{ type: "text", text: "Give three names for a blue boat." }]
+        }
+      ],
+      maxTokens: 200
+    });
+    return result.content.map((item) => item.text).join("");
+  } catch (error) {
+    // For example, `error.data?.code` is `denied` or `rate_limited`.
+    return null;
+  }
+}
+```
+
+These facts help you write the request:
+
+- The host selects the model. A request has no field that names a model.
+- Each request is a new and independent model call. The model has no tools, no memory and no conversation.
+- The model gets no data about the person. Put all the necessary data in `messages` and in `systemPrompt`.
+- The host gets approval from the person before the first model request of an artifact. Without approval, the reason is `declined` or the error is `denied`.
+- The `model` capability object has the fields `input`, `maxInputTokens` and `maxTokens`. Send an image only when `input` lists `image`.
+- With the `format` value `{ "type": "json" }`, the output is the text of one JSON value. If the model does not give such a text, the error is `invalid_output`.
+- The result has `stopReason`. Its value is `maxTokens` when the output stopped at the limit of output tokens.
+
+See [Model](/specification/0.2/runtime#model).
+
+## Use the storage
+
+Each stored value is a JSON value with a key. Each value is in one scope:
+
+| Scope | Who has access |
+|---|---|
+| `user` | The data of one person. Only that person reads and writes the data. |
+| `shared` | Each signed-in person who can open the artifact can read the data. A person who has a role on the artifact can also write and delete the data. |
+
+A host gives `storage` only to a person who is signed in. For each other person, the reason is `sign_in_required`.
+
+The `scopes` field of the `storage` capability object lists the scopes that the host gives to this person.
+
+Each key has a revision. A revision is a string that the home makes, and it changes with each write of the key. Send the revision back as `ifRevision`. Then the home writes the value only if the key has that revision. If a different write changed the key, the error is `conflict`. The `data` object of that error has the revision at that time, in `current_revision`.
+
+```js
+async function saveTheme(runtime, theme) {
+  const storage = runtime.capabilities.storage;
+  if (!storage || !storage.scopes.includes("user")) return false;
+  const where = { scope: "user", key: "settings" };
+  try {
+    const { value, revision } = await request("storage/get", where);
+    const settings = { ...value, theme };
+    await request("storage/set", { ...where, value: settings, ifRevision: revision });
+    return true;
+  } catch (error) {
+    // `error.data?.code` is `conflict` when a different write changed the key.
+    return false;
+  }
+}
+```
+
+For a key that is not there, `storage/get` gives `null` for `value` and for `revision`. When `ifRevision` is `null`, the home writes the value only if the key is not there. Thus the code above is also correct for the first write.
+
+This code uses the three functions:
+
+```js
+start().then(async (runtime) => {
+  const names = await suggestNames(runtime);
+  const saved = await saveTheme(runtime, "dark");
+  // Show the names when `names` is not `null`.
+  // Show a message when `saved` is `false`.
+});
+```
+
+These facts help you use the storage:
+
+- The methods are `storage/get`, `storage/set`, `storage/delete` and `storage/list`.
+- The `storage` capability object also gives the limits: `maxKeyBytes`, `maxValueBytes`, `maxTotalBytes` and `maxKeys`. If a write is larger than a limit, the error is `too_large`.
+- A client that is the host does not know the limits of the home. Thus you can get `too_large` for a write that is in the limits of the object.
+- The data is part of the artifact and not of a version. A new version does not change the data.
+- The data is not in a bundle. Thus the data does not move with the artifact.
+- The host gets approval from a person before the first `shared` write of an artifact by that person.
+- A different person can write the `shared` data. Thus do not use a `shared` value as markup or as code.
+- The home does not tell who wrote a `shared` value. A page MUST NOT use a `user.id` in a `shared` value as proof of the person who wrote it.
+
+See [Storage](/specification/0.2/runtime#storage) and [Errors](/specification/0.2/runtime#errors).
+
+## For a host
+
+A host is the home, at the address of the artifact, or a client. The content of a page is untrusted. See [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted). Thus a host obeys the rules of [the frame](/specification/0.2/display#the-frame) and the rules below.
+
+This list gives the idea of each rule. The specification has the full rules. [Conformance](/specification/0.2/conformance#a-host-of-the-page-runtime) lists the requirements for a host of the page runtime, with their identifiers.
+
+- **Send a response to the first request.** A host that implements the extension MUST send a response to `artifact/initialize` for each page that it shows with scripts. Do not wait for a decision of the person before you send it. We recommend that you send it in less than 3 seconds. See [The initialize method](/specification/0.2/runtime#the-initialize-method).
+- **Connect the channel to the frame by the identity of the window.** Compare the `source` value of each message with the window of the frame. Do not use the `origin` value to identify the frame. Ignore each message from a different window. Send each response only to the window of that frame. See [The channel](/specification/0.2/runtime#the-channel).
+- **Make a copy of each message.** Make the copy before you read a field of the message. The copy MUST contain only JSON data. Use only that copy. See [The channel](/specification/0.2/runtime#the-channel).
+- **Serve only the closed set of methods.** The set has `artifact/initialize`, `model/generate` and the four `storage` methods. For each other method, send the JSON-RPC error with the code `-32601`. A host that is also an MCP Apps host MUST NOT serve these requests from an artifact frame: `tools/call`, `resources/read`, `ui/message`, `ui/update-model-context` and `sampling/createMessage`. See [Methods](/specification/0.2/runtime#methods).
+- **Give only a capability that the artifact declares.** Use the descriptor of the version that you show. A client that does not give a capability that the artifact declares MUST show a link to the address of the artifact. See [How an artifact declares a capability](/specification/0.2/runtime#how-an-artifact-declares-a-capability).
+- **End the capabilities when the document changes.** When the frame loads a different document, the capabilities of the page end. The new document gets them only through `artifact/initialize`. Close each approval question that is open. See [The document in the frame](/specification/0.2/runtime#the-document-in-the-frame).
+- **Show each approval question outside the frame.** The question MUST NOT contain text that the page sent. If the person refuses, send the error `denied` for each such request. Do not show the question again until the person opens the artifact again, or changes the decision with a control of the host. See [Approval](/specification/0.2/runtime#approval).
+- **Get approval before the first model request.** One approval is for one person and one artifact. Tell the person the host name of the home and who pays for the model. Get approval again when a subsequent version adds a capability. See [Approval for the model](/specification/0.2/runtime#approval-for-the-model).
+- **Get approval before the first `shared` write.** Tell the person that each signed-in person who can open the artifact can read the data. Also tell the person that the page can put the `user` data of that person in the `shared` data. See [Scopes](/specification/0.2/runtime#scopes).
+- **Give no storage to a person who is not signed in.** Send `null` as the `storage` capability, with the reason `sign_in_required`. See [Scopes](/specification/0.2/runtime#scopes).
+- **Apply limits.** Apply a limit to the number of model requests and to the number of tokens, for each artifact and for each person. Stop the model requests of a page when you remove the frame, or when its window is not in view. If the window is not in view, send the error `rate_limited` for each model request that you stop. Send it also for each model request that comes before the window is in view again. Continue to serve the storage requests. See [The document in the frame](/specification/0.2/runtime#the-document-in-the-frame) and [Limits for the model](/specification/0.2/runtime#limits-for-the-model).
+- **Use a `schema` from a page as untrusted data.** Send no request to an address in it. Set a limit for its size and for its number of levels. Set a limit also for the time that you use to compare the output with the schema. See [Model](/specification/0.2/runtime#model).
+- **Give the model no data about the person.** Make each request a new and independent model call. Give the call no tools, no memory and no conversation. Send the output only to the page. See [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request).
+
+### A home that is the host
+
+A home that gives the `storage` capability at the address of an artifact MUST also give two MCP tools. The tools are `artifact_storage_read` and `artifact_storage_write`. They are for a client that is the host. The tools use the current version of the artifact. If that version does not declare `storage`, the home MUST send the error `unsupported`.
+
+| Tool | OAuth scope | Function |
+|---|---|---|
+| `artifact_storage_read` | `artifact.read` | Read one value, or list keys. |
+| `artifact_storage_write` | `artifact.write` | Write one value, or delete one key. |
+
+A home that gives the tools MUST declare the extension in the `extensions` object of its server capabilities:
+
+```json
+{
+  "capabilities": {
+    "tools": {},
+    "extensions": {
+      "org.portableartifact/artifact": { "versions": ["0.2"] },
+      "org.portableartifact/page-runtime": { "version": "0.2" }
+    }
+  }
+}
+```
+
+### A client that is the host
+
+The stored data is at the home. Thus the host code of a client reads and writes the data through the two home tools. The host code is the code that shows the page and serves the channel.
+
+For example, a page sends `storage/set` with `ifRevision`. Then the host code calls `artifact_storage_write` with this input:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "scope": "user",
+  "key": "settings",
+  "value": { "theme": "dark" },
+  "if_revision": "r4"
+}
+```
+
+For `storage/get` and `storage/list`, the host code calls `artifact_storage_read`. For `storage/set` and `storage/delete`, it calls `artifact_storage_write`. A delete has `delete: true` and no `value`.
+
+These rules apply to the client:
+
+- The client MUST NOT make the two tools available to its model. Only the host code calls them.
+- The host code MUST call the tools only for the artifact of the page that it shows at that time.
+- The host code MUST set `id`. It MUST NOT use a value from a message of the page as `id`.
+- If the home does not declare the extension, the client MUST NOT give `storage`. The reason is `not_supported`.
+- The client selects the limits in the `storage` capability object. The home applies the limits of the home to each call.
+- The client gives the `user_id` part of `access` in the descriptor to the page as `user.id`. Without `user_id`, it MUST send `null` for `user`.
+- The client MUST NOT give a capability to an artifact of a kind or a format that it does not know. This rule also applies when the client shows the artifact as an artifact of its base kind.
+
+When a call to a tool gives an error, the host code sends an error to the page:
+
+| Result of the call | `data.code` of the error for the page |
+|---|---|
+| The error `unsupported` | `not_given` |
+| The error `not_found` | `forbidden` |
+| The error `conflict` | `conflict`, with the `current_revision` value that the tool gives |
+| A different error of the tool | The same code |
+| HTTP status `429` | `rate_limited` |
+| Each other failure | `forbidden` |
+
+See [Home tools](/specification/0.2/runtime#home-tools) and [The `user` object](/specification/0.2/runtime#the-user-object).
+
+## What the extension does not do
+
+Version 0.2 does not define these functions:
+
+- Tool calls from a page.
+- File uploads from a page.
+- A stream of model output.
+- Image output from a model.
+
+See [Not in this version](/specification/0.2/runtime#not-in-this-version).

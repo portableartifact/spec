@@ -1,0 +1,11 @@
+# The fixture files are compared byte for byte. Git must not change their line ends.
+/index.json -text
+/page/** -text
+/document/** -text
+/slides/** -text
+/sheet/** -text
+/diagram/** -text
+/image/** -text
+/code/** -text
+/file/** -text
+/custom/** -text

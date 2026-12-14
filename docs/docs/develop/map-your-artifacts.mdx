@@ -1,0 +1,369 @@
+---
+title: "Map your work to kinds"
+description: "How a provider selects a kind and a format for each type of work that its product makes."
+---
+
+This guide is for a provider that has a product with types of work, for example pages, documents and decks. An artifact is one such piece of work, as a set of files at a permanent address. The guide shows how to host each type as an artifact. It has three parts: a method, a procedure for each typical type, and a table of products.
+
+The rules are in [Kinds](/specification/0.2/kinds) and [The artifact](/specification/0.2/artifact). [Kinds of artifact](/docs/learn/kinds) gives the idea of a kind and a format. [The guide for a home](/docs/develop/build-home) gives the other steps for a home.
+
+## The method
+
+Do these steps for each type of work in your product:
+
+1. Select the kind and the format.
+2. Put the full content in the files of the artifact, where that is possible.
+3. Set `lossy` when your product keeps content that the files cannot hold.
+4. Normalize text only as the rules for stored bytes let you.
+5. Make one version from many small edits that a person makes in your interface.
+
+### Select the kind and the format
+
+The kind tells what the artifact is. The format is the media type of the entry file. [Standard kinds](/specification/0.2/kinds#standard-kinds) lists the eight standard kinds and their formats.
+
+- Use a standard kind if one agrees with the type.
+- Use the base format of the kind where you can. For most kinds the base format is text, and a client can change text with a small `replace` change.
+- Use an optional format, for example `.xlsx`, when the base format cannot hold the content.
+- Use a custom kind only when no standard kind agrees with the type.
+
+Two rules of the specification are important here:
+
+- A home that lists a kind MUST accept each base format of that kind. Thus a home that lists `document` accepts a Markdown entry.
+- The kind does not change after the home creates the artifact.
+
+List each kind and its media types in the `kinds` field of your home metadata. This part of home metadata lists three kinds:
+
+```json
+{
+  "kinds": {
+    "page": ["text/html"],
+    "document": ["text/markdown"],
+    "sheet": ["text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
+  }
+}
+```
+
+See [Kinds in home metadata](/specification/0.2/kinds#kinds-in-home-metadata).
+
+### Put the full content in the files
+
+A client reads and edits the files of an artifact. A bundle holds the files and the history. Thus content that is not in the files does not go to a client, and it does not move to a different home.
+
+- Put all the content of the work in files: the entry, the images, the libraries and the data.
+- Use a relative link when one file refers to a different file of the same artifact.
+- Do not keep a part of the work only in your database, if a file can hold it.
+
+### Set `lossy` and keep the other content
+
+In some products, a type has content that the format of the files cannot hold. Examples are comments, and the tabs of a document. Then set `lossy` to `true` in [the descriptor](/specification/0.2/artifact#the-descriptor).
+
+When `lossy` is `true`, the home MUST keep its other content for the parts that an edit did not change. For example, a client changes one paragraph of a document. The comments on the other paragraphs stay.
+
+If your home cannot accept file changes for a type, set `access.edit_files` to `false` in the descriptor of each artifact of that type. A client then sends only edits that have no file changes. Your home sends the error `unsupported` for an edit that has file changes.
+
+### Normalize text in the limits of the rules
+
+A home CAN normalize a text file that a client wrote, and store the result. The primary rules are these:
+
+- A home MUST give the same bytes for a version on each read and in each bundle.
+- The descriptor in the result of the edit has the `sha256` of the stored bytes. A client compares that hash with the hash of the bytes that it sent.
+- When a client writes the exact bytes that it read from the home, the stored bytes MUST be equal to those bytes.
+- A home MUST NOT remove content when it normalizes a file.
+- If a home cannot keep content that an edit sends, the home MUST reject the edit with `invalid_edit`.
+
+Possibly your product keeps a document as structured data and makes the text file from that data. Then make sure that each read of a version gives the same bytes. [Stored bytes](/specification/0.2/artifact#stored-bytes) gives all the rules.
+
+### Make one version from many small edits
+
+Each `artifact_edit` call that a home accepts creates a new version. A person who types in your interface makes many small edits in a short time. A home CAN make one version from many of these edits. We recommend that a home makes a maximum of one version for each person in each minute from such edits.
+
+## Procedures for typical types
+
+Each procedure gives the kind, the format and the steps. The links go to the rules.
+
+### A page that loads libraries from a CDN
+
+The kind is `page`. A page MUST operate with only the files of the artifact. The sandbox of [the frame](/specification/0.2/display#the-frame) stops each request to a different origin.
+
+1. Find each address on a different origin in the page.
+2. Store each of those resources as a file of the artifact.
+3. Change each address in the page to the relative path of the file.
+
+The first line shows a `script` element before the change. The second line shows it after the change.
+
+```html
+<script src="https://cdn.example.org/chart/4.4.0/chart.umd.js"></script>
+<script src="lib/chart.js"></script>
+```
+
+The `fetch` change does step 2 for a client. The home gets the bytes from the address and stores them as the file. This `artifact_edit` call does steps 2 and 3:
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "base_version": "v4",
+  "message": "Store the chart library as a file",
+  "agent": { "provider": "assistant-a.example", "client": "Assistant A" },
+  "changes": [
+    { "op": "fetch", "path": "lib/chart.js",
+      "url": "https://cdn.example.org/chart/4.4.0/chart.umd.js" },
+    { "op": "replace", "path": "index.html",
+      "old_text": "https://cdn.example.org/chart/4.4.0/chart.umd.js",
+      "new_text": "lib/chart.js" }
+  ]
+}
+```
+
+A home gets bytes only from the host names in `fetch_hosts` of its home metadata. Thus put the host names that your pages use in that list. Without that list, a home does not supply the `fetch` change. See [`fetch`](/specification/0.2/operations#fetch) and the format rules for [`page`](/specification/0.2/kinds#page).
+
+### A component in JSX
+
+The kind is `page`, because a host runs the component. A host shows an artifact of the kind `code` as text and does not run it. There are two procedures.
+
+**A compiler in the files.** The entry `index.html` loads a compiler that is a file of the artifact. In the browser, the compiler changes the JSX source into a script. The artifact has these files:
+
+```text
+index.html
+App.jsx
+lib/react.js
+lib/react-dom.js
+lib/jsx-compiler.js
+```
+
+**A step at the home.** Your product changes the source into a script when it makes a version. It stores the script and `index.html` as files of the artifact. Keep the JSX source as a file also, and then a client can read it.
+
+With the first procedure, an edit to `App.jsx` changes the page directly. The specification does not define the step of the second procedure. Thus a different home does not do that step after it imports the artifact. There, an edit to the source does not change the script. Describe the two files in [the context file](/specification/0.2/artifact#the-context-file), and then an assistant can change the two files together.
+
+### A text document
+
+This procedure is for a document with headings, tables and text styles. The kind is `document`, and the entry is a `.md` file. The format is CommonMark with added features. It holds these items:
+
+- Headings, lists, links, images and code blocks.
+- Tables, task list items, strikethrough and autolinks.
+- Footnotes.
+- LaTeX formulas.
+- Diagrams, as code blocks with the "info string" `mermaid`.
+- A small list of HTML elements, for example `sub`, `sup`, `mark` and `details`.
+
+Do these steps:
+
+1. Write the content of the document as Markdown, with only the features in the list.
+2. Store each image as a file of the artifact.
+3. Give the relative path of each image in the document.
+4. Do not put a metadata block at the start of the file.
+5. Set `lossy` if your product keeps content that Markdown cannot hold.
+
+A host shows all other HTML in the source as text and not as markup. Thus do not use HTML for colors, fonts or layout. The optional format `.docx` holds a layout, but it is not text. See the format rules for [`document`](/specification/0.2/kinds#document).
+
+### A deck
+
+The kind is `slides`. The base format is the deck form, which is text. The optional format is a `.pptx` file.
+
+Do these steps for the deck form:
+
+1. Write one HTML document with the path `index.html`.
+2. Make one `section` child of `body` for each slide.
+3. Give each `section` an `id` that no other `section` has.
+4. Give the slide size in the `meta` element with the name `portable-artifact-slide-size`.
+5. Give each `section` exactly the slide size, with no space between the slides.
+6. Set the `margin` of `body` to 0.
+7. In the `section` of a slide, put its notes in `aside` elements with the attribute `data-notes`.
+8. Put no other child elements in `body`, apart from `script`, `style` and `template` elements.
+9. Put no text directly in `body`.
+
+This deck has two slides:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="portable-artifact-slide-size" content="1280x720">
+    <title>Plan for the year</title>
+    <style>
+      body { margin: 0; }
+      section { width: 1280px; height: 720px; overflow: hidden; }
+      aside[data-notes] { display: none; }
+    </style>
+  </head>
+  <body>
+    <section id="title">
+      <h1>Plan for the year</h1>
+      <aside data-notes>Tell the team the three goals.</aside>
+    </section>
+    <section id="costs">
+      <h2>Costs</h2>
+      <p>Travel: 1450</p>
+    </section>
+  </body>
+</html>
+```
+
+When scripts do not run, the document shows the slides one below the other from the top. The `style` element of the example does this. The style for `aside` is optional, because a host does not show the notes on the slide.
+
+Without the `meta` element, the slide size is `1280x720`. The host supplies the navigation and adjusts the slides to the screen. A deck MUST show its slides correctly without a navigation script in the deck. The rules for `page` also apply to the deck form. See the format rules for [`slides`](/specification/0.2/kinds#slides).
+
+For a `.pptx` file, see [An Office file or a PDF file](#an-office-file-or-a-pdf-file).
+
+### A spreadsheet
+
+The kind is `sheet`. Select the format from the content:
+
+| Content | Format |
+|---|---|
+| One table of values, with no formulas | A `.csv` file |
+| Formulas, more than one worksheet, or charts | An `.xlsx` file |
+
+These rules apply to a CSV file:
+
+- The first record is the header row.
+- Each record has the same number of fields.
+- Each cell is text. A host MUST NOT calculate a cell as a formula.
+
+Thus do not write a formula in a CSV file. See the format rules for [`sheet`](/specification/0.2/kinds#sheet). For an `.xlsx` file, see [An Office file or a PDF file](#an-office-file-or-a-pdf-file).
+
+### A diagram
+
+The kind is `diagram`. The entry is the text source of the diagram.
+
+- The base format is Mermaid source in a `.mmd` file. The home does not validate the source.
+- The optional format is Vega-Lite in a `.vl.json` file.
+
+In the Vega-Lite format, the entry has a `$schema` string that names a Vega-Lite schema. `data.url` and each other address MUST be a relative path to a file of the artifact. This rule does not apply to `$schema`, because a host sends no request to that address. Thus store the data of a chart as a file of the artifact. In this example, the data is in the file `costs.csv`:
+
+```json
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "data": { "url": "costs.csv" },
+  "mark": "bar",
+  "encoding": {
+    "x": { "field": "Item", "type": "nominal" },
+    "y": { "field": "Cost", "type": "quantitative" }
+  }
+}
+```
+
+A diagram that has no text source is an artifact of the kind `image`. See the format rules for [`diagram`](/specification/0.2/kinds#diagram).
+
+### An Office file or a PDF file
+
+Some products make a file that is not text. The table gives the kind for each format.
+
+| Format | Kind |
+|---|---|
+| `.docx` | `document` |
+| `.xlsx` | `sheet` |
+| `.pptx` | `slides` |
+| PDF | `file` |
+
+Do these steps at your home:
+
+1. List the media type of the format for its kind in `kinds`.
+2. Supply `artifact_upload`, because a client sends the bytes of such a file through an upload link.
+3. Supply `artifact_render` with the format `text/markdown`, because a model cannot read the bytes.
+4. Set `hidden` to `true` in the render of each hidden worksheet and each hidden slide.
+5. Apply the four `K-OOXML` checks to each `.docx`, `.xlsx` and `.pptx` file.
+
+If your home cannot render a format as `text/markdown`, do not list that format.
+
+A client cannot use a `replace` change on these files. It replaces the full file. Thus use the base format of the kind, if the base format can hold the content.
+
+See [`artifact_upload`](/specification/0.2/operations#artifact_upload), [`artifact_render`](/specification/0.2/operations#artifact_render) and [Validity checks](/specification/0.2/kinds#validity-checks).
+
+### A page that calls a model or stores data
+
+The kind is `page`. The sandbox gives a page no network access and no browser storage. Thus the page cannot call the service of your product, and it cannot use `localStorage`.
+
+The page runtime is an extension for this type of page. The extension is experimental and optional. With it, a page uses a model and stores data through its host.
+
+1. Replace each call to a model with a `model/generate` request.
+2. Replace each use of browser storage with the `storage/get` and `storage/set` requests.
+3. Declare `model` and `storage` in the `capabilities` field of the descriptor.
+4. Make `artifact/initialize` the first request of the page.
+5. Make sure that the page operates when the host gives no capability.
+
+This is the first request of a page:
+
+```js
+window.parent.postMessage({
+  jsonrpc: "2.0",
+  id: 1,
+  method: "artifact/initialize",
+  params: { specVersion: "0.2", capabilities: ["model", "storage"] }
+}, "*");
+```
+
+The stored data is at the home, and it is not in a bundle. A person who is not signed in gets no storage. [Use the page runtime](/docs/develop/page-runtime) gives the steps. [Page runtime](/specification/0.2/runtime) gives the rules of the extension.
+
+### A whiteboard, a design canvas or a video project
+
+Version 0.2 has no standard kind for these types. Use a custom kind.
+
+1. Give the kind a name of the form `<reversed domain>/<name>`, with a domain of your company.
+2. Define the format of the files.
+3. Publish the checks of the kind.
+4. List the kind and its entry media types in `kinds` of the home metadata.
+5. If the files can also be a page, make `index.html` the entry.
+6. For such a kind, set `base` to `page`.
+7. If the kind has no `base`, supply `artifact_render` for it.
+8. Put a short summary of the format in the context file of each artifact.
+
+These fields of a descriptor show a custom kind with a base kind:
+
+```json
+{
+  "spec": "0.2",
+  "kind": "com.example/whiteboard",
+  "base": "page",
+  "entry": "index.html"
+}
+```
+
+The base kind makes the artifact more portable:
+
+- With `base`, a home that lists `page` but not your kind can import the artifact. If that home supplies `artifact_import`, it MUST accept the kind. That home shows the artifact as a page.
+- With `base`, a client that knows `page` but not your kind can show the artifact as a page and edit it. That client tells its user the name of your kind, and it gives no capabilities to the artifact.
+- Without `base`, the artifact cannot move to a home that does not list your kind.
+
+For a kind without `base`, `artifact_render` MUST give a minimum of one of these media types: `image/png`, `application/pdf`, `text/markdown`.
+
+A custom kind MUST obey [the inert rule](/specification/0.2/artifact#the-inert-rule). A video that is one `.mp4` file is an artifact of the kind `file`. See [Custom kinds](/specification/0.2/kinds#custom-kinds).
+
+## Types of products at this time
+
+<Note>
+  This table shows how this project read the public help pages of each product on 14 December 2026. The providers did not review the table. The table does not tell that a provider implements the protocol or has a plan to implement it.
+</Note>
+
+| Product | Type in the product | Kind and format |
+|---|---|---|
+| Claude | HTML page | `page` |
+| Claude | Markdown document, Docs | `document` in Markdown, with `lossy` for tabs and comments |
+| Claude | Slides | `slides` in the deck form, or as a `.pptx` file |
+| Claude | Sheets | `sheet` as an `.xlsx` file, or as a `.csv` file for one table |
+| Claude | Data dashboards | `page` |
+| Claude | Whiteboards, Design, Motion | A custom kind |
+| Claude | Word, Excel, PowerPoint and PDF files that the assistant makes | `document` (`.docx`), `sheet` (`.xlsx`), `slides` (`.pptx`), `file` (PDF) |
+| ChatGPT | "Writing" blocks, Pages | `document` |
+| ChatGPT | Code blocks | `code` |
+| ChatGPT | Previews of HTML and React | `page` |
+| ChatGPT | SVG | `image` |
+| ChatGPT | Mermaid and Vega-Lite charts | `diagram` |
+| ChatGPT | Slides | `slides` as a `.pptx` file |
+| ChatGPT | Work files | `document`, `sheet`, `slides` |
+| ChatGPT | Sites | A custom kind |
+| Gemini Canvas | Docs | `document` |
+| Gemini Canvas | An application, a game, a quiz, an infographic, a page for a browser | `page` |
+| Gemini Canvas | Slides | `slides` |
+| Gemini Canvas | Audio Overview | `file` |
+| Grok | Presentations, documents and spreadsheets that the assistant makes | `slides`, `document`, `sheet`, in the Office formats |
+| Grok | HTML previews | `page` |
+| Grok | SVG | `image` |
+| Grok | Mermaid | `diagram` |
+
+## Related pages
+
+- [Kinds of artifact](/docs/learn/kinds) gives the idea of a kind and a format.
+- [The guide for a home](/docs/develop/build-home) gives the steps for a home.
+- [Use the page runtime](/docs/develop/page-runtime) shows how a page uses a model and storage.
+- [Kinds](/specification/0.2/kinds) gives the rules.

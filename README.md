@@ -1,93 +1,91 @@
 # Portable Artifact
 
-**An open protocol that lets an artifact made in one AI assistant be opened and edited from any other.**
+**An open protocol that lets an AI assistant open and edit the work that a different assistant made.**
 
-> **Status: early draft.** Version 0.1 is a proposal for discussion. A [reference home](reference-home) implements it for development. No assistant or public service does yet, and anything may change.
+> **Status: version 0.2 is a proposal.** The text is released. The project looks for implementers. A [reference home](reference-home) implements most of the protocol, for developers. No assistant and no public service implements it at this time.
+
+Site: [portableartifact.org](https://portableartifact.org)
 
 ## The problem
 
-AI assistants now make finished work: reports, dashboards, proposals, small tools. Each piece lives inside the assistant that made it. If a colleague uses a different assistant, they can look at your work but cannot ask their own assistant to change it. So teams fall back to documents.
+AI assistants make complete work: reports, slides, spreadsheets, diagrams, small apps. Each item stays in the assistant that made it. A person who uses a different assistant can see the work, but that assistant cannot change it. Thus teams go back to documents.
 
 ## The idea
 
-It works like email. Your provider hosts your artifact. Anyone you invite can open and edit it from the assistant they already use.
+The protocol operates as email does. Your provider hosts your artifact. Each person that you invite can open it and edit it from the assistant that the person uses.
 
 ```
-   Asha, in assistant A                      Ben, in assistant B
+   Asha, in Assistant A                      Ben, in Assistant B
           │ creates                                 │ "update the numbers"
           ▼                                         ▼
    ┌─────────────┐   read, edit, history    ┌─────────────┐
    │  Home (A)   │◀─────────────────────────│ Client (B)  │
-   │ hosts it,   │   over MCP, as Ben,      │ does the    │
-   │ keeps every │   with Ben's permission  │ AI work     │
-   │ version     │                          │             │
+   │ hosts it,   │   through MCP, as Ben,   │ does the    │
+   │ keeps each  │   with the permission    │ AI work     │
+   │ version     │   that Ben has           │             │
    └─────────────┘                          └─────────────┘
 ```
 
-- **One home, one copy.** The provider where an artifact was created hosts it. Other assistants edit it there.
-- **Every change is a version**, with a named person and a named assistant.
-- **No silent overwrites.** Each edit names the version it started from.
-- **Free to leave.** An artifact exports to a zip, with its history, and imports at another home.
-- **Context travels with the work.** A `CONTEXT.md` file tells the next assistant what the artifact is for and what to leave alone.
+- **One home, one copy.** The service that hosts an artifact is its home. A home is a server for the Model Context Protocol (MCP), a standard that connects an assistant to tools. Other assistants edit the artifact there.
+- **All kinds of work.** A page, a document, slides, a sheet, a diagram, an image, code or a file. A provider can add more kinds.
+- **Each change is a version.** A version has the name of a person and the name of an assistant.
+- **No edit replaces a different edit without a notice.** Each edit gives the version that it started from.
+- **You can move your work.** An artifact exports to a ZIP file with its history. A different home can import it.
+- **Context goes with the work.** A `CONTEXT.md` file tells the subsequent assistant what the artifact is for and which parts must not change.
 
-## What is here
+## The content of this repository
 
-| Path | What it is |
+| Path | Content |
 |---|---|
-| [`docs/`](docs) | The website: documentation, the specification and community pages. |
-| [`docs/specification/0.1/`](docs/specification/0.1) | The protocol. Start with [`index.mdx`](docs/specification/0.1/index.mdx). |
-| [`schemas/`](schemas) | JSON Schemas for the descriptor and the history file. |
-| [`examples/quarterly-report/`](examples/quarterly-report) | An unpacked bundle: a report made in one assistant and edited from two others. |
-| [`tools/check-bundle.mjs`](tools/check-bundle.mjs) | Checks an unpacked bundle against the spec. No dependencies. |
-| [`reference-home/`](reference-home) | A small reference home: an MCP server that implements version 0.1. For development and demonstration only. |
+| [`docs/`](docs) | The site: guides, the specification and the community pages. |
+| [`docs/specification/0.2/`](docs/specification/0.2) | The protocol. Start with [`index.mdx`](docs/specification/0.2/index.mdx). |
+| [`schemas/`](schemas) | JSON Schemas for the descriptor, the history file, the home metadata, the tools and the page runtime. |
+| [`examples/`](examples) | Eight example bundles, one for each standard kind. |
+| [`tools/check-bundle.mjs`](tools/check-bundle.mjs) | A tool that examines a bundle. The tool uses no other software. |
+| [`tools/check-ste.mjs`](tools/check-ste.mjs) | A tool that examines the text for the rules of Simplified Technical English. |
+| [`reference-home/`](reference-home) | A small home for developers. Do not use it as a public service. |
+| [`conformance/`](conformance) | The conformance suite: tests for a home, a test home for clients, and fixtures. |
 
-Check the example:
+Examine an example:
 
 ```bash
 node tools/check-bundle.mjs examples/quarterly-report
 ```
 
-Open [`examples/quarterly-report/files/index.html`](examples/quarterly-report/files/index.html) in a browser to see the artifact itself.
+## The site
 
-## The website
-
-The site in `docs/` is built with [Mintlify](https://mintlify.com), the same tool the Model Context Protocol site uses. Preview it on your own computer:
+The site in `docs/` uses [Mintlify](https://mintlify.com). To see it on your computer:
 
 ```bash
 cd docs && npx mint dev
 ```
 
-After changing a file in `schemas/`, rebuild the schema page:
+After you change a file in `schemas/`, make the schema page and the served copies again:
 
 ```bash
 node tools/sync-site.mjs
 ```
 
-## How it relates to other work
+## Related work
 
-- **Model Context Protocol (MCP).** The protocol's operations are MCP tools, because the major assistants can already connect to an MCP server.
-- **MCP Apps.** Defines how a host shows an interactive interface safely. This protocol uses the same sandbox rules, and should build on MCP Apps for anything a page needs at run time.
-- **Open-source artifact hosts.** Several projects host AI-made pages with versions and sharing. This protocol is the layer between hosts: any of them could be a home.
+- **Model Context Protocol (MCP).** A home is an MCP server, and each operation is an MCP tool. Many assistants can connect to an MCP server.
+- **MCP Apps.** MCP Apps gives rules to show an interactive interface safely. This protocol adds rules for the frame that shows an artifact. A home can supply a view for MCP Apps hosts.
+- **Open-source artifact hosts.** Some projects host work from assistants, with versions and with access control. This protocol is the layer between hosts. Each host can be a home.
 
-## Where this stands
+## How to write
 
-- Written: the address, the operations, access, conflicts, the bundle and the security rules.
-- Not written: comments, live editing, kinds other than a web page, and a run-time interface for pages. See "Open questions" in the spec.
-- Built: a [reference home](reference-home) for development and demonstration. It signs people in with test tokens, not OAuth 2.1.
-- Not built: a client, a public home or a test suite.
+The specification and the site use Simplified Technical English (ASD-STE100). A person who knows only some English can read the text. See [How to write](docs/community/writing.mdx).
 
-The next milestone is two independent homes, and a demonstration of two assistants editing the same artifact.
+## License
 
-## Licence
+Portable Artifact is free to use. Each person and each company can implement the protocol, at no cost and without permission. A company can implement it in the products of that company.
 
-Portable Artifact is free to use. Anyone may implement the protocol, including in commercial products, without paying or asking.
-
-| Part | Licence |
+| Part | License |
 |---|---|
-| The specification | Community Specification License 1.0, which includes a patent commitment from contributors |
+| The specification | Community Specification License 1.0, with a patent license from each contributor |
 | Code and schemas | Apache License 2.0 |
 | Examples | CC0 1.0 (public domain) |
 
-Artifacts that people make in this format are theirs. See [`LICENSE.md`](LICENSE.md) for the details, and [`Scope.md`](Scope.md) for what the patent commitment covers.
+These licenses do not apply to the artifacts that people make in this format. The project gets no rights in those artifacts. See [`LICENSE.md`](LICENSE.md) for the details. See [`Scope.md`](Scope.md) for the limit of the patent license. A lawyer did not review the scope statement at this time.
 
-Outside contributions are not being accepted yet. See [`Notices.md`](Notices.md).
+At this time, this project does not accept text or code from other people. See [`Notices.md`](Notices.md). Issues are open: tell the project about a problem in the [issue list](https://github.com/portableartifact/spec/issues).

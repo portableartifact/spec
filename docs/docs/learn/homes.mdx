@@ -1,62 +1,217 @@
 ---
-title: Understanding homes
-sidebarTitle: Homes
-description: The service that hosts an artifact, and what it promises.
+title: "Homes"
+description: "What a home is, what it does for each artifact that it hosts, and its duties to people."
 ---
 
-A **home** is the service that hosts an artifact. It stores every version, decides who may see and change the artifact, and answers every assistant that works on it.
+A **home** is the service that hosts an artifact. Each artifact has one home. Thus there is only one copy of the artifact.
 
-## Who can be a home
+The assistants of other providers are clients. They read and edit the artifact at its home through MCP tools, with the permission of their users.
 
-Any service that can run an MCP server and serve a web address can be a home:
+This page is a guide. The [specification](/specification/0.2) gives the rules.
 
-- **An AI provider**, hosting what its own assistant makes.
-- **An open-source artifact host**, run by a team or a company.
-- **Your own server**, when you want to keep artifacts where you choose.
+<Note>
+  Version 0.2 of the specification is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. See [Status](/docs/getting-started/status).
+</Note>
 
 ## What a home does
 
-| Responsibility | What it means |
-|---|---|
-| Gives each artifact a permanent address | The link people share keeps working for as long as the artifact exists. |
-| Describes the artifact | Software that asks the address for a descriptor gets one. |
-| Offers the operations | Read, edit, history and export, as MCP tools. |
-| Keeps every version | An edit adds a version. No version is ever changed. |
-| Prevents overwrites | An edit based on an old version is rejected. |
-| Controls access | The home applies the same permissions to an assistant as to its user. |
-| Records who changed what | The home sets the author's name itself. |
-| Shows pages safely | An artifact runs in a sandbox, apart from the home's own application. |
+A home is the authority on the content, the history and the access of each artifact that it hosts.
 
-## Promises that keep artifacts open
+| Function | Meaning | Rules |
+|---|---|---|
+| Hosts the artifact | The home stores the files. It gives the artifact a permanent address, and people share that address as a link. | [The address](/specification/0.2/addressing#the-address) |
+| Keeps each version | Each edit that the home accepts makes a new version. A version does not change after the home creates it. | [Versions](/specification/0.2/artifact#versions) |
+| Controls access | A user can have a role for an artifact: `viewer`, `editor` or `owner`. A client gets the same permissions as its user. | [Roles](/specification/0.2/access#roles) |
+| Shows the artifact | The home shows each artifact at its address. It does this for each kind that it lists. | [How to open the address](/specification/0.2/addressing#how-to-open-the-address) |
+| Serves the MCP tools | A home is an MCP server. Each operation of the protocol is one tool. | [Operations](/specification/0.2/operations) |
+| Applies the validity checks | The home makes sure that the files are valid for the kind of the artifact. | [Validity checks](/specification/0.2/kinds#validity-checks) |
 
-Three requirements stop a home from becoming a walled garden.
+The subsequent sections tell more about each function.
+
+### The address and the versions
+
+The address of an artifact is its `id`. The `id` stays valid during the full life of the artifact.
+
+An edit names the version that it started from. If that version is not the current version, the home rejects the edit with the error `conflict`. Thus one edit does not replace the work of a different edit. See [Conflicts](/specification/0.2/conflicts).
+
+A home CAN remove the files of a previous version when the owner tells it to, or when a law makes it necessary. The version record stays. See [Versions](/specification/0.2/artifact#versions).
+
+### Access
+
+A user signs in at the home with OAuth 2.1. An access token is for one home only. See [Sign-in](/specification/0.2/access#sign-in).
+
+A client makes calls only for its user. The home applies the same permissions to such a call as to that user in the interface of the home. Thus a client cannot do more than its user.
+
+The authorization server of the home MUST NOT refuse a client only because it did not see that client before. Thus each user selects an assistant, and the home does not select it. The server CAN refuse a client because of abuse, or because of a policy that it publishes.
+
+The home also records the author of each version. The home sets the name of the author from its record of the signed-in user. It does not get that name from the client. See [Who made a change](/specification/0.2/access#who-made-a-change).
+
+### How a home shows an artifact
+
+One address gives two responses. A request from a browser gets a page for people. That page shows the artifact or tells the person to sign in. A request that names the media type of a descriptor gets the descriptor, but only for a public artifact.
+
+The home always shows each artifact at its address. Thus a person can open the link in a browser when a client does not show the artifact.
+
+Artifact content is untrusted. Thus the home shows markup from an artifact only in a sandboxed frame or as a raster image. The only other method is an SVG file that the home shows through an `img` element. The home does not put that markup in the document of its application. See [The frame](/specification/0.2/display#the-frame).
+
+### The tools
+
+A home MUST serve these five tools:
+
+- `artifact_describe` gives the descriptor.
+- `artifact_read` gives the contents of files.
+- `artifact_edit` creates a new version.
+- `artifact_history` lists the version records.
+- `artifact_export` gives a bundle.
+
+The tools `artifact_create`, `artifact_import` and `artifact_list` are optional. A home that lists a format that is not text MUST also serve `artifact_upload`. A home MUST serve `artifact_render` in some cases, for example when it lists the `.xlsx` format. [Operations](/specification/0.2/operations) gives the conditions.
+
+### The validity checks
+
+Each kind has a short list of checks. For example, the entry file of a `sheet` in the CSV format has the same number of fields in each record.
+
+The home applies the checks to the files when a client creates, edits or imports an artifact. If the files do not obey a check, the home rejects the operation. The error gives the identifier of the check.
+
+A bundle can also hold the files of previous versions. An error in those files does not stop an import. The home keeps the version record, but it does not keep the files of that version.
+
+The list of checks is closed. A home MUST NOT reject the content of an artifact of a standard kind for a different content problem. The rules for files and the limits of the home continue to apply.
+
+## Who can be a home
+
+A service that obeys the rules of the specification for a home can be a home. Such a service serves `https` addresses, operates an MCP server and lets users sign in with OAuth 2.1. These are examples:
+
+- **An AI provider**, which hosts the artifacts that its assistant makes.
+- **An artifact service with open source code**, which a team or a company operates.
+- **A server that you operate**. Then you control where your artifacts are.
+
+One provider can supply a home and a client. Such a provider hosts the artifacts of its users, and its assistant edits artifacts at other homes.
+
+The home pays for storage. The provider of the client pays for the AI work.
+
+## Duties that keep artifacts open
+
+This section shows three duties of a home to people. Two of them keep artifacts open. One keeps private artifacts private.
 
 <CardGroup cols={3}>
-  <Card title="Guests are welcome" icon="door-open">
-    A person invited to an artifact can open it, and edit it if allowed, without a paid plan at the home.
+  <Card title="A guest can open the artifact" icon="door-open">
+    A guest is a person that a user of the home invited to an artifact. The home MUST let a guest open the artifact with no paid plan at the home. If the role of the guest lets the guest edit, the same applies to an edit. The home CAN tell a guest to sign in at no cost.
   </Card>
 
-  <Card title="Any assistant" icon="shuffle">
-    A home must not require people to use the home's own assistant.
+  <Card title="An artifact can move" icon="box-open">
+    A home MUST serve `artifact_export`. A user who has permission to export gets a bundle. A bundle is a ZIP file that holds the artifact and its history. A different home can import it, if that home serves `artifact_import` and accepts the kind and the format.
   </Card>
 
-  <Card title="Free to leave" icon="box-open">
-    A home must export an artifact, with its history, as a bundle that another home can import.
+  <Card title="The same response" icon="eye-slash">
+    A home gives the same response for an artifact that is not there and for an artifact that the caller cannot see. Thus the home does not show which private artifacts it has. For a caller who signed in, a tool gives the error `not_found` in the two cases. A request with no valid access token gets the HTTP status `401` in the two cases.
   </Card>
 </CardGroup>
 
-## What a home learns
+A home also MUST NOT make it necessary for a guest to use the assistant of the home.
 
-A home learns which assistant each person uses, and when. A person who can see an artifact's history sees the display names of the others who edited it. A home must not show one user's email address to another unless that user agreed.
+The specification gives the rules for each duty:
+
+- [Guests](/specification/0.2/access#guests)
+- [How to move an artifact](/specification/0.2/bundle#how-to-move-an-artifact)
+- [How to open the address](/specification/0.2/addressing#how-to-open-the-address), [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token) and [Errors](/specification/0.2/operations#errors)
+
+## What a home lists in its home metadata
+
+A home serves a JSON document at `/.well-known/portable-artifact` on the origin of its artifact addresses, for example `https://artifacts.example.com`. This document is the home metadata. It is public.
+
+A client reads the home metadata before it connects. Only this document shows that an origin is a home.
+
+```json
+{
+  "spec_versions": ["0.2"],
+  "name": "Example Artifacts",
+  "mcp": "https://artifacts.example.com/mcp",
+  "artifacts": "https://artifacts.example.com/a/",
+  "kinds": {
+    "page": ["text/html"],
+    "document": ["text/markdown"],
+    "sheet": ["text/csv"],
+    "code": ["text/*"]
+  },
+  "limits": {
+    "max_files": 200,
+    "max_file_bytes": 10485760,
+    "max_artifact_bytes": 52428800,
+    "max_inline_bytes": 1048576
+  }
+}
+```
+
+The home in this example lists four kinds. It accepts the base format of each of them.
+
+### Kinds and formats
+
+The `kinds` field tells a client which artifacts the home accepts.
+
+- Each key is a kind that the home hosts. It is a standard kind or a custom kind.
+- Each value is the list of media types that the home accepts for the entry file of that kind.
+- A home that lists a kind MUST accept each base format of that kind. The other formats of a kind are optional.
+- For `code`, the list is always `["text/*"]`.
+
+If `artifact_create` or `artifact_import` uses a kind or a format that is not in the list, the home rejects the call with the error `unsupported`. A different rule applies to a custom kind that has a `base`. See [Custom kinds](/specification/0.2/kinds#custom-kinds).
+
+A format that is not text gives the home more work. For example, a home that lists the `.xlsx` format also serves `artifact_upload` and `artifact_render`. See [Kinds](/docs/learn/kinds) and [Kinds in home metadata](/specification/0.2/kinds#kinds-in-home-metadata).
+
+### Limits
+
+The `limits` field MUST have these four limits.
+
+| Limit | Meaning |
+|---|---|
+| `max_files` | The maximum number of files in one version. |
+| `max_file_bytes` | The maximum number of bytes in one file. |
+| `max_artifact_bytes` | The maximum number of bytes in all the files of one version together. |
+| `max_inline_bytes` | The maximum number of bytes in the `content` of one `write` change in a tool call. The home counts the bytes after it decodes the content. |
+
+The field CAN also have `max_bundle_files` and `max_bundle_bytes`. These two limits apply to the files of all the versions in a bundle together. A home MUST apply each limit that it gives.
+
+A client sends a file that is larger than `max_inline_bytes` through `artifact_upload`. A home that hosts the `page` kind MUST have a `max_file_bytes` of a minimum of 10485760.
+
+### Other fields
+
+- `spec_versions` lists the versions of the specification that the home serves.
+- `name` is the name of the home.
+- `mcp` is the MCP endpoint of the home.
+- `artifacts` is the start of each `id` at this home.
+- `fetch_hosts` is optional. It lists the host names from which the home gets a file for a `fetch` change.
+- `files_origin` is optional. It is the origin from which the home serves the files of artifacts to a frame.
+
+[Home metadata](/specification/0.2/addressing#home-metadata) gives the rules for each field.
+
+## What a home learns about users
+
+A home learns these items:
+
+- The identity of each user who signs in. The home authenticates the user.
+- The assistant that each person uses, and the time of each use.
+- The arguments of each tool call. These include the changes and the message of an edit.
+
+A client MUST NOT attach the conversation of its user to a request. Thus a home does not get the conversation from a client that obeys this rule. A client also MUST NOT send data about its user to a home, apart from the access token.
+
+Other users also learn some data. A person who can see the history of an artifact sees the display names of the other people who edited it. A home MUST NOT show the email address of a user to other users unless that user agreed.
+
+We recommend that implementers give this information in their privacy notices. See [What each side learns](/specification/0.2/security#what-each-side-learns) and [The client](/specification/0.2/security#the-client).
 
 ## Next steps
 
 <CardGroup cols={2}>
   <Card title="Build a home" icon="server" href="/docs/develop/build-home">
-    A step-by-step guide
+    A guide with the steps for a home
   </Card>
 
-  <Card title="Conformance" icon="list-check" href="/specification/0.1/conformance">
-    The ten things a conforming home does
+  <Card title="Conformance" icon="list-check" href="/docs/tools/conformance">
+    How to test a home with the conformance suite
+  </Card>
+
+  <Card title="Kinds" icon="shapes" href="/docs/learn/kinds">
+    The standard kinds and their formats
+  </Card>
+
+  <Card title="Clients" icon="computer" href="/docs/learn/clients">
+    What a client does at a home
   </Card>
 </CardGroup>

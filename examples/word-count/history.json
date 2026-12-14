@@ -1,0 +1,30 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/28c5f6a0",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-12-05T09:50:15Z",
+      "author": {
+        "name": "Lucía F.",
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+      },
+      "message": "Create the word count script",
+      "changed": ["word-count.mjs"],
+      "title": "Word count script",
+      "entry": "word-count.mjs"
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-12-07T14:14:42Z",
+      "author": {
+        "name": "Jun S.",
+        "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
+      },
+      "message": "Move the word rule to a second file",
+      "changed": ["word-count.mjs", "lib/words.mjs", "CONTEXT.md"]
+    }
+  ]
+}

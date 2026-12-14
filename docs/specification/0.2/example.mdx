@@ -1,0 +1,104 @@
+---
+title: "An example"
+description: "Three people use three assistants at one home to make and edit a report, and then to make and read a spreadsheet."
+---
+
+This page shows the protocol in use. It gives no rules. Some steps have a link to the page that gives the applicable rules.
+
+## The people and the assistants
+
+| Person | Assistant | Provider of the assistant |
+|---|---|---|
+| Asha | Assistant A | `assistant-a.example` |
+| Ben | Assistant B | `assistant-b.example` |
+| Mei | Assistant C | `assistant-c.example` |
+
+The provider of Assistant A also operates a home with the name "Example Artifacts", at `artifacts.example.com`. Assistant B and Assistant C are clients of that home. The home did not see them before this example.
+
+## The report
+
+1. Asha tells Assistant A to make a report with the title "Q3 revenue report".
+   - The home creates the artifact as `v1` at `https://artifacts.example.com/a/7f3c9e21`.
+   - The artifact has the kind `page`. Its files are `index.html` and the context file `CONTEXT.md`.
+   - Asha is the owner.
+2. Asha invites Ben and Mei as editors and sends them the link.
+3. Ben pastes the link into Assistant B and types "Update these to the final Q3 numbers".
+4. Assistant B finds the home, and Ben signs in.
+   - Assistant B gets the home metadata from the origin of the link. The home metadata shows that the origin is a home with the name "Example Artifacts".
+   - Assistant B sends a request to the link for the descriptor. The report is private, and the request has no access token. Thus the home sends the status `404`, as it does for an address that has no artifact.
+   - Assistant B shows the host name `artifacts.example.com` to Ben and gets the approval of Ben to connect.
+   - Assistant B calls `artifact_describe` with no access token. The home sends the HTTP status `401`, and that response starts the sign-in. The response names the scope `artifact.read`, because this tool only reads.
+   - Ben signs in at the home. Assistant B gives the address of its Client ID Metadata Document as its client identifier, and the home accepts it.
+   - Ben wants an edit. Thus Assistant B gets an access token with the scopes `artifact.read` and `artifact.write`. The token is for this home only.
+   - See [The steps of a connection](/specification/0.2/architecture#the-steps-of-a-connection) and [Sign-in](/specification/0.2/access#sign-in).
+5. Assistant B calls `artifact_read`.
+   - The result has the version `v1`, the page and the context file.
+   - The context file tells Assistant B that one `script` element in `index.html` holds all the numbers as JSON.
+6. Assistant B shows the edit to Ben and gets the approval of Ben. Then Assistant B calls `artifact_edit` with `base_version: "v1"` and one `replace` change to that element.
+7. The home makes the version `v2`, with the author "Ben O." and the assistant "Assistant B". See [Who made a change](/specification/0.2/access#who-made-a-change).
+8. Mei sends an edit from Assistant C that also starts from `v1`.
+   - Before step 6, Mei connected Assistant C to the home as Ben did, and Assistant C read `v1`.
+   - Mei tells Assistant C to add a section about risks. Assistant C shows the edit to Mei and gets the approval of Mei. After step 7, Assistant C calls `artifact_edit` with `base_version: "v1"`.
+   - The home rejects the edit with the error `conflict` and `current_version: "v2"`.
+   - Assistant C reads `v2`, and its model makes the change again. Assistant C shows the new edit to Mei and gets the approval of Mei. Then Assistant C sends the edit with `base_version: "v2"`.
+   - The home makes the version `v3`.
+   - See [Conflicts](/specification/0.2/conflicts).
+9. Asha opens the link in a browser.
+   - Asha sees the current report and a history of three versions.
+   - Each version shows the name of a person and the name of an assistant.
+
+## The spreadsheet
+
+In this example, the list for `sheet` in `kinds` of the home metadata has `text/csv` and the media type of `.xlsx`. An `.xlsx` file is not text. Thus a client sends the file through an upload link, and gets the text of the file with `artifact_render`. See [Standard kinds](/specification/0.2/kinds#standard-kinds).
+
+10. Ben tells Assistant B to put the file `budget.xlsx` from the computer of Ben into a new artifact.
+    - Assistant B gets the approval of Ben for the upload and for the new artifact.
+    - Assistant B calls `artifact_upload` with the size and the hash of the file. The home sends the upload identifier `up_5c1d7a90` and an upload link.
+    - The code of Assistant B sends the bytes to the upload link with HTTP `PUT`. The request has the header `Content-Length` and no access token.
+    - The home compares the bytes with the size and the hash. They agree, and the home sends the status `204`.
+    - Assistant B calls `artifact_create` with the kind `sheet`, the entry `budget.xlsx` and the upload identifier.
+    - The home applies the [validity checks](/specification/0.2/kinds#validity-checks) to the file. The file obeys them.
+    - The home creates the artifact as `v1` at `https://artifacts.example.com/a/2b8d4f60`. Ben is the owner.
+    - Ben invites Mei with the role `viewer` and sends the new link to Mei.
+    - See [`artifact_upload`](/specification/0.2/operations#artifact_upload) and [`artifact_create`](/specification/0.2/operations#artifact_create).
+11. Mei pastes the new link into Assistant C and types "Show me the item with the highest cost in March".
+    - Assistant C has the approval of Mei to connect to this home, from step 8. It also has an access token for this home.
+    - Assistant C calls `artifact_describe`. In the descriptor, `renders` lists `text/markdown`, and `access` has the role `viewer`.
+    - Assistant C calls `artifact_render` with `format: "text/markdown"`.
+    - The result has one part for each worksheet. This file has one worksheet, thus `parts_total` is 1.
+    - `text` in that part holds the content of the worksheet as Markdown. The model of Assistant C reads that text.
+    - See [`artifact_render`](/specification/0.2/operations#artifact_render).
+
+The `artifact_create` call of step 10:
+
+```json
+{
+  "title": "Team budget",
+  "kind": "sheet",
+  "entry": "budget.xlsx",
+  "files": [
+    { "path": "budget.xlsx", "upload": "up_5c1d7a90" }
+  ],
+  "message": "Add the team budget",
+  "agent": { "provider": "assistant-b.example", "client": "Assistant B" }
+}
+```
+
+The `artifact_render` result of step 11:
+
+```json
+{
+  "version": "v1",
+  "parts_total": 1,
+  "items": [
+    {
+      "part": 1,
+      "text": "| Category | Item | Jan | Feb | Mar |\n|---|---|---|---|---|\n| People | Training | 0 | 1800 | 0 |\n| Tools | Hosting | 310 | 310 | 340 |"
+    }
+  ]
+}
+```
+
+## The bundle
+
+The bundle of the report is in [`examples/quarterly-report`](/examples), as a folder of files.

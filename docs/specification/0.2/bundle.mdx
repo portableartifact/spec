@@ -1,0 +1,270 @@
+---
+title: "The bundle"
+description: "This page gives the rules for the ZIP file that moves an artifact between homes."
+---
+
+A bundle is a ZIP file with a name that ends with `.artifact.zip`. It holds one artifact. A person can use a bundle for these tasks:
+
+- To keep an artifact offline.
+- To send an artifact as a file.
+- To store an artifact in version control.
+- To move an artifact to a different home.
+
+On this page, a **writer** is a program that makes a bundle. A **reader** is a program that reads a bundle. An **item** is one file or one folder in the ZIP file.
+
+## The files of a bundle
+
+```
+report.artifact.zip
+├── manifest.json     the descriptor of the exported version, without `access` and `renders`
+├── history.json      { "spec", "id", "versions": [ version records, the first version first ] }
+├── files/            the files of the exported version
+│   ├── index.html
+│   └── CONTEXT.md
+└── versions/         optional: previous versions, one folder for each version identifier
+    └── v1/…
+```
+
+| Item | Content |
+|---|---|
+| `manifest.json` | The [descriptor](/specification/0.2/artifact#the-descriptor) of the exported version, without `access` and `renders`. It has `base`, `capabilities` and `lossy` when the descriptor has them. |
+| `history.json` | A JSON object with `spec`, `id` and `versions`. |
+| `files/` | The files of the exported version. |
+| `versions/` | The files of previous versions. A bundle CAN omit this folder. See [Previous versions](#previous-versions). |
+
+These rules apply:
+
+- A bundle MUST NOT hold a file that is not one of these: `manifest.json`, `history.json`, a file in `files/`, or a file in `versions/`.
+- `files/` MUST hold each file that `manifest.json` lists, with the size and the hash that `manifest.json` gives.
+- `files/` MUST NOT hold a file that `manifest.json` does not list.
+
+A bundle holds only the descriptor, the files and the history. Thus a bundle does not hold this data:
+
+- The data that the [page runtime](/specification/0.2/runtime#storage) stores for the artifact.
+- The other content that the home keeps for the artifact when `lossy` is `true`.
+
+### `history.json`
+
+`history.json` has these fields:
+
+| Field | Meaning |
+|---|---|
+| `spec` | The version of this specification, as in the descriptor. See [Versions of this specification](/specification/0.2#versions-of-this-specification). |
+| `id` | The address of the exported artifact. |
+| `versions` | The array of the [version records](/specification/0.2/artifact#versions), with the first version first. |
+
+- `versions` holds each version record of the artifact. This includes the record of a version for which the bundle has no files.
+- The last record MUST be the record of the version in `manifest.json`.
+- `updated` in `manifest.json` MUST be equal to `created` in that record.
+
+The schema is in [`schemas/history.schema.json`](/specification/0.2/schema). This example has two versions:
+
+```json
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-12-01T10:02:11Z",
+      "author": {
+        "name": "Asha R.",
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+      },
+      "message": "Create Q3 revenue report",
+      "changed": ["index.html", "CONTEXT.md"],
+      "title": "Q3 revenue report",
+      "entry": "index.html"
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-12-03T15:40:27Z",
+      "author": {
+        "name": "Ben O.",
+        "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
+      },
+      "message": "Update figures to the final Q3 close",
+      "changed": ["index.html"]
+    }
+  ]
+}
+```
+
+### Previous versions
+
+A folder `versions/<identifier>/` holds the files of one previous version. The files are in that folder as they are in `files/`.
+
+- `versions/` has no folder for the exported version, because `files/` holds that version.
+- A bundle CAN hold the files of some previous versions and not the files of other previous versions.
+- The bundle gives no sizes and no hashes for these files. The home that imports them calculates the sizes, the hashes and the media types.
+
+### The ZIP file
+
+- The name of each item is UTF-8 and uses `/` as the separator.
+- A writer sets bit 11 of the general purpose bit flag for each name that has a character that is not ASCII. That bit tells a reader that the name is UTF-8.
+- A reader reads each name as UTF-8, with or without that bit.
+- A writer uses the zip64 format only when the bundle makes it necessary. A reader CAN reject a zip64 bundle with `too_large`.
+- A writer stores each item as it is, or compresses the item with Deflate.
+- A bundle MUST NOT contain an encrypted item.
+- A bundle MUST NOT contain two items with the same name.
+
+### A page that a person opens from a bundle
+
+In a bundle, the entry file of a page is `files/index.html`. A person can open that file in a browser directly from the files of a bundle.
+
+- A page that a person opens with this method has none of the protections in [The frame](/specification/0.2/display#the-frame).
+- We recommend that a person uses this method only for a bundle that the person trusts.
+- A tool that opens a bundle for a person MUST apply those protections.
+
+## How to read a bundle safely
+
+A bundle can come from a source that the reader does not know. Thus these rules apply to a reader:
+
+- The reader MUST ignore each folder item before it does the other checks. The name of a folder item ends with `/`. Most ZIP writers add such items.
+- The reader MUST reject a bundle that has an encrypted item.
+- The reader MUST reject a bundle if it does not know the value of `spec` in `manifest.json` or in `history.json`. In `artifact_import`, the error is `unsupported`.
+- After it examines `spec`, the reader MUST reject a bundle in these two cases. In `artifact_import`, the error is `invalid_request`.
+  - `manifest.json` or `history.json` is not there, or one of the two does not obey its [schema](/specification/0.2/schema).
+  - `history.json` does not agree with `manifest.json`.
+- `history.json` agrees with `manifest.json` only when all these conditions are true:
+  - The two `id` values are equal.
+  - The `parent` of the first record is `null`. The `parent` of each other record is the `version` of the record before it.
+  - No two records have `version` values that are equal, or that are different only by case.
+  - The last record has the `version` of `manifest.json`, and its `created` is equal to `updated`.
+  - The title, the entry and the capabilities that apply after the last record are equal to those in `manifest.json`.
+- The reader MUST reject a bundle in which the names of two items are equal, or are different only by case.
+- The reader MUST reject a bundle that has an item that is not one of these:
+  - `manifest.json`
+  - `history.json`
+  - a file in `files/`
+  - a file in `versions/<identifier>/`, for a previous version that `history.json` lists
+- The reader MUST examine the full name of each item before it writes data. It MUST write only in the folder into which it puts the files of the bundle.
+- The reader MUST reject a path that does not obey the rules in [Files](/specification/0.2/artifact#files).
+- The reader MUST reject a version identifier that does not obey the rules in [Versions](/specification/0.2/artifact#versions).
+- The reader MUST apply its limits on the size and on the number of the files. A home uses the limits in its [home metadata](/specification/0.2/addressing#home-metadata).
+- The reader MUST apply those limits to the bytes of each file as they are when they are not compressed. The sizes that a ZIP file declares can be incorrect.
+- The reader MUST set limits for the full bundle, and not only for each version. These limits apply to the size of `manifest.json` and `history.json`, to the number of version records, and to the total size of `versions/`. We recommend that a home can import each bundle that it exports.
+- A home CAN give `max_bundle_files` and `max_bundle_bytes` in the `limits` of its [home metadata](/specification/0.2/addressing#home-metadata). These two limits apply to the files of all versions together, when they are not compressed. If a bundle is larger than one of them, the error of `artifact_import` is `too_large`, and the message names the limit.
+- The reader MUST compare the size and the hash of each file in `files/` with `manifest.json`. It MUST reject a bundle in which a value is different.
+- When the reader writes an item that is not a folder item, it MUST write a file that holds only the bytes of the item. It MUST NOT create a symbolic link or a different type of link.
+- The reader MUST calculate the media type of each file from the rules in [Media types](/specification/0.2/artifact#media-types). It MUST NOT use `type` in `manifest.json` to select how it serves a file.
+
+A reader ignores a field in `manifest.json` or in `history.json` that it does not know. It does not ignore an item that it does not know.
+
+## How to move an artifact
+
+A person moves an artifact in two steps. The person exports a bundle from one home, and then imports the bundle at a different home. On this page, the **source home** is the home that exported the bundle, and the **new home** is the home that imports it.
+
+[`artifact_import`](/specification/0.2/operations#artifact_import) creates a new artifact with a new `id` at the new home. The section [`artifact_import`](/specification/0.2/operations#artifact_import) gives the errors of an import.
+
+### The data that the new home keeps
+
+The new home MUST keep this data from a bundle:
+
+- The bytes of each file. This rule does not apply to the files of a previous version that do not obey the [validity checks](#the-validity-checks).
+- `title`, `kind`, `base`, `entry` and `capabilities` from `manifest.json`.
+- The history.
+
+The new home keeps no other data. These rules also apply:
+
+- The new home MUST NOT copy `home`, `moved_to`, `access` or `renders`. It MUST NOT copy a field that it does not know.
+- The new home does not copy `lossy`, because that value describes the source home. The new home sets `lossy` to `true` only when the new home keeps content that the files do not hold.
+- Access does not move with a bundle. The person who imports the bundle becomes the owner.
+
+An imported `capabilities` list gives no permission. After an import, a host gets approval again from each person where the [page runtime](/specification/0.2/runtime) makes an approval mandatory.
+
+### The validity checks
+
+The new home applies the [validity checks](/specification/0.2/kinds#validity-checks) of the kind to the files of the exported version. If a check finds an error, the import is `invalid_request` with `rule`. The import is also `invalid_request` when a `title` or a `message` in `manifest.json` or `history.json` is empty or has only white space.
+
+The new home MUST also apply these checks to the files of each previous version in the bundle. For each version, it uses the entry that applied at that version. These rules apply if a check finds an error in a previous version:
+
+- The home MUST NOT reject the bundle for that cause.
+- The home MUST keep the version record, and MUST NOT keep the files of that version. A request for those files gets `not_found`.
+- We recommend that the home tells the client this in the `warnings` list of the result.
+
+A home that does not list the kind or the format refuses the import with `unsupported`. For a custom kind with `base`, a home that does not list that kind uses the formats that it lists for the base kind. See [Custom kinds](/specification/0.2/kinds#custom-kinds).
+
+### The imported history
+
+The new home did not see the edits that made the imported versions. Thus these rules apply:
+
+- The new home MUST set `origin` to the `id` and the `version` in `manifest.json`. These values name the artifact and the version that the source home exported.
+- `origin` is only the source that the bundle gives. The new home cannot verify it, and MUST NOT show it as a fact that the home verified.
+- The new home MUST set `author.agent.verified` to `false` in each imported record, because it did not verify those identities.
+- Each version from the first version to `origin.version` is an imported version. We recommend that an interface shows this.
+- The current version of the new artifact is the last imported version, with its identifier and its time. An import does not add a version.
+- The new home MUST NOT use a version identifier from the imported history for a new version.
+- A version that has no files in the bundle stays in the history. A request for its files gets `not_found`.
+
+### The source artifact
+
+The source home CAN set `moved_to` on the source artifact. It MUST NOT set `moved_to` unless the owner tells it to. These rules apply after the source home sets `moved_to`:
+
+- We recommend that the source home makes the source artifact read-only. An edit to an artifact that is read-only for this cause gets `forbidden`.
+- We recommend that the page at the address of the source artifact tells each person that the artifact moved. That page shows the full new address with a link to it.
+- The source home MUST NOT send the browser of a person to the new address before the person sees the full address and selects it. The owner gave that address, and the home cannot verify it.
+- The source home MUST show the new address only to a person who is permitted to see the source artifact. Each other person gets the response for an address that the home does not have.
+
+A client that finds `moved_to` MUST use it as a new link:
+
+- The client finds the home as it does for each link. See [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home).
+- In an exposed conversation, the client MUST NOT send a request to that address before its user selects it. See [Rules for outside content](/specification/0.2/security#rules-for-outside-content).
+- The client gets approval from its user before it connects.
+- The client MUST NOT send to the new home data that the source home gave it.
+
+A person who can export an artifact can put a full copy at a different home. An owner who does not want this result tells the home to refuse an export by a user with the role `viewer`. See [Roles](/specification/0.2/access#roles).
+
+## How a home gets a bundle
+
+A call to `artifact_import` has exactly one of two fields. Each field is one method to give a bundle to the home:
+
+- `bundle_url` is an address. The home gets the bundle from that address.
+- `bundle_upload` is the identifier of an upload. The client sent the bytes of the bundle to the home before the call.
+
+The rules in [How to read a bundle safely](#how-to-read-a-bundle-safely) apply to a bundle from each of the two methods.
+
+### `bundle_url`
+
+`bundle_url` MUST be an address as [The address](/specification/0.2/addressing#the-address) defines. A home refuses each other value with `unsupported`.
+
+A caller can name an address to which only the home can connect, for example a service on the network of the home. Thus a home MUST obey these rules:
+
+- The home MUST select the addresses from which it gets a bundle. It refuses each other address with `unsupported`.
+- The home MUST NOT send a request to an IP address that is not public, unless its operator approved that address. Examples are loopback, private and link-local addresses. There are two usual approvals. One is the origin in `files_origin` of the same home. The other is a loopback address, when the home is also at a loopback address. [Addresses that a client must not use](/specification/0.2/security#addresses-that-a-client-must-not-use) gives the full definition.
+- The home MUST apply that rule to each written form of an IP address. For example, `2130706433` and `::ffff:127.0.0.1` are different forms of `127.0.0.1`.
+- The home applies that rule to the IP address that a host name resolves to at the time of the request. It does not apply the rule to the name.
+- The home MUST connect to the IP address that it examined. If the home resolves the host name again for the connection, the result can be a different IP address.
+- The home MUST apply the same rules to each redirect, or MUST refuse all redirects.
+- The home MUST set a limit on the size of the download and on the time for which it waits.
+- The home MUST refuse a response that has an encoding in the `Content-Encoding` header, for example `gzip`. Without this rule, a small response can become a very large file.
+- The home MUST NOT send a credential with the request. This rule applies to the credentials of the home and to the credentials of the user.
+- If the home gets no bundle, the error MUST tell the caller only that the home did not get the bundle. It MUST NOT give the result of the request. This rule applies when there is no response, when the home refused a redirect, and when the status is not `200`. It also applies when the host name resolves to an IP address that is not public.
+- After the home gets a response with the status `200`, the error CAN name the check that found a problem. Examples are the size, the format, and a rule that the bundle does not obey. The error MUST NOT include text from the response.
+
+A home also sends a request to an address from a caller when it gets one of these two:
+
+- A file for a `fetch` change. See [`artifact_edit`](/specification/0.2/operations#artifact_edit).
+- The Client ID Metadata Document of a client. See [Sign-in](/specification/0.2/access#sign-in).
+
+For those requests, the home MUST obey the rules above for IP addresses, redirects, limits, the `Content-Encoding` header and credentials. The linked pages give the rules for the addresses that a home accepts and for the errors.
+
+### `bundle_upload`
+
+A person who has a bundle only as a file uses this method. A client does these steps:
+
+1. Call [`artifact_upload`](/specification/0.2/operations#artifact_upload) with the size and the hash of the bundle, and without `id`.
+2. Send the bytes of the bundle to the upload link.
+3. Call `artifact_import` with the identifier of the upload as `bundle_upload`.
+
+These rules apply:
+
+- A home that does not give `artifact_upload` refuses a call that has `bundle_upload` with `unsupported`.
+- A home MUST accept `bundle_upload` only from the user who made the upload.
+- The home MUST compare the bytes with the `size` and the `sha256` of the upload. It MUST NOT accept an upload that has a difference.
+- If the home does not accept the upload, the error of `artifact_import` is `invalid_request`.
+- After the home makes the new artifact, the home MUST NOT accept the upload again. An import that the home rejects does not have this effect.
+
+[`artifact_upload`](/specification/0.2/operations#artifact_upload) gives the full rules for an upload and for the request that sends the bytes.

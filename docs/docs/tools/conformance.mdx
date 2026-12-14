@@ -1,0 +1,145 @@
+---
+title: "Conformance suite"
+description: "The tests and the tools that find where a home, a client or a host does not obey version 0.2 of the specification."
+---
+
+The conformance suite is a set of tests and tools for version 0.2 of the specification. It shows you where your home, your client or your host does not obey a requirement.
+
+This page is a guide. The specification page [Conformance](/specification/0.2/conformance) is the standard. It lists each requirement. It also gives the seven scenarios for the stage Stable.
+
+<Note>
+Version 0.2 is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. Refer to [Status](/docs/getting-started/status).
+</Note>
+
+## The list of requirements
+
+The page [Conformance](/specification/0.2/conformance) gives each requirement an identifier and a link to its section. The first character of the identifier tells you who obeys the requirement. A number follows, for example `H-012`.
+
+| Identifier | Who obeys the requirement |
+|---|---|
+| `H-` | Each home |
+| `C-` | Each client |
+| `D-` | A host that shows an artifact: each home, and each client that shows an artifact. Most of these are the [display rules](/specification/0.2/display). |
+| `R-` | Each home and each client that supplies the [page runtime](/specification/0.2/runtime) |
+
+More than one group of requirements can apply to one implementation. For example, each home shows its artifacts. Thus the `H-` requirements and the `D-` requirements apply to each home.
+
+Some requirements apply only to a home that supplies an optional tool or an optional format. See [Optional features](/specification/0.2/conformance#optional-features).
+
+## The two labels
+
+Each requirement in the list has one label.
+
+| Label | Meaning |
+|---|---|
+| **tested** | The suite has a test for the requirement. The test has the same identifier as the requirement. |
+| **attested** | A test from outside the implementation cannot see the behavior. The implementer gives a statement that the implementation obeys the requirement. |
+
+## The four parts of the suite
+
+| Part | What it does |
+|---|---|
+| Tests for a home | The tests send requests to your home through HTTP and MCP. They compare each response with the specification. |
+| A test home | A developer of a client connects the client to this home. The test home has one scenario for each client requirement that a home can see. |
+| A fixture set for each kind | The files of the set are the test data for one [kind](/specification/0.2/kinds#standard-kinds). Some files obey the [validity checks](/specification/0.2/kinds#validity-checks), and some do not. |
+| A probe artifact | You show this artifact in [the frame](/specification/0.2/display#the-frame) of your host. The probe artifact shows what the sandbox lets an artifact do. |
+
+## How to run the suite
+
+The suite is in the folder `conformance/` of the [repository](https://github.com/portableartifact/spec). Node.js 22 or a subsequent version is necessary.
+
+1. Get a copy of the repository.
+2. Install the software that the suite uses.
+3. Show the list of the commands and of their options.
+
+```bash
+git clone https://github.com/portableartifact/spec
+cd spec/conformance
+npm install
+node bin/pa-conformance.mjs --help
+```
+
+Then run the command for your implementation, in the same folder.
+
+| Your work | Command |
+|---|---|
+| Test a home | `node bin/pa-conformance.mjs home https://artifacts.example.com --sign-in manual` |
+| Start the test home for your client | `node bin/pa-conformance.mjs test-home` |
+| See the sandbox at a home | `node bin/pa-conformance.mjs probe https://artifacts.example.com --sign-in manual` |
+| See the list of the tests for a home | `node bin/pa-conformance.mjs list` |
+
+In these commands, `https://artifacts.example.com` is an example. Replace it with the origin of your home.
+
+<Warning>
+The tests for a home create and edit artifacts at that home. Use a home for tests, and not a home that has the work of people.
+</Warning>
+
+Most tests for a home are possible only with a user who signed in. With `--sign-in manual`, the suite shows an address, and you sign in at that address. If you have an access token, use the option `--token` as an alternative. If your home does not give `artifact_create`, give the `id` of an artifact with the option `--artifact`.
+
+The suite identifies its client with the conformance client document of the project. Your home MUST complete that sign-in when the suite examines it. At other times, you CAN refuse that document. See [Registration](/specification/0.2/access#registration).
+
+The test home shows one link for each scenario, with the steps to do. Give the link to your client, and do the steps.
+
+The report gives the identifier of the requirement of a test. When a test finds a failure, find that identifier in the list. Then read the section of the specification. Some tests have no identifier. For such a test, read its title in the report.
+
+For a home, run the [bundle checker](/docs/tools/bundle-checker) also. It examines the bundles that your home exports.
+
+## What a result tells you
+
+A failure tells you that your implementation does not obey a rule of the specification. The identifier tells you which requirement.
+
+A result with no failure tells you that the suite found no problem with the "tested" requirements that it examined. It does not tell you more than that.
+
+The suite does not run the tests for an optional feature that your implementation does not supply. A test can also have the result `skip` or `untestable`. Such a test does not tell you if your implementation obeys the requirement. Read the cause in the report.
+
+<Warning>
+A suite with no failure is not proof of the "attested" requirements. The suite does not test them. Make sure that your implementation obeys each of them. Then make the statement.
+</Warning>
+
+An implementation conforms only when it obeys each requirement that applies to it. That includes the "tested" requirements and the "attested" requirements. An implementer who tells people that an implementation conforms gives the result of the suite and the statement.
+
+The test home has a limit also. It sees only the requests that your client sends. Thus it has scenarios only for the client requirements that a home can see.
+
+## How version 0.2 becomes Stable
+
+Version 0.2 is at the stage Proposal. The subsequent stage is Stable. Version 0.2 becomes Stable when these four conditions are true:
+
+- Two homes and two clients complete the conformance suite with no failure.
+- Each of these four implementations comes from a different organization and has different source code.
+- The reference home is not one of the two homes.
+- Each of the four pairs of one home and one client completes the seven scenarios of the conformance page.
+
+The conditions do not include the page runtime, because the stage of that extension is Experimental.
+
+The seven scenarios are not the scenarios of the test home. In them, one client and one home do the primary tasks of the protocol together:
+
+- The client opens an artifact from a link.
+- The client does the [sign-in](/specification/0.2/access#sign-in) with a Client ID Metadata Document.
+- The client reads the artifact.
+- The client edits the artifact with `replace`.
+- The client gets a [`conflict`](/specification/0.2/conflicts) error, and then makes the edit again from the current version.
+- The client uploads a file that is not text and writes that file into the artifact.
+- The client exports the artifact and imports it at the other of the two homes.
+
+The scenarios use three tools that are optional for a home: `artifact_upload`, `artifact_create` and `artifact_import`. Thus the two homes implement these tools, and the two clients use them.
+
+When the four conditions are true, the Maintainer of the project declares the stage Stable. See [Governance](/community/governance#the-stages-of-a-version).
+
+[Stages](/specification/0.2#stages) gives the conditions. [Conformance](/specification/0.2/conformance) gives the seven scenarios.
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Build a home" icon="server" href="/docs/develop/build-home">
+    The steps to make a home, with the suite as the last step
+  </Card>
+  <Card title="Build a client" icon="computer" href="/docs/develop/build-client">
+    The steps to make a client that uses a home
+  </Card>
+  <Card title="Bundle checker" icon="box-archive" href="/docs/tools/bundle-checker">
+    A script that tells you if a bundle is valid
+  </Card>
+  <Card title="Status" icon="flag" href="/docs/getting-started/status">
+    The stage of version 0.2 and the implementations at this time
+  </Card>
+</CardGroup>

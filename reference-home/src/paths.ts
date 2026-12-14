@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Portable Artifact contributors
 //
-// File path rules (specification: "The artifact", Files) and media types.
+// The rules for a path and for other short text (specification: "The artifact").
 
 /**
  * Characters that text shown to people and read by assistants must not hold:
@@ -33,72 +33,58 @@ export function foldCase(path: string): string {
 }
 
 /**
- * Returns the existing path that `path` cannot live beside, or null.
- * Two paths clash if they differ only by case, or if one would have to be both
- * a file and a folder (`a` and `a/b`), which cannot be unpacked from a bundle.
+ * Two paths of a list that cannot be in one artifact, or null. Two paths clash
+ * if they differ only by case, or if one would have to be both a file and a
+ * folder (`a` and `a/b`), which cannot be unpacked from a bundle. The first of
+ * the pair is the one that comes later in the list.
  */
-export function clashingPath(path: string, existing: Iterable<string>): string | null {
-  const folded = foldCase(path);
-  for (const other of existing) {
-    if (other === path) continue;
-    const otherFolded = foldCase(other);
-    if (otherFolded === folded) return other;
-    if (otherFolded.startsWith(folded + '/') || folded.startsWith(otherFolded + '/')) return other;
+export function pathClash(paths: Iterable<string>): [later: string, earlier: string] | null {
+  const files = new Map<string, string>();
+  // Each folder that a path needs, and a path that needs it. With this, the cost follows the length of the list.
+  const folders = new Map<string, string>();
+  for (const path of paths) {
+    const folded = foldCase(path);
+    const other = files.get(folded) ?? folders.get(folded);
+    if (other !== undefined) return [path, other];
+    files.set(folded, path);
+    for (let slash = folded.indexOf('/'); slash !== -1; slash = folded.indexOf('/', slash + 1)) {
+      const folder = folded.slice(0, slash);
+      const file = files.get(folder);
+      if (file !== undefined) return [path, file];
+      if (!folders.has(folder)) folders.set(folder, path);
+    }
   }
   return null;
 }
 
-const TYPES: Record<string, string> = {
-  html: 'text/html',
-  htm: 'text/html',
-  css: 'text/css',
-  js: 'text/javascript',
-  mjs: 'text/javascript',
-  json: 'application/json',
-  md: 'text/markdown',
-  txt: 'text/plain',
-  csv: 'text/csv',
-  xml: 'application/xml',
-  svg: 'image/svg+xml',
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-  avif: 'image/avif',
-  ico: 'image/x-icon',
-  woff: 'font/woff',
-  woff2: 'font/woff2',
-  ttf: 'font/ttf',
-  otf: 'font/otf',
-  mp3: 'audio/mpeg',
-  mp4: 'video/mp4',
-  webm: 'video/webm',
-  wasm: 'application/wasm',
-  pdf: 'application/pdf',
-};
-
-/**
- * The media type of a file. The protocol gives a client no way to state it, so
- * the home works it out from the file name.
- */
-export function mediaType(path: string): string {
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  const dot = name.lastIndexOf('.');
-  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
-  return TYPES[ext] ?? 'application/octet-stream';
+/** The length of a text in characters. The specification counts Unicode code points. */
+export function characters(value: string): number {
+  let count = 0;
+  for (const _ of value) count += 1;
+  return count;
 }
 
-/** Whether a media type is one whose content `artifact_read` returns inline as text. */
-export function isTextType(type: string): boolean {
-  return (
-    type.startsWith('text/') ||
-    type === 'application/json' ||
-    type === 'application/xml' ||
-    type === 'image/svg+xml' ||
-    type.endsWith('+json') ||
-    type.endsWith('+xml')
-  );
+/** The three forms of a capability name (specification: "The artifact", The descriptor). */
+const CAPABILITY = /^(?:[a-z][a-z0-9-]*|[a-z0-9-]+(?:\.[a-z0-9-]+)+\/[a-z][a-z0-9-]*|x-[a-z0-9.-]+)$/;
+
+/**
+ * Returns what is wrong with a list of capability names, or null. A name that
+ * this home does not know is not an error: the home keeps it and gives nothing
+ * for it.
+ */
+export function capabilitiesProblem(value: unknown): string | null {
+  if (!Array.isArray(value)) return 'is not a list';
+  if (value.some(name => typeof name !== 'string' || !CAPABILITY.test(name))) {
+    return 'has an item that is not a capability name. A name is a lower-case word such as "storage", "<reversed domain>/<name>", or starts with "x-"';
+  }
+  if (new Set(value).size !== value.length) return 'has a name two times';
+  return null;
+}
+
+/** Whether two lists of names are the same. The sequence has no meaning. */
+export function sameNames(a: readonly string[], b: readonly string[]): boolean {
+  const names = new Set(b);
+  return a.length === b.length && a.every(name => names.has(name));
 }
 
 const strictUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });

@@ -1,0 +1,30 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/5a17e3f9",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-11-20T15:18:26Z",
+      "author": {
+        "name": "Jun S.",
+        "agent": { "provider": "assistant-b.example", "client": "Assistant B", "verified": true }
+      },
+      "message": "Create the release flow",
+      "changed": ["flow.mmd"],
+      "title": "Release flow",
+      "entry": "flow.mmd"
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-11-27T12:02:09Z",
+      "author": {
+        "name": "Imani K.",
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+      },
+      "message": "Add the rollback path",
+      "changed": ["flow.mmd"]
+    }
+  ]
+}

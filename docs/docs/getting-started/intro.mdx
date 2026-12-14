@@ -1,93 +1,109 @@
 ---
-title: What is Portable Artifact?
-sidebarTitle: What is Portable Artifact?
+title: "What is Portable Artifact?"
+description: "Portable Artifact is an open protocol that lets an AI assistant open and edit the work that a different assistant made."
 ---
 
-Portable Artifact is an open protocol for opening and editing AI-made work across AI assistants.
-
-An **artifact** is a piece of work an AI assistant makes for people to open and use: a report, a dashboard, a proposal, a small tool. Using Portable Artifact, an artifact made in one assistant can be opened and edited from any other. A team that uses several assistants can still work on the same thing.
-
-Think of Portable Artifact like email for AI-made work. One provider hosts your mail, another hosts your colleague's, and you can still write to each other. In the same way, one provider hosts your artifact, and anyone you invite can work on it from the assistant they already use.
+Portable Artifact is an open protocol for the work that AI assistants make. An **artifact** is a piece of work that an assistant makes for people to open and use. With the protocol, an assistant from one provider can open and edit an artifact that a different provider hosts.
 
 <Frame>
   <img
     src="/images/overview.svg"
-    alt="Diagram: AI assistants on the left reach artifacts hosted by homes on the right, through the Portable Artifact protocol in the middle."
+    alt="Diagram: the AI assistants on the left use the Portable Artifact protocol in the middle to open the artifacts that the homes on the right host."
   />
 </Frame>
 
-<Warning>
-  **Portable Artifact is an early draft.** Version 0.1 is a proposal for discussion. No assistant implements it yet, and the only home is a [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) for development. See [what works today](/specification/0.1/using-it-today).
-</Warning>
+<Note>
+  **Version 0.2 is a proposal.** One reference home implements most of it. No assistant and no public service implements it at this time. See [Status](/docs/getting-started/status).
+</Note>
 
-## What can Portable Artifact enable?
+## The problem
 
-- A product manager makes a launch plan in one assistant. An engineer who uses a different assistant asks it to update the timeline. Both see the same plan.
-- A finance team keeps its quarterly report as a live page. Each quarter someone asks their assistant to update the figures, and the history shows who changed what.
-- An agency sends a client a proposal as a link. The client's own assistant can answer questions about it and suggest changes.
-- A company changes AI provider and takes its artifacts along, with their full history.
+At this time, an artifact stays in the assistant that made it. A person who uses a different assistant can possibly look at the artifact. But the assistant of that person cannot change it.
 
-## Why does Portable Artifact matter?
+Thus a team that uses two or more assistants makes copies of its work. Then each copy changes independently, and the team does not know which copy is correct.
 
-Depending on where you sit, Portable Artifact has a range of benefits.
+## The idea
 
-- **People and teams**: share one link, and everyone works on the same artifact with the assistant they prefer. No copying into documents.
-- **Companies**: work is not locked to one AI provider. Every change has a named person and a named assistant.
-- **AI providers**: artifacts made in your assistant become useful to people outside it, the way email is useful because it reaches everyone.
-- **Developers**: build an artifact host or an AI app once, and it works with every other conforming host and app.
+Portable Artifact operates as email does. One provider hosts the email of Asha, and a different provider hosts the email of Ben. But Asha can send a message to Ben, because the two providers use the same protocol.
 
-## How it works
+The protocol has three primary ideas:
 
-- **One home, one copy.** The provider where an artifact was created hosts it. Other assistants read and edit it there.
-- **Every change is a version**, with a named person and a named assistant.
-- **No silent overwrites.** Each edit names the version it started from.
-- **Free to leave.** An artifact exports to a zip, with its history, and imports at another home.
-- **Context travels with the work.** A context file tells the next assistant what the artifact is for and what to leave alone.
+- **One home.** Each artifact has one home. The home is the service that hosts the artifact. A home is a server for the Model Context Protocol (MCP). MCP is a standard that connects an assistant to the tools of a service.
+- **Clients.** The assistants that connect to the home are clients. A client can be from a different provider. A client reads and edits the artifact at its home through MCP tools, with the permission of its user.
+- **One copy.** All the people work on the same artifact. There is no second copy.
 
-## Built on open standards
+This is an example. Asha makes a report in Assistant A, lets Ben edit it, and sends the link to Ben. Ben uses Assistant B, and tells it to update the numbers in the report. Assistant B connects to the home of the report, and Ben signs in there. Then Assistant B edits the report at its home. Asha and Ben see the same report.
 
-Portable Artifact adds as little as it can. Its operations are [Model Context Protocol](https://modelcontextprotocol.io) tools, because the major assistants can already connect to an MCP server. Sign-in uses OAuth 2.1. An artifact itself is plain HTML and JSON.
+[Architecture](/docs/learn/architecture) shows how the home, the client and the user go together.
 
-## Start building
+## What you can do
+
+The table shows what you can do when a home and your assistant implement the protocol.
+
+| You can | How it operates |
+|---|---|
+| Share one link | The address of an artifact is a permanent link. A person with permission opens the artifact from that link. See [The address](/specification/0.2/addressing#the-address). |
+| Edit from the assistant that you use | Your assistant connects to the home, and you sign in at the home. Then your assistant edits the artifact there. See [The steps of a connection](/specification/0.2/architecture#the-steps-of-a-connection). |
+| See who changed what | Each edit makes a new version. The history gives the author of each version. It can also give the name of the assistant. See [Who made a change](/specification/0.2/access#who-made-a-change). |
+| Keep the edits of other people | Each edit names the version from which it started. If that version is not the current version, the home rejects the edit. See [Conflicts](/specification/0.2/conflicts). |
+| Move the artifact to a different home | Export the artifact as a bundle. A bundle is one ZIP file that holds the artifact and its history. Then import the bundle at a different home that hosts that kind and accepts imports. See [How to move an artifact](/specification/0.2/bundle#how-to-move-an-artifact). |
+
+## The kinds of artifact
+
+Version 0.2 defines eight standard kinds. Each home lists the kinds that it hosts.
+
+| Kind | What it is | Base format |
+|---|---|---|
+| `page` | A page for a browser, for example a dashboard, a quiz or a report with charts. | HTML |
+| `document` | A text document. | Markdown |
+| `slides` | A presentation. | HTML in the deck form |
+| `sheet` | A table or a spreadsheet. | CSV |
+| `diagram` | A diagram or a chart that has text as its source. | Mermaid |
+| `image` | An image. | SVG or PNG |
+| `code` | Source code or other text. | Text in UTF-8 |
+| `file` | One file of a different type, for example a PDF file or a video. | None. The home lists the media types that it accepts. |
+
+A home that lists a kind accepts each base format of that kind. Some kinds also have optional formats, for example `.docx`, `.pptx` and `.xlsx`.
+
+The owner of a domain can define a **custom kind** for other work. An example is `com.example/whiteboard`.
+
+See [Kinds](/docs/learn/kinds) for a guide, and [Standard kinds](/specification/0.2/kinds#standard-kinds) for the rules.
+
+## Free and open
+
+Portable Artifact is free. Each person and each organization can implement the format and the protocol at no cost. See [License](/community/license).
+
+The protocol uses open standards, and it adds only the parts that are necessary:
+
+- **MCP.** A home is a [Model Context Protocol](https://modelcontextprotocol.io) server, and each operation is an MCP tool. Many assistants can connect to an MCP server.
+- **OAuth.** Sign-in at a home uses OAuth 2.1.
+- **HTML and Markdown.** The base formats of the standard kinds are open formats, for example HTML, Markdown and CSV.
+- **JSON.** The descriptor of an artifact and the home metadata are JSON documents.
+
+## Where to go next
 
 <CardGroup cols={2}>
+  <Card title="Learn" icon="book" href="/docs/learn/architecture">
+    Learn how the home, the client and the user go together.
+  </Card>
+
   <Card title="Build a home" icon="server" href="/docs/develop/build-home">
-    Host artifacts that any assistant can open and edit
+    Host artifacts that the assistants of other providers can open and edit.
   </Card>
 
   <Card title="Build a client" icon="computer" href="/docs/develop/build-client">
-    Let your assistant or app work on artifacts hosted elsewhere
-  </Card>
-</CardGroup>
-
-## Learn more
-
-<CardGroup cols={2}>
-  <Card title="Architecture" icon="book" href="/docs/learn/architecture">
-    Learn the core concepts and how the parts fit together
+    Let your assistant read and edit artifacts that other providers host.
   </Card>
 
-  <Card title="Specification" icon="file-lines" href="/specification/0.1/index">
-    Read the protocol requirements in full
-  </Card>
-
-  <Card title="Security" icon="lock" href="/docs/develop/security">
-    Understand the risks and the rules that address them
+  <Card title="Specification" icon="file-lines" href="/specification/0.2">
+    Read the rules of the protocol.
   </Card>
 
   <Card title="Example" icon="chart-simple" href="/examples">
-    See an artifact made in one assistant and edited from two others
-  </Card>
-</CardGroup>
-
-## Community
-
-<CardGroup cols={2}>
-  <Card title="Roadmap" icon="map" href="/community/roadmap">
-    See what comes next
+    See one example bundle for each standard kind.
   </Card>
 
-  <Card title="Contributing" icon="users" href="/community/contributing">
-    Learn how to give feedback and get involved
+  <Card title="Contribute" icon="users" href="/community/contributing">
+    Send a comment or a question to the project.
   </Card>
 </CardGroup>

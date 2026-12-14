@@ -1,0 +1,313 @@
+{
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portableartifact.org/schemas/0.2/tools/artifact_edit.input.json",
+  "title": "artifact_edit input, Portable Artifact version 0.2",
+  "description": "A minimum of one of `changes`, `title`, `entry` and `capabilities` is there. A call with a `restore` does not have `entry`.",
+  "type": "object",
+  "required": [
+    "id",
+    "base_version",
+    "message"
+  ],
+  "properties": {
+    "id": {
+      "description": "The address of an artifact: an `https` address with no query and no fragment. Its host name is in lower case. It does not have the default port of its scheme. For development on one computer, an `http` address with the host name `localhost`, `127.0.0.1` or `[::1]` is also permitted.",
+      "type": "string"
+    },
+    "base_version": {
+      "type": "string"
+    },
+    "message": {
+      "$ref": "#/$defs/message"
+    },
+    "changes": {
+      "$ref": "#/$defs/changes"
+    },
+    "title": {
+      "$ref": "#/$defs/new_title"
+    },
+    "entry": {
+      "description": "The new entry path.",
+      "$ref": "#/$defs/path"
+    },
+    "capabilities": {
+      "description": "The new full list of the names of capabilities.",
+      "$ref": "#/$defs/capabilities"
+    },
+    "agent": {
+      "$ref": "#/$defs/agent"
+    }
+  },
+  "$defs": {
+    "agent": {
+      "description": "The assistant, as the client describes it. A home ignores each other field here.",
+      "type": "object",
+      "required": [
+        "provider",
+        "client"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+        }
+      }
+    },
+    "capabilities": {
+      "description": "The names of the capabilities that the artifact declares. Without this field, the artifact declares no capability.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "capability": {
+      "description": "The name of a capability. A standard name is a lower-case word: `model` or `storage`. A different name has the form `<reversed domain>/<name>`, or it is experimental and starts with `x-`. A subsequent version can add a standard name. A home and a host ignore a name that they do not know.",
+      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        {
+          "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+/[a-z][a-z0-9-]*$"
+        },
+        {
+          "pattern": "^x-[a-z0-9.-]+$"
+        }
+      ]
+    },
+    "change_delete": {
+      "description": "Removes a file.",
+      "type": "object",
+      "required": [
+        "op",
+        "path"
+      ],
+      "properties": {
+        "op": {
+          "const": "delete"
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "change_fetch": {
+      "description": "The home gets the bytes from the address in `url` and stores them as the file at `path`. The host name of the address is in `fetch_hosts` of the home metadata.",
+      "type": "object",
+      "required": [
+        "op",
+        "path",
+        "url"
+      ],
+      "properties": {
+        "op": {
+          "const": "fetch"
+        },
+        "path": {
+          "type": "string"
+        },
+        "url": {
+          "description": "An `https` address. The home sends `unsupported` for an address that it does not accept.",
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "change_move": {
+      "description": "Gives a file a new path. The bytes of the file do not change.",
+      "type": "object",
+      "required": [
+        "op",
+        "path",
+        "to"
+      ],
+      "properties": {
+        "op": {
+          "const": "move"
+        },
+        "path": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      }
+    },
+    "change_replace": {
+      "description": "Replaces text in a file. `old_text` occurs exactly one time in the file.",
+      "type": "object",
+      "required": [
+        "op",
+        "path",
+        "old_text",
+        "new_text"
+      ],
+      "properties": {
+        "op": {
+          "const": "replace"
+        },
+        "path": {
+          "type": "string"
+        },
+        "old_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "new_text": {
+          "type": "string"
+        }
+      }
+    },
+    "change_restore": {
+      "description": "Makes the files and the entry equal to those of that version. It is the only change in its edit.",
+      "type": "object",
+      "required": [
+        "op",
+        "version"
+      ],
+      "properties": {
+        "op": {
+          "const": "restore"
+        },
+        "version": {
+          "description": "The identifier of a version. It has no meaning for a client.",
+          "type": "string"
+        }
+      }
+    },
+    "change_write": {
+      "description": "Creates or replaces a full file. Exactly one of `content` and `upload` is there.",
+      "type": "object",
+      "required": [
+        "op",
+        "path"
+      ],
+      "properties": {
+        "op": {
+          "const": "write"
+        },
+        "path": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "encoding": {
+          "enum": [
+            "utf8",
+            "base64"
+          ]
+        },
+        "upload": {
+          "$ref": "#/$defs/upload_id"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "content"
+          ]
+        },
+        {
+          "required": [
+            "upload"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "encoding": [
+          "content"
+        ]
+      }
+    },
+    "changes": {
+      "description": "The changes of one edit. The home applies them in sequence. The list has one or more file changes, or exactly one `restore`.",
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/file_change"
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/change_restore"
+          }
+        }
+      ]
+    },
+    "file_change": {
+      "description": "One change to one file.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/change_write"
+        },
+        {
+          "$ref": "#/$defs/change_replace"
+        },
+        {
+          "$ref": "#/$defs/change_delete"
+        },
+        {
+          "$ref": "#/$defs/change_move"
+        },
+        {
+          "$ref": "#/$defs/change_fetch"
+        }
+      ]
+    },
+    "message": {
+      "description": "One line that describes the change, 1 to 200 characters. A minimum of one character is not white space.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[ \\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000\\uFEFF]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*$"
+    },
+    "new_title": {
+      "description": "The title that the call sets, 1 to 200 characters. A minimum of one character is not white space.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[ \\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000\\uFEFF]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*$"
+    },
+    "path": {
+      "description": "A relative path with `/` as the separator. It does not start or end with `/`, and it has no `\\` character and no null byte. It has no segment that is empty, `.` or `..`. It has no control character and no character that changes the direction of text. The limit is 255 bytes of UTF-8, but this schema counts characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^(\\.?[^./\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*|\\.\\.[^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+)(/(\\.?[^./\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*|\\.\\.[^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+)){0,127}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "upload_id": {
+      "description": "The identifier of an upload, from `artifact_upload`. It works one time: in one `write`, in one file of `artifact_create`, or in one `artifact_import`.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

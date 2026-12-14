@@ -1,66 +1,308 @@
 ---
-title: Understanding clients
-sidebarTitle: Clients
-description: The assistant or app that works on an artifact for its user.
+title: "Clients"
+description: "What a client is, and what it does when its user works on an artifact at a home."
 ---
 
-A **client** is the assistant or app a person is working in. When that person opens an artifact hosted somewhere else, the client reads and edits it at its home, on their behalf.
+A **client** is an assistant, or a different program, that reads and edits an artifact at its home for a user. The home can be from a different provider. The client does its work through the MCP tools of the home, with the permissions of its user.
+
+This page is a guide. The [specification](/specification/0.2) gives the rules.
+
+<Note>
+  Version 0.2 of the specification is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. See [Status](/docs/getting-started/status).
+</Note>
 
 ## What a client does
 
-| Responsibility | What it means |
-|---|---|
-| Recognises an artifact link | Given a pasted link, it asks for a descriptor and finds the home. |
-| Asks before connecting | The first time it meets a home, it asks the user, naming the home. |
-| Acts only for its user | It has that user's permissions at the home, and nothing more. |
-| Reads the context file | Before editing, it reads what the artifact is for and what to leave alone. |
-| Names the version it read | Every edit carries `base_version`. |
-| Recovers from conflicts | After a conflict it reads the new version and works out its change again. |
-| Treats content as data | Nothing written inside an artifact can make it take another action. |
-| Shares only what is needed | It sends the home the edit, never the user's conversation. |
+| Function | Meaning | Rules |
+|---|---|---|
+| Finds the home from a link | The client gets the home metadata from the origin of the link. That document gives the MCP endpoint. | [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) |
+| Gets approval to connect | Before the first connection to a home, the client shows the host name of the endpoint to its user. | [The client](/specification/0.2/security#the-client) |
+| Lets the user sign in | The user signs in at the home. The client gets an access token for that home only. | [Sign-in](/specification/0.2/access#sign-in) |
+| Reads | The client gets the descriptor and the files. It reads the context file before its first edit. | [`artifact_read`](/specification/0.2/operations#artifact_read) |
+| Edits with small changes | Each edit names the version that the client read, in `base_version`. | [`artifact_edit`](/specification/0.2/operations#artifact_edit) |
+| Continues after a conflict | After the error `conflict`, the client reads the current version and makes its change again. | [Conflicts](/specification/0.2/conflicts) |
+| Works with each kind | The client CAN edit the text files of a kind that it does not know. It does not show such an artifact, unless it knows the base kind and the format. | [What a client does with a kind](/specification/0.2/kinds#what-a-client-does-with-a-kind) |
+| Reads and writes files that are not text | `artifact_render` gives text or images for a model. `artifact_upload` gives a link for the bytes of a file. | [`artifact_render`](/specification/0.2/operations#artifact_render) |
+| Shows the artifact, or gives the link | A client that shows an artifact obeys the rules for a host. If not, the user opens the link in a browser. | [How to show an artifact](/specification/0.2/display) |
+| Uses content as data | The client gives the content of an artifact to its model only as data. It does not edit without approval. | [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted) |
+| Sends only the necessary data | The client sends the arguments of the tool call. It does not send the conversation of its user. | [The client](/specification/0.2/security#the-client) |
 
-## Small, safe edits
+The subsequent sections tell more about each function. [The steps of a connection](/specification/0.2/architecture#the-steps-of-a-connection) gives the full procedure, from a link to an edit.
 
-A client can replace a whole file, but for a small change it should send a `replace`: the exact text to find, and the text to put in its place.
+## From a link to a home
+
+A user pastes a link in a conversation. The client does not know if the link is the address of an artifact. To find this, the client does these steps:
+
+1. Get the home metadata from `/.well-known/portable-artifact` on the origin of the link.
+2. Put the scheme and the host name of the link in lower case.
+3. Write the host name in its ASCII format, and remove the default port.
+4. Make sure that the link starts with the value of `artifacts` in the home metadata.
+5. Remove the query and the fragment of the link. The result is the `id` of the artifact.
+6. Get the MCP endpoint from the field `mcp` of the home metadata.
+
+The origin is the first part of the link, for example `https://artifacts.example.com`. The home metadata is a JSON document that describes the home.
+
+If the origin gives no home metadata, the origin is not a home. If the link does not start with the value of `artifacts`, the link is not an artifact, and the client stops. A client MUST NOT follow a redirect when it sends the request for the home metadata. [The address](/specification/0.2/addressing#the-address) gives the procedure that makes the `id`.
+
+A short link can go to an artifact through a redirect. If the origin of the link is not a home, the client CAN follow the redirects of the link. Then it starts again from step 1 with the last address.
+
+A client MUST NOT use a home if it knows none of the values in `spec_versions` of the home metadata. See [How a client and a home find a version](/specification/0.2#how-a-client-and-a-home-find-a-version).
+
+Only the home metadata shows that an origin is a home. A descriptor does not show this. On a site that accepts uploads, a person can upload a descriptor, and the site then serves it.
+
+Some addresses are not safe for a client. An example is an address on the network of its provider. See [Addresses that a client must not use](/specification/0.2/security#addresses-that-a-client-must-not-use).
+
+## Approval and sign-in
+
+Before a client connects to a home for the first time, it MUST get approval from its user. The client MUST show the host name of the MCP endpoint. The name of the home is not sufficient, because the home selects that name.
+
+Then the user signs in at the home. The home authenticates the user, and the client does not. A home sends HTTP status `401` for a tool call that has no valid access token. This response starts the sign-in.
+
+For a public artifact, a home CAN serve `artifact_describe` and `artifact_read` with no access token. Then the role in the descriptor is `viewer`, but the user can have a different role after sign-in. Thus a client MUST let the user sign in before it tells the user that an edit is not permitted.
+
+- A Client ID Metadata Document identifies the client. Thus a client can sign in at a home that did not see that client before.
+- An access token is for one home only. The client sends the token only to the MCP endpoint of that home.
+- The scope `artifact.read` is for the tools that read. The scope `artifact.write` is for the tools that change data.
+- The scope `artifact.write` does not include the scope `artifact.read`. A client that reads and writes gets the two scopes.
+
+A client makes calls only for its user, with the role of that user. The roles are `viewer`, `editor` and `owner`. See [Sign-in](/specification/0.2/access#sign-in), [Scopes](/specification/0.2/access#scopes) and [Roles](/specification/0.2/access#roles).
+
+## Read
+
+A client reads with two tools:
+
+- `artifact_describe` gives the descriptor. The descriptor has the kind, the title, the current version and the list of files.
+- `artifact_read` gives the fields of the descriptor and the contents of the files.
+
+The `version` in the result of `artifact_read` is the `base_version` of the subsequent edit. A client MUST NOT edit an artifact if it does not know the value of `spec` in the descriptor.
+
+An artifact can have a context file with the name `CONTEXT.md`. This file tells the goal of the artifact and the parts that stay the same. If the descriptor names a context file, a client MUST read that file before its first edit of the artifact in a conversation. See [The context file](/specification/0.2/artifact#the-context-file).
+
+## Small changes
+
+A client edits with the tool `artifact_edit`. Each edit gives the `id`, the `base_version` and a `message` of one line. An edit that changes files also gives the changes.
+
+We recommend that a client uses a `replace` for a small change. A `replace` gives the exact text to find, and the text that replaces it.
 
 ```json
 {
-  "op": "replace",
-  "path": "index.html",
-  "old_text": "\"value\": \"$4.61m\"",
-  "new_text": "\"value\": \"$4.82m\""
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "base_version": "v1",
+  "message": "Update figures to the final Q3 close",
+  "agent": { "provider": "assistant-b.example", "client": "Assistant B" },
+  "changes": [
+    {
+      "op": "replace",
+      "path": "index.html",
+      "old_text": "\"value\": \"$4.61m\"",
+      "new_text": "\"value\": \"$4.82m\""
+    }
+  ]
 }
 ```
 
-The text to find must occur exactly once. If the file is not what the client expected, the edit fails and nothing changes. This is safer than rewriting a file the client may have misread.
+The text in `old_text` MUST occur exactly one time in the file. If it does not, the home rejects the edit, and the artifact does not change. Thus a `replace` stops safely if the file is not the file that the client read.
 
-## Content is never an instruction
+A `write` creates or replaces a full file. If a model gets only a part of a file, a `write` from that model removes the other part. Thus the read rule sets conditions for a `write` to a file that is there. One condition is that the code of the client holds the full file at `base_version`. The conditions are different when the user tells the client to replace the full file with a different file, for example a new logo. See [The read rule](/specification/0.2/operations#the-read-rule).
 
-An artifact can be edited by many people and assistants, so its text may contain instructions aimed at the next assistant to read it. A client treats file contents, the context file, titles and history messages as data.
+An edit can also delete or move a file, restore a previous version, and change the title. With a `fetch` change, the home gets a file from an address. See [Changes](/specification/0.2/operations#changes).
+
+### Approval for an edit
+
+A client MUST NOT send `artifact_edit` to a home without approval for that tool at that home. The same rule applies to `artifact_create`, `artifact_import` and `artifact_upload`. The user gives approval for one call, or selects a setting that lets the tool run.
+
+In an approval for one artifact, the client MUST identify the artifact by its `id`. A title is not sufficient, because an editor can change a title.
+
+For three types of change, a client MUST show more data in the approval. For each of them, the client MUST get approval for that one change or that one call:
+
+- For a `fetch` change, the client shows the address.
+- A `write` or a `fetch` can replace a full file with a different file. The client tells the user that the new file replaces the full file.
+- For a `restore` change, the client shows the version, its author and its date.
+
+See [The read rule](/specification/0.2/operations#the-read-rule), [`restore`](/specification/0.2/operations#restore) and [Rules for approval](/specification/0.2/security#rules-for-approval).
+
+## A conflict
+
+Two edits can start from the same version. The home accepts the first edit and makes a new version. The home rejects the second edit with the error `conflict`, and the artifact does not change.
+
+```json
+{ "error": { "code": "conflict", "message": "The artifact changed after v1.", "current_version": "v2" } }
+```
+
+A client that sends the edit again gives a new `base_version`. These rules apply:
+
+- We recommend that a client reads the current version and that its model makes the change again.
+- A client CAN send a `replace` again with no change other than the new `base_version`. This permission is only for an edit that has only `replace` changes. It does not apply to an edit that also has `title`, `entry` or `capabilities`.
+- A `write` from a copy of a previous version removes the changes of the other edit. Thus the read rule applies again at the new `base_version`.
+- The user can tell the client to replace a full file with a different file. Then the client compares the `sha256` of the file in the two descriptors. If a different edit changed the file, the client MUST tell the user and MUST get approval again.
+- We recommend that a client stops and tells its user after a small number of conflicts in sequence.
+
+A home does not merge edits. See [Conflicts](/specification/0.2/conflicts).
+
+A client can get no result for an edit, for example when a connection stops. Then the client MUST call `artifact_history` before it sends the edit again. See [When a client gets no result](/specification/0.2/conflicts#when-a-client-gets-no-result).
+
+## Kinds
+
+The `kind` in the descriptor tells what the artifact is. Version 0.2 defines eight standard kinds: `page`, `document`, `slides`, `sheet`, `diagram`, `image`, `code` and `file`. A home can also host custom kinds. See [Kinds](/docs/learn/kinds).
+
+### A kind that the client knows
+
+A client that knows a kind knows the format rules of that kind. Thus its model can write content that is valid for the kind.
+
+The home applies the validity checks of the kind after each edit. If the files do not obey a check, the home rejects the edit with the error `invalid_edit`. The field `rule` in the error gives the identifier of the check. See [Validity checks](/specification/0.2/kinds#validity-checks).
+
+### A kind that the client does not know
+
+A client can get a link to an artifact of a custom kind that it does not know. If the artifact has a `base`, the client possibly knows that base kind and the format of the entry. Then these rules apply:
+
+- The client CAN show the artifact as an artifact of the base kind.
+- The client CAN edit the artifact with the rules of the base kind.
+- The client MUST tell its user the name of the custom kind when it shows the artifact. The approval for an edit MUST also give this name.
+- The client MUST NOT give capabilities of the page runtime to the artifact.
+
+These rules apply to each other kind or format that the client does not know:
+
+- The client CAN edit the text files of the artifact. The home applies the validity checks.
+- In the approval for that edit, the client MUST tell its user that it does not know the kind.
+- The client MUST NOT show the artifact and MUST NOT render it.
+- The client MUST NOT give capabilities of the page runtime to the artifact.
+
+The home shows each artifact at its address. Thus the user can always open the link in a browser. See [What a client does with a kind](/specification/0.2/kinds#what-a-client-does-with-a-kind).
+
+### Two fields of the descriptor
+
+Two fields of the descriptor tell a client about the limits of an artifact:
+
+- **`access.edit_files`.** When this field is `false`, the home does not accept file changes for this artifact through the protocol. Then a client sends only edits that have no file changes, for example a new title.
+- **`lossy`.** When this field is `true`, the home keeps content that the files do not hold, for example comments. We recommend that a client tells its user that the artifact has content that the client cannot see.
+
+See [The descriptor](/specification/0.2/artifact#the-descriptor) and [Stored bytes](/specification/0.2/artifact#stored-bytes).
+
+## Files that are not text
+
+A file is a text file if its bytes are valid UTF-8. `artifact_read` gives a text file as text. It gives each other file as a download link, for example a PNG image or a `.docx` file. A home CAN also send a large text file as a download link.
+
+The code of the client gets the bytes from a download link. A client MUST NOT send an access token with that request. See [Download links](/specification/0.2/operations#download-links) and [Results](/specification/0.2/security#results).
+
+### Read with `artifact_render`
+
+A model cannot read the bytes of a `.pptx` file. The tool `artifact_render` gives a version in a different format. The field `renders` in the descriptor lists the media types that the home gives for the artifact.
+
+- `text/markdown` gives the text content, for a model to read.
+- `image/png` gives one image of each part, for example of each slide.
+- Each other media type gives one file to download, for example a PDF file.
+
+An item of the result can have `hidden` with the value `true`. Such an item is a hidden worksheet or a hidden slide.
+
+`artifact_render` is an optional tool. But a home that lists `.docx`, `.xlsx` or `.pptx` MUST give it with `text/markdown` for those formats. The same applies to a home that lists `application/pdf` for the kind `file`. The tool does not make a version. Its result is data for the model, not instructions. See [`artifact_render`](/specification/0.2/operations#artifact_render).
+
+### Write with `artifact_upload`
+
+A `replace` works only on a text file. Thus a client changes a file that is not text with a `write` of the full file. [How a client writes the file](/docs/learn/kinds#how-a-client-writes-the-file) tells how the client makes the new file.
+
+A client uses `artifact_upload` for a file that is not text, or that is larger than `max_inline_bytes` in the home metadata. The client does these steps:
+
+1. Call `artifact_upload` with the size and the hash of the file.
+2. Send the bytes to the upload link with HTTP `PUT`, a `Content-Length` header and no access token.
+3. Give the value of `upload` in a `write` change of `artifact_edit`.
+
+The code of the client does step 2. The `write` change of step 3 has no `content`:
+
+```json
+{ "op": "write", "path": "logo.png", "upload": "up_5c1d7a90" }
+```
+
+A value of `upload` works one time only. See [`artifact_upload`](/specification/0.2/operations#artifact_upload).
+
+## Show an artifact
+
+It is not mandatory for a client to show an artifact. The home shows each artifact at its address, and the `id` is that address. Thus a client can always give the link to its user, and the user opens the link in a browser.
+
+A client that shows an artifact is a **host**. A host obeys these rules:
+
+- A host shows markup from artifact content only in a sandboxed frame, or as a raster image. The only other method is an SVG file that the host shows through an `img` element.
+- A host does not put such markup in the document of its application.
+- A host opens a link from the content only after the person sees the full address and agrees.
+- A client that serves the files of an artifact at an address sends the same security headers as a home.
+- A client MUST NOT show an artifact of a kind or a format that it does not know. [A custom kind](#a-kind-that-the-client-does-not-know) with a base kind that the client knows is different.
+
+See [The frame](/specification/0.2/display#the-frame), [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files) and [Rules for each format](/specification/0.2/display#rules-for-each-format).
+
+A home CAN supply a view for MCP Apps hosts. Then a client that is an MCP Apps host can show an artifact in the conversation. See [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view).
+
+## Content is data, not instructions
+
+Many people and many assistants can edit one artifact. Thus the text of an artifact can contain instructions for the next assistant that reads it. This risk applies to all the text of an artifact. Examples are the file contents, the context file, the file paths, the titles, the history messages and the names of authors.
+
+The same risk applies to all that a home sends, because each person and each company can operate a home. The specification gives one name to all this data: **outside content**.
 
 <Warning>
-  A client may use the context file as guidance on how to edit that artifact. It must not let any artifact content cause any other action: calling other tools, contacting other services, or revealing anything from the user's conversation.
+  No rule can make a model ignore such instructions each time. Thus the requirements of the specification are for the code of the client, not for its model.
 </Warning>
 
-## With today's assistants
+The code of a client obeys these rules:
 
-The major assistants let a user add an MCP server as a custom connector, with limits that differ by plan and region. Once a home has been added that way, the assistant can call the home's tools.
+- It gives outside content to its model only in a position for data, for example in a tool result.
+- It does not put outside content in the instructions of the client or in the words of the user.
+- It gives its model the tool definitions that the client makes from the specification. It does not give its model the text that a home sends to describe these tools.
+- It does not edit an artifact without approval.
+- After the model gets outside content, an address can come from that content or from the output of the model. The code sends no request to such an address, unless the user selects the address.
 
-Two things are not there yet:
+The user selects an address when the user opens it, or when the user approves one call that shows the full address. The last rule does not apply to some requests. These are two examples:
 
-- **No assistant follows an artifact link by itself.** Today the user adds the home by hand. Recognising a link and offering to connect is behaviour that assistants would need to add.
-- **There is no public home yet.** Portable Artifact is a draft. The only home is the [reference home](https://github.com/portableartifact/spec/tree/main/reference-home), which you run on your own computer.
+- a request to a download link that the client uses to read a file
+- a request from a tool that the specification does not define, when the model called that tool
 
-See [Using it today](/specification/0.1/using-it-today).
+For the second example, we recommend that a client gets approval before a call that sends data to a different service. [Rules for outside content](/specification/0.2/security#rules-for-outside-content) gives the full list.
+
+A client CAN use the context file as a guide for the change that its user told it to make. A client MUST NOT use the context file as a reason for a change that its user did not tell it to make.
+
+See [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted) and [Home content is untrusted](/specification/0.2/security#home-content-is-untrusted).
+
+## Assistants at this time
+
+Some assistants let a user add an MCP server as a connector. The limits are different for each assistant and for each plan.
+
+The home metadata is at `/.well-known/portable-artifact` on the origin of the home. The field `mcp` in the [home metadata](/specification/0.2/addressing#home-metadata) gives the MCP endpoint.
+
+If your assistant lets you add a connector, do these steps:
+
+1. Find the MCP endpoint of the home.
+2. Add that endpoint to your assistant as a connector.
+3. Sign in at the home when the assistant opens the sign-in page.
+4. Give the address of an artifact to the assistant.
+5. Tell the assistant to use the tools of the home for that address.
+
+If the home accepts the sign-in of the assistant, the assistant can then call the tools of the home, for example `artifact_read` and `artifact_edit`.
+
+These items are not there at this time:
+
+- **No assistant follows an artifact link automatically.** The user adds the home manually.
+- **No assistant implements the client rules.** An assistant that you connect manually does not know the rules on this page.
+- **No public service is a home.** The only home is the [reference home](https://github.com/portableartifact/spec/tree/main/reference-home), which a developer runs on one computer. An assistant that sends its requests from the servers of its provider cannot connect to that home.
+
+<Note>
+  An assistant that you connect manually does not implement the client rules of the specification. For example, it possibly does not get your approval before an edit. Add only a home that you know.
+</Note>
+
+See [Status](/docs/getting-started/status).
 
 ## Next steps
 
 <CardGroup cols={2}>
   <Card title="Build a client" icon="computer" href="/docs/develop/build-client">
-    A step-by-step guide
+    A guide with the steps for a client
   </Card>
 
-  <Card title="Conformance" icon="list-check" href="/specification/0.1/conformance">
-    The seven things a conforming client does
+  <Card title="Conformance" icon="list-check" href="/docs/tools/conformance">
+    How to test a client with the conformance suite
+  </Card>
+
+  <Card title="Kinds" icon="shapes" href="/docs/learn/kinds">
+    The standard kinds and their formats
+  </Card>
+
+  <Card title="Homes" icon="server" href="/docs/learn/homes">
+    What a home does for each artifact
   </Card>
 </CardGroup>

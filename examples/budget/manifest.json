@@ -1,0 +1,18 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/90e2b7d4",
+  "title": "Team budget, first quarter of 2027",
+  "kind": "sheet",
+  "version": "v4",
+  "updated": "2026-12-03T10:44:58Z",
+  "home": {
+    "name": "Example Artifacts",
+    "mcp": "https://artifacts.example.com/mcp"
+  },
+  "entry": "budget.csv",
+  "files": [
+    { "path": "budget.csv", "type": "text/csv", "size": 447, "sha256": "f300d6d228678d67dc4296c83034f72eee9f8834f0c9bd441056cf7a67895516" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 613, "sha256": "e583399b91e080334a019adfb57391cc4c045a5d593e4649b471010291ae8331" }
+  ],
+  "context": "CONTEXT.md"
+}

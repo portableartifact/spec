@@ -1,28 +1,28 @@
-# Licences
+# Licenses
 
 Portable Artifact is free to use. Anyone may implement the protocol, including in commercial products, without paying or asking.
 
-Different parts of this repository are under different licences, because a specification, code and examples each need different terms.
+Different parts of this repository are under different licenses, because a specification, code and examples each need different terms.
 
-| Part | Paths | Licence | Full text |
+| Part | Paths | License | Full text |
 |---|---|---|---|
-| The specification, documentation and project documents | `docs/`, `README.md`, `Scope.md`, `Notices.md` | Community Specification License 1.0 | [`LICENSES/Community-Spec-1.0.md`](LICENSES/Community-Spec-1.0.md) |
-| Source code, including the schemas | `tools/`, `schemas/` | Apache License 2.0 | [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
+| The specification, documentation and project documents | `docs/` without `docs/schemas/`, `README.md`, `Scope.md`, `Notices.md` | Community Specification License 1.0 | [`LICENSES/Community-Spec-1.0.md`](LICENSES/Community-Spec-1.0.md) |
+| Source code, including the schemas | `tools/`, `schemas/`, `docs/schemas/`, `reference-home/`, `conformance/` | Apache License 2.0 | [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
 | Examples | `examples/` | CC0 1.0 Universal (public domain) | [`LICENSES/CC0-1.0.txt`](LICENSES/CC0-1.0.txt) |
 
-A file that states its own licence is under that licence.
+A file that states its own license is under that license.
 
-## Specification licence
+## Specification license
 
-Specifications in this repository are subject to the **Community Specification License 1.0**. It gives everyone a free copyright licence to the specification, and it commits each contributor to license, free of charge, the patent claims needed to implement it, within the limits set out in [`Scope.md`](Scope.md).
+Specifications in this repository are subject to the **Community Specification License 1.0**. It gives everyone a free copyright license to the specification, and it commits each contributor to license, free of charge, the patent claims needed to implement it, within the limits set out in [`Scope.md`](Scope.md).
 
-The licence refers to three other files in this repository: [`Scope.md`](Scope.md), [`Notices.md`](Notices.md) and [`Governance.md`](Governance.md).
+The license refers to three other files in this repository: [`Scope.md`](Scope.md), [`Notices.md`](Notices.md) and [`Governance.md`](Governance.md).
 
-## Source code licence
+## Source code license
 
 Source code in this repository, and sample or reference code included in the specification itself, is subject to the **Apache License 2.0** unless otherwise marked.
 
-In the case of any conflict or confusion within this repository between the Community Specification License and the designated source code licence, the terms of the Community Specification License shall apply.
+In the case of any conflict or confusion within this repository between the Community Specification License and the designated source code license, the terms of the Community Specification License shall apply.
 
 ## Examples
 
@@ -30,15 +30,15 @@ The examples are dedicated to the public domain under **CC0 1.0**, so that anyon
 
 ## Your artifacts are yours
 
-These licences cover the protocol, the code and the examples in this repository. They do not cover what people make. Creating, hosting or editing an artifact in this format gives this project no rights over it.
+These licenses cover the protocol, the code and the examples in this repository. They do not cover what people make. Creating, hosting or editing an artifact in this format gives this project no rights over it.
 
 ## The name
 
-These licences do not grant any right to the name "Portable Artifact". Rules for describing a product as compatible will be published with the conformance tests.
+These licenses do not grant any right to the name "Portable Artifact". The [conformance page](docs/specification/0.2/conformance.mdx) tells what an implementer can say about a product.
 
 ## Third-party texts
 
-- `LICENSES/Community-Spec-1.0.md` and `Governance.md` are copied unchanged from the [Community Specification repository](https://github.com/CommunitySpecification/Community_Specification). The licence text is Copyright 2020 Joint Development Foundation and is licensed under the Creative Commons Attribution 4.0 International License.
+- `LICENSES/Community-Spec-1.0.md` and `Governance.md` are copied unchanged from the [Community Specification repository](https://github.com/CommunitySpecification/Community_Specification). The license text is Copyright 2020 Joint Development Foundation and is licensed under the Creative Commons Attribution 4.0 International License.
 - `LICENSES/Apache-2.0.txt` is copied unchanged from apache.org.
 - `LICENSES/CC0-1.0.txt` is copied unchanged from creativecommons.org.
 

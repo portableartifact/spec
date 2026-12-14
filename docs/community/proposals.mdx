@@ -1,0 +1,183 @@
+---
+title: "Change proposals"
+description: "The procedure for a change to the specification: the issue, the states, the decision and the version that gets the change."
+---
+
+A change proposal describes one change to the specification and gives the cause of the change. Each change to a rule of the protocol starts as a change proposal.
+
+This page is a guide to the procedure. The [specification](/specification/0.2) is the standard for the protocol. The file [`Governance.md`](https://github.com/portableartifact/spec/blob/main/Governance.md) in the repository gives the policy for decisions. The page [Governance](/community/governance) is its guide.
+
+<Warning>
+  **The project does not accept changes from outside contributors at this time.** First, the repository will add the documents that apply to contributors. The file [`Notices.md`](https://github.com/portableartifact/spec/blob/main/Notices.md) lists them. Until then, send a comment or a question as an issue. The procedure on this page applies to an outside contributor only after the project accepts such changes. See [the page for contributors](/community/contributing).
+</Warning>
+
+## What a change proposal is
+
+A change proposal is an issue in the [repository](https://github.com/portableartifact/spec). Its title starts with `Change proposal:`. One change proposal makes one change.
+
+Without the word "change", "Proposal" is the name of the stage of version 0.2. That stage is a different item. See [Stages](/specification/0.2#stages).
+
+The issue gives these five items:
+
+| Item | What you write |
+|---|---|
+| The problem | What a home, a client or a user cannot do with the specification at this time. |
+| The change to the text | The pages and the sections that change, and the new text. |
+| The effect on a home and on a client | What a home adds, changes or removes. What a client adds, changes or removes. |
+| The security effect | Each new risk for a user, a home or a client, and the protection against it. |
+| The effect on implementations | Tell if the change can break an implementation of version 0.2. |
+
+You can use these headings in the issue:
+
+```markdown
+## Problem
+
+## Change to the text
+
+## Effect on a home
+
+## Effect on a client
+
+## Security effect
+
+## Can this change break an implementation?
+```
+
+## When a change proposal is not necessary
+
+A change proposal is not necessary for these names:
+
+- **A custom kind.** Its name is `<reversed domain>/<name>`, for example `com.example/whiteboard`. The owner of the domain defines the format and publishes its checks. See [Custom kinds](/specification/0.2/kinds#custom-kinds).
+- **A capability with a name of the same form.** An example is `com.example/timer`. See [The descriptor](/specification/0.2/artifact#the-descriptor).
+- **An experimental field or an experimental capability.** Its name starts with `x-`. See [Fields that an implementation does not know](/specification/0.2#fields-that-an-implementation-does-not-know).
+
+A new standard kind and a new standard capability name are changes to the specification. For them, a change proposal is necessary.
+
+<Warning>
+  Do not open a change proposal for a security problem. Send the report in private, with the [report form of the repository](https://github.com/portableartifact/spec/security/advisories/new).
+</Warning>
+
+## How to make a change proposal
+
+<Steps>
+  <Step title="Read the specification">
+    Read each section of the specification that your change applies to. Read [Future work](/specification/0.2/future-work) also.
+  </Step>
+
+  <Step title="Look at the open issues">
+    Look for a change proposal on the same topic. If you find one, add your comment to that issue.
+  </Step>
+
+  <Step title="Open the issue">
+    Open an issue in the [repository](https://github.com/portableartifact/spec/issues). Write `Change proposal:` at the start of the title.
+  </Step>
+
+  <Step title="Write the five items">
+    Give the problem first. Then give the other four items in the sequence of the table.
+  </Step>
+
+  <Step title="Read the comments">
+    Read each comment. Change the text of the issue when a comment shows an error.
+  </Step>
+</Steps>
+
+## The states of a change proposal
+
+A change proposal has one state at a time.
+
+| State | Meaning |
+|---|---|
+| `draft` | The issue is open, but it does not have all of the five items. |
+| `in review` | The issue has the five items, and people give their comments on it. |
+| `accepted` | The maintainer found consensus for the change, but the change proposal does not have the three items for `final`. |
+| `final` | The change proposal has the three items, and the change is in the text of the specification. |
+| `rejected` | The maintainer found no consensus for the change and gave the cause in the issue. |
+| `withdrawn` | The author stopped the change proposal. |
+
+The usual sequence is `draft`, `in review`, `accepted`, `final`. A change proposal can become `rejected` or `withdrawn` before it is `final`.
+
+## The three items for `final`
+
+A change proposal becomes `final` only when it has these three items:
+
+1. **The text for the specification.** The text obeys the rules of the page [How to write](/community/writing).
+2. **An implementation.** The implementation is in the [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) or in a different public implementation.
+3. **An identifier and a label for each MUST and each MUST NOT that the change proposal adds.** They go in the list of requirements. If the label is "tested", the conformance suite gets a test for the requirement.
+
+The identifier starts with `H-` for a home and with `C-` for a client. It starts with `D-` for a host that shows an artifact, and with `R-` for a host of the page runtime.
+
+The label is "tested" or "attested". A requirement with the label "tested" has a test with the same identifier. A requirement with the label "attested" has no test, because a test from outside the implementation cannot see the behavior. A change proposal cannot become `final` if it adds a MUST or a MUST NOT with no identifier and no label.
+
+The page [Conformance](/specification/0.2/conformance) has the list of requirements. The guide [Conformance suite](/docs/tools/conformance) tells you about the identifiers, the labels and the tests.
+
+## Who makes the decision
+
+The people who have a role in the project make the decision on each change proposal by consensus. The maintainer finds the consensus. The file [`Notices.md`](https://github.com/portableartifact/spec/blob/main/Notices.md) in the repository names the maintainer. At this time, the maintainer is the owner of the `portableartifact` GitHub organization. This stays the same until `Notices.md` names other people.
+
+It is best when all participants agree, but this is not necessary. In good faith, the maintainer examines what most participants think, and the comments for and against the change. Then the maintainer records the facts that show the consensus.
+
+If you do not agree with a decision, you can make an appeal in an issue or in a pull request. The maintainer examines the appeal in good faith and writes a response. See [An appeal](/community/governance#an-appeal).
+
+## The version that gets the change
+
+The text of a release does not change. Thus an accepted change goes into a subsequent release or into a new version.
+
+| Type of change | Where it goes |
+|---|---|
+| A change to a rule, or to the data that a home or a client sends or accepts | A new version, `0.3`. It does not go into version 0.2. |
+| A correction that only makes the text correct and clear | A release of version 0.2 with a name of the form `0.2.x`, for example `0.2.1`. |
+
+These rules of the specification apply:
+
+- Each change to the data that a home or a client sends or accepts gets a new version.
+- A `0.2.x` release only corrects the text and makes it clear. The value of `spec` stays `0.2`, and the addresses of the pages and of the schemas stay the same.
+- A draft of version 0.3 has a draft value, for example `0.3.0-draft.1`.
+- The [changelog](/specification/0.2/changelog) gets an entry for each version and for each draft. The entry of a version also lists the corrections of each correction release.
+
+See [Releases and corrections](/specification/0.2#releases-and-corrections) and [Drafts of a subsequent version](/specification/0.2#drafts-of-a-subsequent-version).
+
+## Extensions
+
+An extension is an optional part of the protocol. A new extension is a change to the specification. Thus it starts as a change proposal.
+
+Version 0.2 has one such extension, the [page runtime](/specification/0.2/runtime). It has these two items:
+
+- **An identifier.** The identifier is `org.portableartifact/page-runtime`.
+- **A stage.** The stage is Experimental. It is different from the stage of version 0.2.
+
+A home that gives the tools of this extension declares the identifier in its server capabilities:
+
+```json
+{
+  "capabilities": {
+    "tools": {},
+    "extensions": {
+      "org.portableartifact/artifact": { "versions": ["0.2"] },
+      "org.portableartifact/page-runtime": { "version": "0.2" }
+    }
+  }
+}
+```
+
+The first identifier in the example is the identifier of the MCP extension of the specification. Each home declares that identifier. It is not an optional part of the protocol. See [The MCP extension](/specification/0.2/architecture#the-mcp-extension).
+
+A subsequent version can change or remove an extension at the stage Experimental. A change of the stage is a change to the specification. Thus it starts as a change proposal.
+
+Version 0.2 does not give the conditions for a subsequent stage of an extension. The conditions for the stage Stable of version 0.2 do not include the page runtime.
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Conformance suite" icon="list-check" href="/docs/tools/conformance">
+    The identifiers, the labels and the tests of the requirements
+  </Card>
+  <Card title="Governance" icon="scale-balanced" href="/community/governance">
+    The roles and the rules for decisions
+  </Card>
+  <Card title="How to write" icon="pen" href="/community/writing">
+    The rules for the text of the specification
+  </Card>
+  <Card title="Roadmap" icon="map" href="/community/roadmap">
+    The subsequent steps of the project
+  </Card>
+</CardGroup>

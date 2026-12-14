@@ -1,0 +1,1 @@
+select item, cost from costs where cost > 10

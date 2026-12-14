@@ -1,0 +1,16 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/5a17e3f9",
+  "title": "Release flow",
+  "kind": "diagram",
+  "version": "v2",
+  "updated": "2026-11-27T12:02:09Z",
+  "home": {
+    "name": "Example Artifacts",
+    "mcp": "https://artifacts.example.com/mcp"
+  },
+  "entry": "flow.mmd",
+  "files": [
+    { "path": "flow.mmd", "type": "application/vnd.mermaid", "size": 589, "sha256": "71d3933af98e99734b2bc053946ccd5f803bba39e66c72b0ed6c0bb289bf033d" }
+  ]
+}

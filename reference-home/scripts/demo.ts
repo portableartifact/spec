@@ -16,9 +16,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import type { Client } from '@modelcontextprotocol/client';
 import { EXAMPLE_CONFIG_PATH } from '../src/config.ts';
-import { call, checkBundle, startLocalHome, unpack } from './harness.ts';
+import { call, checkBundle, sdkClient, startLocalHome, unpack } from './harness.ts';
 import type { LocalHome, ToolOutcome } from './harness.ts';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -86,7 +87,7 @@ if (remote) {
   mcpUrl = `${remote}/mcp`;
   connect = async user => {
     const token = tokens.find(t => t.user === user)!.token;
-    const client = new Client({ name: 'reference-home-demo', version: '0.1.0' });
+    const client = sdkClient(undefined, 'reference-home-demo');
     await client.connect(new StreamableHTTPClientTransport(new URL(mcpUrl), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
     clients.push(client);
     return client;
@@ -99,21 +100,21 @@ if (remote) {
 }
 
 try {
-  say('Portable Artifact 0.1: three people, three assistants, one artifact');
+  say('Portable Artifact 0.2, a proposal: three people, three assistants, one artifact');
   say(`Home: ${mcpUrl}${local ? '  (started for this run on 127.0.0.1; https names are stood in for by the harness)' : ''}`);
 
-  const asha = await connect('asha'); // owner, using "Claude"
-  const ben = await connect('ben'); // editor, using "ChatGPT"
-  const mei = await connect('mei'); // editor, using "Grok"
+  const asha = await connect('asha'); // owner, using "Assistant A"
+  const ben = await connect('ben'); // editor, using "Assistant B"
+  const mei = await connect('mei'); // editor, using "Assistant C"
   const vik = await connect('vik'); // viewer
 
-  step('Asha asks assistant A (Claude) for a Q3 revenue report. It creates the artifact.');
+  step('Asha asks assistant A for a Q3 revenue report. It creates the artifact.');
   const created = expectOk(
     await call(asha, 'artifact_create', {
       title: 'Q3 revenue report',
       kind: 'page',
       message: 'Create Q3 revenue report',
-      agent: { provider: 'anthropic', client: 'Claude' },
+      agent: { provider: 'assistant-a.example', client: 'Assistant A' },
       files: [
         { path: 'index.html', content: draftPage },
         { path: 'CONTEXT.md', content: draftContext },
@@ -125,11 +126,11 @@ try {
   show('files', created.files.map((f: any) => `${f.path} (${f.size} bytes)`).join(', '));
   show('access', created.access);
 
-  step('Ben pastes the link into assistant B (ChatGPT). It finds the home from the link.');
+  step('Ben pastes the link into assistant B. It finds the home from the link.');
   const descriptor = await (await doFetch(id, { headers: { Accept: 'application/vnd.portable-artifact+json' } })).json();
   show('GET id', `descriptor: "${descriptor.title}", ${descriptor.kind}, ${descriptor.version}, home.mcp ${descriptor.home.mcp}`);
   const metadata = await (await doFetch(new URL('/.well-known/portable-artifact', id))).json();
-  show('GET well-known', `${metadata.name}, spec ${metadata.spec_versions.join(',')}, kinds ${metadata.kinds.join(',')}`);
+  show('GET well-known', `${metadata.name}, spec ${metadata.spec_versions.join(',')}, kinds ${Object.keys(metadata.kinds).join(',')}`);
 
   step('Assistant B reads the artifact and its context file, then updates the figures.');
   const benRead = expectOk(await call(ben, 'artifact_read', { id }));
@@ -141,18 +142,18 @@ try {
       id,
       base_version: benRead.version,
       message: 'Update figures to the final Q3 close',
-      agent: { provider: 'openai', client: 'ChatGPT' },
+      agent: { provider: 'assistant-b.example', client: 'Assistant B' },
       changes: FIGURES.map(([provisional, final]) => ({ op: 'replace', path: 'index.html', old_text: provisional, new_text: final })),
     }),
   );
   show('artifact_edit', `base ${benRead.version} -> ${benEdit.version}  (4 replace changes to the JSON block)`);
 
-  step('Mei, in assistant C (Grok), had also read v1. Her edit is based on it.');
+  step('Mei, in assistant C, had also read v1. Her edit is based on it.');
   const risksChanges = [
     { op: 'replace', path: 'index.html', old_text: '  <footer id="source">', new_text: `${RISKS}  <footer id="source">` },
     ...CONTEXT_RISKS.map(([before, after]) => ({ op: 'replace', path: 'CONTEXT.md', old_text: before, new_text: after })),
   ];
-  const meiEdit = { id, message: 'Add risks section', agent: { provider: 'xai', client: 'Grok' } };
+  const meiEdit = { id, message: 'Add risks section', agent: { provider: 'assistant-c.example', client: 'Assistant C' } };
   const rejected = await call(mei, 'artifact_edit', { ...meiEdit, base_version: meiRead.version, changes: risksChanges });
   assert.equal(rejected.error?.code, 'conflict');
   show('artifact_edit', `base ${meiRead.version} -> REJECTED`);

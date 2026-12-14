@@ -1,0 +1,195 @@
+---
+title: "Architecture"
+description: "How the parts of the protocol go together, and the rules of the MCP binding."
+---
+
+Each artifact has one home. Clients read and edit the artifact at that home. Thus there is only one copy of the artifact.
+
+This page shows how the parts connect, and it gives the rules of the MCP binding. Version 0.2 defines only this binding, because many assistants can connect to an MCP server.
+
+## The parts of the protocol
+
+The protocol has four parts.
+
+| Part | Meaning |
+|---|---|
+| Home | The service that stores an artifact and serves it at the address of the artifact. The home is the authority on the content, the history and the access of the artifact. A home is an MCP server. |
+| Client | An assistant, or a different program, that reads or edits an artifact at its home for a user. A client is an MCP client. |
+| User | The person who uses a client. The client does its work for this person. |
+| Host | The software that shows an artifact to a person. The host is the home, at the address of the artifact, or a client. |
+
+- The home and the client can be from different providers.
+- One provider can supply a home and a client.
+- A client that shows an artifact is also a host. A host obeys the rules in [The frame](/specification/0.2/display#the-frame).
+
+A **role** is a different item. It gives the permissions of a user for one artifact: `viewer`, `editor` or `owner`. See [Roles](/specification/0.2/access#roles).
+
+## The steps of a connection
+
+This procedure shows how a client goes from a link to an edit. Each step has a link to the applicable rules.
+
+1. Get the home metadata from `/.well-known/portable-artifact` on the origin of the link.
+   If the origin gives no home metadata, the origin is not a home. See [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home).
+2. Make sure that the link starts with the value of `artifacts` in the home metadata.
+   [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) tells how the client compares the two. If the link does not start with that value, it is not an artifact. If it does, the client makes the `id` from the link. See [The address](/specification/0.2/addressing#the-address).
+3. Make sure that `spec_versions` in the home metadata has a value that the client knows.
+   If it does not, do not use the home. A client that does not declare the MCP extension looks only at the first value. See [Versions of this specification](/specification/0.2#versions-of-this-specification) and [The MCP extension](#the-mcp-extension).
+4. Show the host name of the MCP endpoint to the user, and get approval to connect.
+   The client keeps the approval for that user and that endpoint. See [The client](/specification/0.2/security#the-client).
+5. Send `server/discover` to the MCP endpoint.
+   In the legacy revision, `initialize` and `notifications/initialized` replace `server/discover`. See [MCP revisions](#mcp-revisions).
+6. Send `tools/list` to the MCP endpoint.
+   The result shows which optional tools the home has. See [Operations](/specification/0.2/operations).
+7. Make sure that the home declares the MCP extension with the correct versions.
+   If it does not, do not use the home. See [The MCP extension](#the-mcp-extension).
+8. Let the user sign in at the home.
+   The home sends status `401` for a tool call that has no valid access token. This status replaces the error `not_found` or `forbidden`, and it starts the sign-in. For a public artifact, a home CAN serve `artifact_describe` and `artifact_read` with no access token. Then no `401` comes back for these two tools, and the client lets the user sign in before an edit. See [Sign-in](/specification/0.2/access#sign-in).
+9. Call `artifact_describe` with the `id` to get the descriptor.
+   If the client does not know the value of `spec` in the descriptor, do not edit the artifact. See [`artifact_describe`](/specification/0.2/operations#artifact_describe) and [Versions of this specification](/specification/0.2#versions-of-this-specification).
+10. Call `artifact_read` to get the files that the edit will change.
+    The `version` in the result is the `base_version` of the edit. See [`artifact_read`](/specification/0.2/operations#artifact_read).
+11. Get approval from the user for the edit.
+    See [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted).
+12. Call `artifact_edit` with `base_version` and the changes.
+    The home makes a new version and sends its descriptor. See [`artifact_edit`](/specification/0.2/operations#artifact_edit).
+13. If the home sends the error `conflict`, read the current version.
+    The home sends `conflict` when `base_version` is not the current version. See [Conflicts](/specification/0.2/conflicts).
+14. Make the change again from the current version.
+
+A home serves the requests of steps 5 and 6 with no access token. Thus a client can do steps 5 to 7 before the user signs in.
+
+## MCP revisions
+
+A home is an MCP server. The server uses the Streamable HTTP transport at the address in `mcp` of the home metadata. Each operation of this specification is a tool.
+
+This version of the specification names two MCP revisions.
+
+| Revision | Name | Rule for a home |
+|---|---|---|
+| `2026-07-28` | The baseline revision | A home MUST serve it. |
+| `2025-11-25` | The legacy revision | A home MUST serve it until 28 July 2027. After that date, a home CAN serve it. |
+
+- A client MUST speak the baseline revision or, until 28 July 2027, the legacy revision.
+- A home CAN serve other revisions.
+
+The last day for the legacy revision is 28 July 2027, in UTC.
+
+As a result, each client and each home have one revision that the two speak.
+
+The policy for revisions is this: each version of this specification names one baseline revision. It names a maximum of one legacy revision, with an end date.
+
+The authorization rules are the same for the baseline revision and for the legacy revision. See [Sign-in](/specification/0.2/access#sign-in).
+
+### Sessions
+
+No operation uses a session. Each tool call is independent of the calls before it.
+
+- A home MUST serve each tool call with only that request, the access token and the data that the home stores.
+- A home MUST NOT serve a tool call with data from a previous MCP request, apart from data that this specification defines.
+- Examples of that data are the versions of an artifact and an upload.
+- In each revision, a home MUST NOT send an `Mcp-Session-Id` header.
+- In each revision, a home MUST send status `405` for a request to the MCP endpoint with a method other than `POST`. A browser sends an `OPTIONS` request before a cross-origin request. A home that lets a client in a browser use the endpoint CAN accept that `OPTIONS` request. See [Clients in a browser](/specification/0.2/access#clients-in-a-browser).
+
+### Requests with no access token
+
+A home MUST serve these MCP requests when the request has no access token:
+
+- `server/discover`, in the baseline revision.
+- `initialize`, in the legacy revision.
+- The notification `notifications/initialized`, in the legacy revision.
+- `tools/list`, in the two revisions.
+
+Thus a client can find the revisions, the extension and the tools of a home before the user signs in. If the request has an access token that is not valid, the home sends status `401`. [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token) gives that rule and the rule for the other requests.
+
+### Requests from a home to a client
+
+A home MUST serve each tool call without a request from the home to the client. A client uses each of these items from a home as a failure of the tool call:
+
+- In the baseline revision: a result with the `resultType` value `input_required`.
+- In the legacy revision: a `sampling/createMessage`, `elicitation/create` or `roots/list` request.
+
+### Results and errors
+
+The Operations page gives the rules for a tool result and for an error. It also gives the rule for a call to a tool that the home does not have. See [Results](/specification/0.2/operations#results) and [Errors](/specification/0.2/operations#errors).
+
+## The MCP extension
+
+The MCP extension of this specification has the identifier `org.portableartifact/artifact`.
+
+The declaration of the extension does not show that a server is a home. Only the home metadata shows that. See [How a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home).
+
+### The declaration of a home
+
+A home MUST declare the extension in the `extensions` object of its server capabilities. The settings have one field, `versions`, which is a list. The list MUST be equal to `spec_versions` in the home metadata: the same values in the same order.
+
+```json
+{
+  "capabilities": {
+    "tools": {},
+    "extensions": {
+      "org.portableartifact/artifact": { "versions": ["0.2"] }
+    }
+  }
+}
+```
+
+The home gives its server capabilities in the result of `server/discover` and in the result of `initialize`.
+
+If the declaration is not there, or the two lists are different, a client MUST NOT use the home.
+
+The page runtime is a different extension, with a different identifier and different settings. See [Home tools](/specification/0.2/runtime#home-tools).
+
+### The declaration of a client
+
+In the baseline revision, we recommend that a client declares the extension in the client capabilities of each request. The settings have one field, `version`, which is one value from `spec_versions`. This declaration is how a call gives its version.
+
+```json
+{
+  "_meta": {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientCapabilities": {
+      "extensions": {
+        "org.portableartifact/artifact": { "version": "0.2" }
+      }
+    }
+  }
+}
+```
+
+- A home MUST serve the tools to a client that does not declare the extension. For such a call, the home uses the first value in `spec_versions`.
+- A call to a tool of this specification can declare a value that is not in `spec_versions`. For such a call, the home MUST send a JSON-RPC error with the code `-32602`. The home examines the access token before this value. See [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token).
+- In the legacy revision, a tool call has no client capabilities. Thus the home uses the first value in `spec_versions` for each call in that revision.
+- A client that does not declare the extension MUST NOT use a home, unless the client knows the first value in `spec_versions`. This rule applies to each client that speaks the legacy revision.
+
+An example of the error for a value that is not in `spec_versions`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "error": {
+    "code": -32602,
+    "message": "This home does not serve version 0.3 of the specification.",
+    "data": { "supported": ["0.2"], "requested": "0.3" }
+  }
+}
+```
+
+The error MUST have `data` with these two fields:
+
+- `supported` is the list `spec_versions` of the home.
+- `requested` is the value that the call declared.
+
+## What a home sends is data
+
+All that a home sends is outside content. This includes results, error messages, extension settings, server information, `instructions`, and the `description`, `title` and `annotations` of each tool. A client MUST NOT put outside content in the instructions of the client. A client gives its model the tool definitions that the client makes from this specification. See [Home content is untrusted](/specification/0.2/security#home-content-is-untrusted).
+
+## What a home pays for and what a client pays for
+
+The home pays for storage. The provider of the client pays for the AI work.
+
+- Storage is the files, the versions and the address of each artifact.
+- The AI work is the work of the model that reads and edits an artifact for a user.
+- A guest can open an artifact with no paid plan at the home. See [Guests](/specification/0.2/access#guests).
+- When a page uses a model through the page runtime, the host supplies that model. See [Model](/specification/0.2/runtime#model).
+- The data that a page stores through the page runtime is at the home. See [Storage](/specification/0.2/runtime#storage).

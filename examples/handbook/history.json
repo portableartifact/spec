@@ -1,0 +1,27 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/b73a4c88",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-10-01T08:00:07Z",
+      "author": { "name": "Rafael O." },
+      "message": "Add the October edition",
+      "changed": ["handbook.pdf"],
+      "title": "Team handbook",
+      "entry": "handbook.pdf"
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-12-01T08:02:36Z",
+      "author": {
+        "name": "Rafael O.",
+        "agent": { "provider": "assistant-a.example", "client": "Assistant A", "verified": true }
+      },
+      "message": "Replace the file with the December edition",
+      "changed": ["handbook.pdf"]
+    }
+  ]
+}

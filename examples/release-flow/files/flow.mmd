@@ -1,0 +1,15 @@
+flowchart TD
+  merge[Change merged to main] --> build[Build and run tests]
+  build --> tests{Tests pass?}
+  tests -- No --> fix[Fix on a branch]
+  fix --> merge
+  tests -- Yes --> staging[Deploy to staging]
+  staging --> check{Staging checks pass?}
+  check -- No --> fix
+  check -- Yes --> approve[Release manager approves]
+  approve --> canary[Release to 5% of users]
+  canary --> watch{Error rate normal for 30 minutes?}
+  watch -- Yes --> full[Release to all users]
+  watch -- No --> rollback[Roll back to the last release]
+  rollback --> fix
+  full --> done([Release notes published])

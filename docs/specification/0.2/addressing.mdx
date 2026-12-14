@@ -1,0 +1,196 @@
+---
+title: "Addresses and discovery"
+description: "This page gives the rules for the address of an artifact and tells how a client finds the home."
+---
+
+## The address
+
+On this page, an **address** is an `https` URL with no user name and no password. The `id` of an artifact is an address on its home. It is the link that people share.
+
+A different page uses this definition only where it tells that an address is as this section defines. In all other text, an address can have a different scheme or can be a relative path. An IP address and an email address are different terms.
+
+These rules apply to an `id`:
+
+- The `id` MUST stay valid during the full life of the artifact.
+- A home MUST NOT use an `id` again for a different artifact.
+- A home MUST NOT put a secret that gives access in the `id` of an artifact that is not public.
+- An `id` MUST NOT contain a user name, a password, a query or a fragment.
+- The scheme and the host name of an `id` are in lower case.
+- An `id` does not contain a port that is the default for its scheme.
+- Each `id` at a home starts with the same address. The home gives that address as `artifacts` in its [home metadata](#home-metadata).
+- A home and a client compare an `id` as an exact string.
+- A home MUST NOT accept two different strings as the `id` of one artifact.
+- A client MUST send an `id` to a home exactly as the home gave it.
+- A home CAN add a query to the address for its page for people, for example to select the version to show. That query is not a part of the `id`.
+
+A client makes an `id` from a link that a person gave it. The client uses this procedure and no other procedure:
+
+1. Put the scheme and the host name in lower case.
+2. Write the host name in its ASCII format.
+3. Remove a port that is the default for the scheme.
+4. Remove the query and the fragment.
+
+The client keeps the path exactly as it was. Thus a `/` at the end of the path is a part of the `id`.
+
+### Addresses for development
+
+A home in development that runs on one computer CAN use `http` as an alternative to `https` in its addresses. The host name of such an address MUST be `localhost`, `127.0.0.1` or `[::1]`.
+
+This permission applies to these fields:
+
+- `id`, `home.mcp`, `origin.id` and `moved_to` in a descriptor
+- `mcp`, `artifacts` and `files_origin` in the home metadata
+- `url` in the results of `artifact_read`, `artifact_export`, `artifact_render` and `artifact_upload`
+- `bundle_url` in a call to `artifact_import`
+- the addresses of the sign-in, as [Development](/specification/0.2/access#development) tells
+
+Such an address names the home only on that computer. Thus it is for development and for tests, and not for an artifact that people share.
+
+- A client MUST NOT accept `http` for a different host name.
+- A home can be at one of these addresses. Then a client CAN use an address of that home at a different port of the same host name. Examples are the address of a file, a download link, an upload link, the MCP endpoint and the sign-in. The files of a home are on a different origin, and thus they can have a different port.
+- A client MUST NOT send a request to one of these addresses from the servers of its provider. On those servers, such an address names the servers of the provider.
+
+## How to open the address
+
+A request to the `id` gets the response that its `Accept` header selects:
+
+| `Accept` header | Response |
+|---|---|
+| The header names `application/vnd.portable-artifact+json`. | The descriptor of the current version, with that media type. |
+| The header has a different value, for example `text/html` from a browser, or `*/*`. | A page for people. The page shows the artifact or tells the person to sign in. |
+
+The two responses MUST have the header `Vary: Accept`, because one address gives two different responses. A home MUST NOT let a shared cache store a response that is different for different callers.
+
+The address always describes the current version. A client gets the descriptor of a previous version with [`artifact_describe`](/specification/0.2/operations#artifact_describe).
+
+The HTML page of an artifact that the caller can see MUST contain a `link` element as the example shows. The `href` of that element is the `id` of the artifact. The element gives the `id` to software that has the page but not the exact `id`.
+
+```html
+<link rel="alternate" type="application/vnd.portable-artifact+json"
+      href="https://artifacts.example.com/a/7f3c9e21">
+```
+
+A home MUST give the same response for an artifact that is not there and for an artifact that the caller cannot see. As a result, the home does not show which private artifacts it has. Two responses are the same if these three items are the same:
+
+- the status
+- the headers, apart from a header that is different on each response, for example `Date`
+- the body
+
+The home gives the same response in these two cases:
+
+- **The descriptor.** A caller who cannot see the artifact gets the status `404`, if the artifact is there or not. A client sends no access token to the address of an artifact. Thus this response gives the descriptor of a public artifact only.
+- **The page.** A person who cannot see the artifact gets one page. That page is the same for each address that starts with the value of `artifacts` in the home metadata. This includes a person who did not sign in, unless the artifact is public. The page CAN tell the person to sign in.
+
+## How a client finds the home
+
+A client that gets a link does not know if the link is the address of an artifact. To find this, the client MUST use the steps below and no other information:
+
+1. The client sends a request for `/.well-known/portable-artifact` on the origin of the link. If [home metadata](#home-metadata) comes back, the origin is a home, and `mcp` in that document is its endpoint. If the link also starts with `artifacts` in that document, the link is possibly an artifact. If not, the link is not an artifact, and the client stops.
+2. The client CAN then send a request to the link for the descriptor. A descriptor comes back only if the artifact is public.
+
+A client MUST get the endpoint from the home metadata. A descriptor without home metadata does not show that an origin is a home. On a site that accepts uploads, a person can upload a descriptor, and the site then serves it. But only the operator of an origin can put a document below `/.well-known/` on that origin.
+
+These rules also apply:
+
+- Before a client compares a link with `artifacts`, it MUST do steps 1 to 3 of the procedure in [The address](#the-address). Thus the scheme and the host name are in lower case, and the link has no default port.
+- We recommend that a client does the steps in this sequence. Then an origin that is not a home gets no other request.
+- If a descriptor came back, its `id` MUST have the same origin as the link. Its `home.mcp` MUST be equal to `mcp` in the home metadata. If one of the two is different, the client MUST NOT connect. If the two agree, the client then uses that `id` for the artifact.
+- If no descriptor came back, the link is possibly an artifact that the client cannot see until its user signs in.
+- A client MUST NOT follow a redirect when it sends the request for the home metadata.
+- A link can go to an artifact through a redirect, as a short link does. If the origin of the link is not a home, a client CAN send a request to the link and follow its redirects. A client that does this MUST obey the rules in [Addresses that a client must not use](/specification/0.2/security#addresses-that-a-client-must-not-use). After the last redirect, the client starts again from step 1 with the last address.
+- A descriptor can have `moved_to`, and a client uses that value as a new link. See [The source artifact](/specification/0.2/bundle#the-source-artifact). For one link, a client MUST NOT follow more than 5 `moved_to` values in sequence. It MUST also stop at an address that it used before for that link. When the client stops for one of these causes, it MUST tell its user.
+- A client MUST ignore a `<link rel="alternate">` element if its `href` is on a different origin from its page.
+
+Then the client gets approval from its user to connect to that home. [The client](/specification/0.2/security#the-client) gives the rules for that approval. After the approval, the client calls [`artifact_describe`](/specification/0.2/operations#artifact_describe) with the `id` that it made from the link.
+
+Only the home metadata lets a client use a link to a private artifact. The descriptor cannot do this. For a private artifact, a caller who did not sign in gets the response for an artifact that is not there.
+
+## Home metadata
+
+A home MUST serve a JSON document at `/.well-known/portable-artifact` on the origin of its artifact addresses. The response MUST have the status `200` and the media type `application/json`.
+
+```json
+{
+  "spec_versions": ["0.2"],
+  "name": "Example Artifacts",
+  "mcp": "https://artifacts.example.com/mcp",
+  "artifacts": "https://artifacts.example.com/a/",
+  "kinds": {
+    "page": ["text/html"],
+    "document": ["text/markdown"],
+    "slides": ["text/html", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+    "sheet": ["text/csv"],
+    "diagram": ["application/vnd.mermaid"],
+    "image": ["image/svg+xml", "image/png"],
+    "code": ["text/*"],
+    "file": ["application/pdf", "video/mp4"],
+    "com.example/whiteboard": ["application/json"]
+  },
+  "limits": {
+    "max_files": 200,
+    "max_file_bytes": 10485760,
+    "max_artifact_bytes": 52428800,
+    "max_inline_bytes": 1048576
+  },
+  "fetch_hosts": ["cdn.example.org"],
+  "files_origin": "https://artifact-files.example.net"
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `spec_versions` | yes | The versions of this specification that the home serves. A home that serves version 0.2 has the item `0.2` in the list. See [Versions of this specification](/specification/0.2#versions-of-this-specification). |
+| `name` | yes | The name of the home, 1 to 200 characters. |
+| `mcp` | yes | The MCP endpoint of the home. It is an address as [The address](#the-address) defines. |
+| `artifacts` | yes | The start of each `id` at this home. It is an address on this origin, and its last character is `/`. |
+| `kinds` | yes | A map from each kind that the home hosts to the entry media types that the home accepts for that kind. |
+| `limits` | yes | The limits of the home: `max_files`, `max_file_bytes`, `max_artifact_bytes` and `max_inline_bytes`. The limits `max_bundle_files` and `max_bundle_bytes` are optional. |
+| `fetch_hosts` | no | The host names from which the home gets a file for a `fetch` change. Each name is in lower case, with no `*` and no port. |
+| `files_origin` | no | The origin from which the home serves the files of artifacts to a frame. See [The frame](/specification/0.2/display#the-frame). |
+
+A document is home metadata only if it obeys these two rules:
+
+- It is a JSON object that has each required field.
+- Each field of the table that it has is in the format that the [schema](/specification/0.2/schema) gives.
+
+If a response is not home metadata, a client MUST NOT use the origin as a home. An example is the page that some sites send for each path. A client MUST ignore a field that it does not know.
+
+The `kinds` field tells a client which artifacts the home accepts:
+
+- Each key is a kind that the home hosts: a standard kind or a [custom kind](/specification/0.2/kinds#custom-kinds).
+- Each value is the list of entry media types that the home accepts for that kind. [Standard kinds](/specification/0.2/kinds#standard-kinds) gives the formats of each kind.
+- For `code`, the list is `["text/*"]`. [Kinds in home metadata](/specification/0.2/kinds#kinds-in-home-metadata) tells which lists can have `text/*`.
+- If `artifact_create` or `artifact_import` uses a kind or a format that the home does not list, the home sends the error `unsupported`. A different rule applies to a custom kind that has a `base`. [Custom kinds](/specification/0.2/kinds#custom-kinds) gives that rule.
+
+The `limits` field MUST have these four limits:
+
+| Limit | Meaning |
+|---|---|
+| `max_files` | The maximum number of files in one version. |
+| `max_file_bytes` | The maximum number of bytes in one file. |
+| `max_artifact_bytes` | The maximum number of bytes in all the files of one version together. |
+| `max_inline_bytes` | The maximum number of bytes in the `content` of one `write` change in a tool call. The home counts the bytes after it decodes the content. |
+
+The `limits` field CAN also have these two limits for a [bundle](/specification/0.2/bundle) with full history:
+
+| Limit | Meaning |
+|---|---|
+| `max_bundle_files` | The maximum number of files of all the versions together. |
+| `max_bundle_bytes` | The maximum number of bytes in the files of all the versions together, when they are not compressed. |
+
+These rules apply to the limits:
+
+- A home MUST apply each of these limits that it gives.
+- If a bundle is larger than `max_bundle_files` or `max_bundle_bytes`, the error is `too_large`, and `message` names the limit.
+- A home that hosts the `page` kind MUST have a `max_file_bytes` of a minimum of 10485760.
+- A client sends a file that is larger than `max_inline_bytes` through [`artifact_upload`](/specification/0.2/operations#artifact_upload).
+- A home CAN add limits of the home with other names. A client MUST ignore a name that it does not know.
+
+If `fetch_hosts` is not there or is empty, the home does not supply the `fetch` change. [`fetch`](/specification/0.2/operations#fetch) gives the rules for that change.
+
+This document is public:
+
+- A home MUST serve it to a caller who did not sign in.
+- We recommend that a home serves it with the header `Access-Control-Allow-Origin: *`. Then a client that runs in a browser can read it.
+
+A home MUST NOT let its users put content below `/.well-known/` on an origin where it keeps artifacts or serves the files of artifacts.

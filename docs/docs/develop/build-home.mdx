@@ -1,129 +1,576 @@
 ---
-title: Build a home
-description: What a service needs to host artifacts that any assistant can open and edit.
+title: "Build a home"
+description: "This guide gives the steps that make a service a home for artifacts."
 ---
 
-This guide lists what a home must do, in the order you would build it. It assumes you already have somewhere to store files and a way for people to sign in.
+This guide gives the steps to make a service a home. The steps are in the sequence in which you do the work.
+
+The [specification](/specification/0.2) gives the rules. Each step has a link to the applicable rules. Before you start, make sure that your service can store files and can sign people in.
 
 <Note>
-  A [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) follows every step of this guide except signing people in with OAuth 2.1. It is for development and demonstration only. A test suite is on the [roadmap](/community/roadmap).
+  Version 0.2 of the specification is a proposal. One [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) implements most of it. Look at its source code when a step is not clear. The reference home is for development and for tests only. See [Status](/docs/getting-started/status).
 </Note>
 
 <Steps>
-<Step title="Store artifacts as immutable versions">
+<Step title="Give each artifact a permanent address and serve the home metadata">
 
-Keep each artifact as a list of versions. A version is a complete set of files plus a [version record](/specification/0.1/artifact#versions). Never change a version after you create it.
+The address of an artifact is its `id`. It is the link that people share.
 
-Give each version an identifier that is unique within its artifact. A counter such as `v1`, `v2` is enough.
+- Give each artifact an `https` address on your domain, for example `https://artifacts.example.com/a/7f3c9e21`.
+- Keep the `id` valid during the full life of the artifact.
+- Do not use an `id` again for a different artifact.
+- Do not put a secret that gives access in the `id` of a private artifact.
+- Do not put a user name, a password, a query or a fragment in an `id`.
+- Accept an `id` only as the exact string that your home gave.
+- Serve the home metadata at `/.well-known/portable-artifact` on the origin of the addresses.
+- Send the home metadata with the status `200` and the media type `application/json`.
+- Start each `id` with the value of `artifacts` in the home metadata.
+- Serve the home metadata to each caller, with no sign-in.
+
+```json
+{
+  "spec_versions": ["0.2"],
+  "name": "Example Artifacts",
+  "mcp": "https://artifacts.example.com/mcp",
+  "artifacts": "https://artifacts.example.com/a/",
+  "kinds": {
+    "page": ["text/html"],
+    "document": ["text/markdown"]
+  },
+  "limits": {
+    "max_files": 200,
+    "max_file_bytes": 10485760,
+    "max_artifact_bytes": 52428800,
+    "max_inline_bytes": 1048576
+  }
+}
+```
+
+A client reads this document before it connects. Only this document shows that an origin is a home. Thus do not let your users put content below `/.well-known/` on that origin. The same rule applies to the origin of the files of your artifacts.
+
+Apply each limit that you give in `limits`. A home that hosts the kind `page` MUST have a `max_file_bytes` of a minimum of 10485760.
+
+A home in development that runs on one computer CAN use `http` with the host name `localhost`, `127.0.0.1` or `[::1]`. See [Addresses for development](/specification/0.2/addressing#addresses-for-development).
+
+See [The address](/specification/0.2/addressing#the-address) and [Home metadata](/specification/0.2/addressing#home-metadata).
 
 </Step>
 
-<Step title="Give each artifact a permanent address">
+<Step title="Store the files, the versions and the descriptor">
 
-The address is an `https` link on your own domain, such as `https://artifacts.example.com/a/7f3c9e21`. It is the link people share, so it must keep working, and you must never reuse it for a different artifact.
+An artifact is a set of files with a title, a kind and a history of versions.
 
-Answer a request to that address according to its `Accept` header:
+- Keep each artifact as one sequence of versions.
+- For each version, store a full set of files and one version record.
+- Do not change a version after you create it.
+- Give each version an identifier that is unique in the artifact.
+- Reject a path or an item of text that does not obey the rules in [Files](/specification/0.2/artifact#files).
+- Get the media type of each file from the ending of its file name.
+- Store the size and the `sha256` hash of each file.
+- Give the same bytes for a version on each read and in each bundle.
 
-| `Accept` | Respond with |
+The descriptor describes one version. Make it from the data that you store:
+
+```json
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "title": "Q3 revenue report",
+  "kind": "document",
+  "version": "v3",
+  "updated": "2026-12-08T08:15:03Z",
+  "home": { "name": "Example Artifacts", "mcp": "https://artifacts.example.com/mcp" },
+  "entry": "report.md",
+  "files": [
+    { "path": "report.md", "type": "text/markdown", "size": 5120, "sha256": "39615991fbba9396bed6ceca08892a4b50c13aa779569dff97e5b4a220a22cf4" }
+  ],
+  "access": { "role": "editor", "export": true }
+}
+```
+
+A sequence of numbers is sufficient for the version identifiers, for example `v1` and `v2`. But a bundle that you import has version identifiers. A new version MUST NOT use an identifier from the imported history.
+
+When a home stores a version, the only effect MUST be a change to the content that a person sees in the artifact. For example, a home MUST NOT send a message or call a different service because of an edit. Two types of work are permitted:
+
+- **The request for a file.** Your home CAN send the request that gets the file of a `fetch` change. The same applies to a file with `url` in `artifact_create`.
+- **Work that is the same for each edit.** One example is to examine each file for hostile code. A second example is to tell the owner that the artifact changed. The content of the artifact MUST NOT start or control this work. Do not use an instruction, an address or the name of a person from the content for it.
+
+See [Files](/specification/0.2/artifact#files), [Media types](/specification/0.2/artifact#media-types), [Versions](/specification/0.2/artifact#versions), [The descriptor](/specification/0.2/artifact#the-descriptor) and [The inert rule](/specification/0.2/artifact#the-inert-rule).
+
+</Step>
+
+<Step title="Select the kinds and apply the validity checks">
+
+The `kind` tells what an artifact is. The media type of the entry file tells the format.
+
+- Select the kinds that your home hosts.
+- List each kind in `kinds` of the home metadata, with the entry media types that you accept.
+- Accept each base format of a kind that you list.
+- Add the optional formats of a kind only if your service can host them.
+- For the kind `code`, always give the list `["text/*"]`.
+- Apply the validity checks of the kind when a client creates, edits or imports an artifact.
+- Put the identifier of the check that found an error in the `rule` field of the error.
+
+```json
+{ "error": { "code": "invalid_edit", "message": "Two slides have the same id.", "rule": "K-SLIDES-2" } }
+```
+
+The error code is `invalid_edit` for `artifact_edit` and `artifact_create`. It is `invalid_request` for `artifact_import`. For an import, only an error in the files of the exported version rejects the operation. Step 8 gives the rule for the previous versions in a bundle.
+
+If a client creates or imports an artifact of a kind or a format that you do not list, send the error `unsupported`. One different rule applies to a custom kind with a base kind that you list. Your home MUST accept that artifact in the two operations, if your home supplies them.
+
+The list of checks is closed. A home MUST NOT reject the content of a standard kind because of a different content problem. A home CAN tell a client about other problems in the optional `warnings` list of a result.
+
+A format that is not text adds work for a home. Step 5 gives the tools that are then mandatory. The kind `image` always has such a format, because `.png` is one of its base formats.
+
+See [Standard kinds](/specification/0.2/kinds#standard-kinds), [Validity checks](/specification/0.2/kinds#validity-checks), [Kinds in home metadata](/specification/0.2/kinds#kinds-in-home-metadata) and [Custom kinds](/specification/0.2/kinds#custom-kinds). [Map your work to kinds](/docs/develop/map-your-artifacts) shows how to select a kind for the work that your service hosts.
+
+</Step>
+
+<Step title="Serve the MCP endpoint and the five tools">
+
+A home is an MCP server. Each operation of the protocol is one tool.
+
+- Serve MCP with the Streamable HTTP transport at the address in `mcp` of the home metadata.
+- Serve the baseline revision, `2026-07-28`.
+- Serve the legacy revision, `2025-11-25`, until 28 July 2027. After that date, this revision is optional.
+- Serve each tool call without a session. Each call is independent.
+- In the two revisions, do not send an `Mcp-Session-Id` header.
+- In the two revisions, send status `405` for a request with a method other than `POST`.
+- Serve `server/discover`, `initialize`, `notifications/initialized` and `tools/list` to a caller that has no access token.
+- Declare the extension `org.portableartifact/artifact` in the server capabilities.
+- Make the `versions` list of the declaration equal to `spec_versions` in the home metadata.
+- Serve a client that does not declare the extension. Use the first value in `spec_versions` for its calls.
+- Send the JSON-RPC error `-32602` for a call that declares a version that you do not serve. Put `supported` and `requested` in its `data`.
+
+A home that accepts clients in a browser CAN also accept the `OPTIONS` requests of a browser.
+
+These server capabilities declare the extension:
+
+```json
+{
+  "capabilities": {
+    "tools": {},
+    "extensions": {
+      "org.portableartifact/artifact": { "versions": ["0.2"] }
+    }
+  }
+}
+```
+
+A home MUST serve these five tools:
+
+| Tool | Changes data | Function |
+|---|---|---|
+| `artifact_describe` | no | Get the descriptor. |
+| `artifact_read` | no | Get file contents. |
+| `artifact_edit` | yes | Create a new version. |
+| `artifact_history` | no | List version records. |
+| `artifact_export` | no | Get a bundle. |
+
+These instructions apply to each tool of the protocol:
+
+- Declare the input schema that the specification publishes as the `inputSchema` of the tool.
+- Examine the access token before you examine the arguments of a call. Step 6 gives this rule.
+- Compare the arguments of each call with the published input schema. Send the error `invalid_request` if they do not agree.
+- Make each result agree with the output schema that the specification publishes for the tool.
+- Set the MCP annotation `readOnlyHint: true` on each tool that does not change data.
+- Put each result in `structuredContent`, and also in one text content block that holds the same JSON.
+- Send an error as a tool result with `isError: true` and the error body.
+- Ignore an argument that you do not know.
+- Do not send a request from your home to the client.
+
+The address of each input schema is `https://portableartifact.org/schemas/0.2/tools/<tool>.input.json`. The address of each output schema is `https://portableartifact.org/schemas/0.2/tools/<tool>.output.json`.
+
+Some failures are not tool results, for example a call to a tool that your home does not have. [Failures that are not tool results](/specification/0.2/operations#failures-that-are-not-tool-results) lists them.
+
+The tool `artifact_edit` keeps the work of people safe. The section [How a home applies an edit](#how-a-home-applies-an-edit) shows its sequence.
+
+See [MCP revisions](/specification/0.2/architecture#mcp-revisions), [The MCP extension](/specification/0.2/architecture#the-mcp-extension) and [Operations](/specification/0.2/operations).
+
+</Step>
+
+<Step title="Add the optional tools">
+
+Five more tools are optional. For some formats, two of them are mandatory.
+
+| Tool | Function | When to add it |
+|---|---|---|
+| `artifact_create` | Create an artifact. | When clients create artifacts at your home. |
+| `artifact_import` | Create an artifact from a bundle. | When people move artifacts to your home. |
+| `artifact_list` | List the artifacts that the user can open. | When a client shows a user the artifacts at your home. |
+| `artifact_upload` | Get a link to which the client sends the bytes of one file. | Mandatory when you list a format that is not text. |
+| `artifact_render` | Get a version in a different format. | Mandatory for the formats that the list below gives. |
+
+A home MUST give `artifact_render` with `text/markdown` for these formats:
+
+- `.docx`, `.xlsx` and `.pptx`
+- `application/pdf` for the kind `file`
+
+A home that hosts a custom kind without `base` MUST also give `artifact_render` for that kind.
+
+If your home cannot give a mandatory render for a format, you MUST NOT list that format.
+
+These instructions apply to `artifact_upload`:
+
+- Make each upload link with a value that a person or a program cannot guess.
+- Make each upload link stop at the time in `expires`.
+- Do not accept an upload at the origin of your application.
+- Accept the bytes at an upload link one time only.
+- Compare the bytes with the `size` and the `sha256` of the call.
+- Accept a value of `upload` only from the user who made the upload.
+- Do not accept a value of `upload` again after a version or an artifact stores that upload.
+- Send the exact status that the specification gives for each result of the `PUT` request. For example, the status `204` tells the client that your home has the file.
+
+These instructions apply to `artifact_render`:
+
+- For `text/markdown` and `image/png`, give one part for each slide, each worksheet or each page of a PDF file.
+- Give each hidden slide and each hidden worksheet also. Set `hidden` to `true` in the item for such a part.
+- For each other media type, give one part, which is the full file. Then `parts_total` is 1.
+- Give the software that renders an artifact no access to a network, to cookies or to tokens.
+- Run that software on computers that do not serve your application.
+- Set limits on its time, its memory and its CPU.
+- List the media types that `artifact_render` gives in `renders` of the descriptor.
+
+A client learns from `tools/list` which optional tools your home gives.
+
+See [`artifact_create`](/specification/0.2/operations#artifact_create), [`artifact_import`](/specification/0.2/operations#artifact_import), [`artifact_list`](/specification/0.2/operations#artifact_list), [`artifact_upload`](/specification/0.2/operations#artifact_upload) and [`artifact_render`](/specification/0.2/operations#artifact_render).
+
+</Step>
+
+<Step title="Add the sign-in">
+
+A home authenticates the user and authorizes the client with OAuth 2.1. The authorization part of MCP revision `2026-07-28` gives the rules. The rules are the same for the two MCP revisions.
+
+- Publish protected resource metadata for the MCP endpoint.
+- Make `resource` in that metadata equal to the exact text of `mcp` in the home metadata.
+- List the scopes `artifact.read` and `artifact.write` in `scopes_supported` of that metadata.
+- Accept Client ID Metadata Documents in your authorization server.
+- Set `client_id_metadata_document_supported` to `true` in the metadata of the authorization server.
+- Do not refuse a client only because you did not see that client before.
+- Accept PKCE with the `S256` method.
+- Accept a redirect address only with `https`, or with `http` and the host name `localhost`, `127.0.0.1` or `[::1]`.
+- Accept each port in a redirect address with the host name `127.0.0.1` or `[::1]`.
+- Give each access token for your MCP endpoint only.
+- Reject, with `invalid_target`, an authorization request or a token request without the correct `resource`.
+- Refuse a token that an authorization server gave for a different resource.
+- Do not accept a cookie at the MCP endpoint or at the token endpoint.
+- Complete the sign-in of the conformance suite when it examines your home.
+
+The conformance suite identifies its client with the document at `https://portableartifact.org/conformance/client.json`. Each program can use this document. Thus, when the suite does not examine your home, you CAN refuse the document. You CAN also accept it only for test accounts.
+
+A person can connect a client that you did not register. Before the person gives access, your home MUST show the host name of the redirect address of that client.
+
+| Scope | Tools |
 |---|---|
-| `text/html` | A page for people, which shows the artifact or asks them to sign in |
-| `application/vnd.portable-artifact+json` | The [descriptor](/specification/0.1/artifact#the-descriptor) |
+| `artifact.read` | `artifact_describe`, `artifact_read`, `artifact_history`, `artifact_export`, `artifact_list`, `artifact_render` |
+| `artifact.write` | `artifact_edit`, `artifact_create`, `artifact_import`, `artifact_upload` |
 
-Add a link to the descriptor in the HTML page, so that software given only a pasted link can recognise it:
+The scope `artifact.write` does not include the scope `artifact.read`.
+
+Two HTTP statuses tell a client what to do:
+
+- **`401`.** This response starts the sign-in. The list below gives its three cases.
+- **`403`.** A token does not have the scope of the tool. Send status `403` with the error `insufficient_scope` in the `WWW-Authenticate` header.
+
+Send status `401` for an MCP request in these cases:
+
+- The request has a token that is not valid. This applies to each request, also to `tools/list`.
+- The request has no token, and the correct error is `not_found` or `forbidden`. The status `401` replaces that error.
+- The request has no token, and it calls a tool that is not `artifact_describe` or `artifact_read`.
+
+Examine the token before each other check that uses the arguments of the call. This includes the check of the version that the call declares. A call of `artifact_describe` or `artifact_read` can have no token. Then first find if the artifact is public. If it is not, send the status `401` and do no other check.
+
+The sample shows the response to a call of `artifact_edit`:
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer resource_metadata="https://artifacts.example.com/.well-known/oauth-protected-resource/mcp", scope="artifact.read artifact.write"
+```
+
+For a tool call, the header MUST have the parameter `scope`. For a tool that reads, the parameter names `artifact.read`. For a tool that writes, it names the two scopes.
+
+The `401` response MUST be the same if the artifact is there or not.
+
+Your authorization server gets the document of a client from an address that the client selected. Thus the rules for IP addresses, redirects, limits, the `Content-Encoding` header and credentials apply to that request. [How a home gets a bundle](/specification/0.2/bundle#how-a-home-gets-a-bundle) gives those rules.
+
+A scope does not give a role. A user has one of three roles for each artifact: `viewer`, `editor` or `owner`.
+
+- Apply the same permissions to a call from a client as to that user in your interface.
+- Set the name of the author of each version from your record of the signed-in user.
+- Set `author.agent.verified` to `false` if you have only the `agent` argument of the client.
+- Let a guest open an artifact with no paid plan at your home.
+
+See [Sign-in](/specification/0.2/access#sign-in), [Requests with no valid token](/specification/0.2/access#requests-with-no-valid-token), [Scopes](/specification/0.2/access#scopes), [Roles](/specification/0.2/access#roles), [Guests](/specification/0.2/access#guests) and [Who made a change](/specification/0.2/access#who-made-a-change).
+
+</Step>
+
+<Step title="Show each artifact at its address">
+
+A request to the `id` gets the response that its `Accept` header selects:
+
+| `Accept` header | Response |
+|---|---|
+| The header names `application/vnd.portable-artifact+json`. | The descriptor of the current version, with that media type. |
+| The header has a different value, for example `text/html`. | A page for people. The page shows the artifact or tells the person to sign in. |
+
+- Send the header `Vary: Accept` with the two responses.
+- Do not let a shared cache store a response that is different for different callers.
+- Give the same response for an artifact that is not there and for an artifact that the caller cannot see.
+- Put a `link` element with the `id` in the HTML page of an artifact that the caller can see.
+- Send the header `Cross-Origin-Opener-Policy: same-origin` with each response, also when the artifact is not there.
+- Send a `Content-Security-Policy` header with the directive `frame-ancestors` with each page, and with each sign-in page.
+
+The directive `frame-ancestors` names only origins that you selected. If you selected no origin, its value is `'none'`.
+
+This is the `link` element:
 
 ```html
 <link rel="alternate" type="application/vnd.portable-artifact+json"
       href="https://artifacts.example.com/a/7f3c9e21">
 ```
 
-Give the same response for an artifact that does not exist and one the caller may not see.
+Your home shows each artifact of each kind that it lists. Artifact content is untrusted. Thus show markup from artifact content only in a sandboxed frame, or as a raster image. One other method is permitted: an SVG file in an `img` element.
+
+- Serve the content of the frame from an origin that is different from the origin of your application.
+- Keep each artifact apart from all other artifacts.
+- Give the `sandbox` attribute of the frame exactly the value in the sample.
+- Apply exactly the content security policy in the sample to the content of the frame.
+- Serve each file of an artifact with the four headers that the list below gives.
+- Make sure that the frame loads only the files of the artifact. One method is a `frame-src` policy on your page.
+- Make sure that the requests from the frame get those files. One method is the header `Access-Control-Allow-Origin`.
+- Do not send the header `Access-Control-Allow-Credentials` with the files of an artifact.
+- Do not use a cookie to control access to the files of a private artifact.
+- Do not accept `Origin: null` as the origin of your application, because a sandboxed frame sends that value.
+- Set a `Referrer-Policy` that is not `no-referrer` on the pages of your application. With `no-referrer`, a browser sends `Origin: null` from them.
+
+```text
+sandbox attribute:
+allow-scripts allow-forms allow-modals allow-pointer-lock
+
+content security policy:
+default-src 'none'; script-src FILES 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src FILES blob:; style-src FILES 'unsafe-inline'; img-src FILES data: blob:; font-src FILES data: blob:; media-src FILES data: blob:; connect-src FILES data: blob:; form-action 'none'; base-uri 'none'
+```
+
+`FILES` is one or more source expressions that give only the files of that one artifact. An example is `https://artifact-files.example.net/a/7f3k2m9x/`.
+
+Send these four headers with each file of an artifact:
+
+- `Content-Security-Policy`, with the policy of the sample and the directive `sandbox`. The directive has the same four values as the `sandbox` attribute.
+- `Content-Type`, with the media type from the descriptor. For a `text/` file that is valid UTF-8, add the parameter `charset=utf-8`.
+- `X-Content-Type-Options: nosniff`.
+- `X-DNS-Prefetch-Control: off`. This header helps to prevent a request for the address of a host name. But a browser can ignore the header.
+
+Also send the header `Content-Disposition: attachment` with these files. Then a browser does not run such a file when a person opens its address directly.
+
+- Each file of an artifact of the kind `code`.
+- Each HTML file and each SVG file of an artifact of the kind `file`.
+- The same files of a custom kind that has `code` or `file` as its base.
+
+The content of the frame cannot open a window. Your application CAN open a link for the person, with these rules:
+
+- Parse the address first. Show and open the same result, with the host name in its ASCII format.
+- Open the window only after the person sees the full address and agrees.
+- Open only an address with the scheme `https`, `http` or `mailto`.
+- Do not open an `https` or `http` address that has a user name or a password.
+
+Hostile content can put text on the clipboard after the person clicks in the frame. Browsers do not let a host stop this. We recommend that you tell your users about it.
+
+One method to serve the files of a private artifact is a short-lived address that a person cannot guess. We recommend that such an address stays valid for a minimum of one hour.
+
+Each format also has rules. For example, a host shows each cell of a CSV file as text.
+
+See [How to open the address](/specification/0.2/addressing#how-to-open-the-address), [The frame](/specification/0.2/display#the-frame) and [How a home serves the files](/specification/0.2/display#how-a-home-serves-the-files). See also [Links and downloads](/specification/0.2/display#links-and-downloads), [The page at the address of an artifact](/specification/0.2/display#the-page-at-the-address-of-an-artifact) and [Rules for each format](/specification/0.2/display#rules-for-each-format).
+
+Your home CAN also supply a view for MCP Apps hosts. MCP Apps is an MCP extension that shows an interactive interface in a conversation. Your view gets the address of the entry file in `_meta` of the `artifact_read` result. See [The MCP Apps view](/specification/0.2/display#the-mcp-apps-view).
 
 </Step>
 
-<Step title="Publish your home metadata">
+<Step title="Export and import bundles">
 
-Serve this document at `/.well-known/portable-artifact`:
+A [bundle](/specification/0.2/bundle) is a ZIP file that holds one artifact and its history. With a bundle, a person moves an artifact to a different home.
+
+```text
+report.artifact.zip
+├── manifest.json     the descriptor of the exported version, without `access` and `renders`
+├── history.json      the version records, the first version first
+├── files/            the files of the exported version
+└── versions/         optional: the files of previous versions
+```
+
+The tool `artifact_export` is mandatory. It gives a download link to a bundle.
+
+- Make each download link with a value that a person or a program cannot guess.
+- Make the link stop at the time in `expires`.
+- Do not serve a download from the origin of your application.
+
+The tool `artifact_import` is optional. A bundle can come from a source that you do not know. Thus use each bundle as hostile input.
+
+- Ignore each folder item before you do the other checks.
+- Reject a bundle that has an encrypted item or an item that the specification does not define.
+- Examine the full name of each item before you write data.
+- Reject, with `unsupported`, a bundle with a `spec` value that you do not know.
+- Make sure that `history.json` agrees with `manifest.json`.
+- Apply your limits to the bytes of each file as they are when they are not compressed.
+- Compare the size and the hash of each file with `manifest.json`.
+- Apply the validity checks to the files of the exported version. If a check finds an error, reject the bundle with `invalid_request` and `rule`.
+- Apply the same checks to each previous version, with the entry of that version.
+- Do not reject the bundle because of an error in a previous version. Keep the version record, and do not keep the files of that version.
+- Keep the bytes of each other file, and keep the history.
+- Keep `title`, `kind`, `base`, `entry` and `capabilities` from `manifest.json`.
+- Do not copy `home`, `moved_to`, `access`, `renders` or `lossy`. Do not copy a field that you do not know.
+- Set `origin` to the `id` and the `version` in `manifest.json`.
+- Set `author.agent.verified` to `false` in each imported record.
+- Make the person who imports the bundle the owner of the new artifact.
+
+A call to `artifact_import` has exactly one of two fields:
+
+- **`bundle_url`.** Your home gets the bundle from this address. Select the addresses that you accept, and refuse each other address with `unsupported`.
+- **`bundle_upload`.** The client sent the bundle through `artifact_upload` before the call. If your home does not give `artifact_upload`, refuse this field with `unsupported`.
+
+For `bundle_url`, do not send a request to an IP address that is not public, unless your operator approved it. Examples are loopback, private and link-local addresses. Connect only to the IP address that you examined.
+
+The limits `max_bundle_files` and `max_bundle_bytes` in the home metadata are optional. They apply to the files of all the versions in a bundle together.
+
+An owner can tell you that an artifact moved from your home to a different home. Then your home CAN set `moved_to` in the descriptor, with the new address. These instructions apply to the page at the address of the source artifact:
+
+- Tell the person that the artifact moved. Show the full new address with a link.
+- Do not send the browser to the new address before the person sees that address and selects it.
+- Show the new address only to a person who is permitted to see the source artifact.
+
+See [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely), [How to move an artifact](/specification/0.2/bundle#how-to-move-an-artifact) and [How a home gets a bundle](/specification/0.2/bundle#how-a-home-gets-a-bundle).
+
+</Step>
+
+<Step title="Optional: add the page runtime">
+
+The page runtime is an extension, and its stage is Experimental. It is optional for a home. Through the page runtime, a page can use a model and can store data.
+
+The sandbox gives a page no network access and no browser storage. Thus a page sends messages to its host. At the address of an artifact, your home is the host.
+
+- Send a response to `artifact/initialize` for each page that you show with scripts.
+- Give a capability only if the descriptor of the shown version declares it.
+- Get approval from the person before the first model request of an artifact.
+- Get approval from the person before the first `shared` write of an artifact by that person.
+- Give no `storage` to a person who is not signed in.
+- Stop the model requests of a page when its window is not in view. Send the error `rate_limited` for each request that you stop. Send it also for each model request that comes before the window is in view again.
+- Serve the tools `artifact_storage_read` and `artifact_storage_write` if you give the `storage` capability.
+- Declare the extension `org.portableartifact/page-runtime` in the server capabilities if you give those tools.
 
 ```json
 {
-  "spec_versions": ["0.1"],
-  "name": "Example Artifacts",
-  "mcp": "https://artifacts.example.com/mcp",
-  "kinds": ["page"],
-  "limits": { "max_files": 200, "max_file_bytes": 10485760, "max_artifact_bytes": 52428800 }
+  "capabilities": {
+    "tools": {},
+    "extensions": {
+      "org.portableartifact/artifact": { "versions": ["0.2"] },
+      "org.portableartifact/page-runtime": { "version": "0.2" }
+    }
+  }
 }
 ```
 
-</Step>
-
-<Step title="Run an MCP server with the artifact tools">
-
-Expose an MCP server over Streamable HTTP. Five tools are required:
-
-| Tool | Changes data | Purpose |
-|---|---|---|
-| `artifact_describe` | no | Get the descriptor |
-| `artifact_read` | no | Get file contents |
-| `artifact_edit` | yes | Create a new version |
-| `artifact_history` | no | List version records |
-| `artifact_export` | no | Get a bundle |
-
-Mark every tool that does not change data with the MCP annotation `readOnlyHint: true`. Clients use it to avoid asking the user to confirm a read.
-
-`artifact_create`, `artifact_import` and `artifact_list` are optional. See [Operations](/specification/0.1/operations) for every input and result.
+[Use the page runtime](/docs/develop/page-runtime) is the guide. [Page runtime](/specification/0.2/runtime) gives the rules.
 
 </Step>
 
-<Step title="Apply the edit rules">
+<Step title="Run the bundle checker and the conformance suite">
 
-`artifact_edit` is where a home protects people's work. The rules are short:
+Two tools in the [repository](https://github.com/portableartifact/spec) test your work.
 
-```text
-edit(id, base_version, changes):
-    if base_version is not the current version:
-        return error "conflict", with the current version      # change nothing
-    copy the current files
-    for each change, in order:
-        apply it to the copy
-        if it cannot be applied:
-            return error "invalid_edit", with the change's index   # change nothing
-    if the entry file is gone, or nothing changed:
-        return error "invalid_edit"
-    save the copy as a new version, with the author set from the signed-in user
-    return the new descriptor
-```
-
-A `replace` change can be applied only if its `old_text` occurs exactly once in the file.
-
-</Step>
-
-<Step title="Sign people in">
-
-Authenticate users and authorise clients with OAuth 2.1, as the Model Context Protocol authorisation specification describes. Support a way for a client you have never seen to register.
-
-Apply the same permissions to a call from a client as you would to that user in your own interface. There are three roles: `viewer`, `editor` and `owner`. See [Access](/specification/0.1/access).
-
-Let invited people in without a paid plan. You may ask them to sign in free of charge to confirm who they are.
-
-</Step>
-
-<Step title="Show pages in a sandbox">
-
-An artifact is code written by someone else. Show it in a sandboxed frame, on an origin separate from your application, with a content security policy that blocks every network request except to the artifact's own files. See [Showing a page](/specification/0.1/showing-a-page).
-
-</Step>
-
-<Step title="Export bundles, then check them">
-
-`artifact_export` returns a download link to a [bundle](/specification/0.1/bundle). Unpack one of your own exports and run the [bundle checker](/docs/tools/bundle-checker) on it:
+- Get a copy of the repository.
+- Export a bundle from your home.
+- Put the content of the ZIP file into a folder.
+- Run the [bundle checker](/docs/tools/bundle-checker) with the path of that folder.
+- Install the software that the conformance suite uses, with the second command of the sample.
+- Run the [conformance suite](/docs/tools/conformance) with the origin of your home.
 
 ```bash
-node tools/check-bundle.mjs path/to/unpacked-bundle
+node tools/check-bundle.mjs path/to/folder
+npm install --prefix conformance
+node conformance/bin/pa-conformance.mjs home https://artifacts.example.com
 ```
+
+Run the commands in the top folder of the repository. `Node.js` 22 or a subsequent version is necessary for the conformance suite.
+
+The conformance suite tests a home through HTTP and MCP. Each test gives the identifier of its requirement, for example `H-001`. If you give no token, the suite shows an address for the sign-in. Open that address in a browser and sign in.
+
+The specification page [Conformance](/specification/0.2/conformance) lists the requirements of a home. Your home shows artifacts, thus the requirements of a host also apply. A program cannot test some requirements. For those, the implementer makes a statement.
 
 </Step>
 </Steps>
 
-## Check your work
+## How a home applies an edit
 
-A home conforms when it does the eleven things listed under [Conformance](/specification/0.1/conformance). Read [Security](/docs/develop/security) before you let anyone else use it.
+The tool `artifact_edit` makes a new version. A home applies all the changes of an edit, or none. The sample shows the sequence of the checks. Before this sequence, your home examines the access token as step 6 tells.
+
+```text
+edit(id, base_version, message, changes, title, entry, capabilities):
+    if the caller cannot see the artifact:
+        send the error "not_found"
+    if the caller is not permitted to edit:
+        send the error "forbidden"
+    if the home does not accept file changes for the artifact,
+    or does not give a change operation of the edit,
+    or does not accept the address of a "fetch" change:
+        send the error "unsupported"
+    if the call does not agree with the published input schema,
+    or an argument does not obey a rule of the specification:
+        send the error "invalid_request"
+    if base_version is not the current version:
+        send the error "conflict", with current_version
+    copy the current files
+    for each change, in sequence:
+        if the content of a "write" is larger than max_inline_bytes:
+            send the error "too_large", with change_index
+        if the change is a "restore" of a version that is not there:
+            send the error "not_found"
+        apply the change to the copy
+        if the home cannot apply the change:
+            send the error "invalid_edit", with change_index
+        if the file is larger than max_file_bytes:
+            send the error "too_large", with change_index
+    if the result is larger than max_files or max_artifact_bytes:
+        send the error "too_large"
+    if two paths of the result are not permitted together:
+        send the error "invalid_edit"
+    if the files, the title, the entry and the capabilities did not change:
+        send the error "invalid_edit"
+    if a validity check of the kind finds an error:
+        send the error "invalid_edit", with rule
+    store the copy as a new version, with the author from the signed-in user
+    send the descriptor of the new version
+```
+
+Each error stops the edit, and the artifact does not change.
+
+These are the most important rules:
+
+- **The base version.** If `base_version` is not the current version, the home rejects the edit with `conflict`. Thus one edit does not remove the work of a different edit.
+- **The two codes.** An unknown `op` or a mandatory field that is not there does not agree with the input schema. Thus the error is `invalid_request`. The error is the same for a `restore` with a different change or with `entry`, and for a `title` that has only white space. The error `invalid_edit` is for a change that has the correct format, but that the home cannot apply.
+- **The `replace` change.** The home applies a `replace` only if `old_text` occurs exactly one time in the file.
+- **The entry file.** The file at `entry` MUST be in the new version and MUST be valid for the kind.
+- **The author.** The home sets the author. It does not get the identity of the author from the client.
+
+See [`artifact_edit`](/specification/0.2/operations#artifact_edit), [Errors](/specification/0.2/operations#errors) and [Conflicts](/specification/0.2/conflicts).
+
+## Before people use your home
+
+A home conforms when it obeys each MUST and each MUST NOT that applies to it. [The home](/specification/0.2/security#the-home) lists the security rules, for example rate limits. Read that section and the guide [Security](/docs/develop/security) before you let other people use your home.
+
+<CardGroup cols={2}>
+  <Card title="Map your work to kinds" icon="shapes" href="/docs/develop/map-your-artifacts">
+    How to select a kind for the work that your service hosts
+  </Card>
+
+  <Card title="Use the page runtime" icon="plug" href="/docs/develop/page-runtime">
+    How a page uses a model and storage through its host
+  </Card>
+
+  <Card title="Conformance suite" icon="list-check" href="/docs/tools/conformance">
+    How to test a home with the conformance suite
+  </Card>
+
+  <Card title="Build a client" icon="computer" href="/docs/develop/build-client">
+    The steps for an assistant that opens and edits artifacts
+  </Card>
+</CardGroup>

@@ -1,0 +1,179 @@
+---
+title: "Kinds of artifact"
+description: "What a kind is, what a format is, and which kind to use for your work."
+---
+
+Each artifact has a kind. The kind tells a home and a client what the artifact is, for example a page or a sheet. This page gives the idea. The rules are in [Kinds](/specification/0.2/kinds).
+
+<Note>
+  Version 0.2 of the specification is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. See [Status](/docs/getting-started/status).
+</Note>
+
+## Kind and format
+
+An artifact has a kind and a format.
+
+- The **kind** tells what the artifact is. It is the `kind` field of [the descriptor](/specification/0.2/artifact#the-descriptor).
+- The **format** tells how the entry holds the content. The format is the media type of the entry.
+
+The entry is the file that a host opens first. The host is the software that shows the artifact to a person. The home gets the media type of a file from the ending of the file name. For example, the file `report.md` has the media type `text/markdown`. See [Media types](/specification/0.2/artifact#media-types).
+
+One kind can have more than one format. For example, the entry of a document can be a `.md` file or a `.docx` file. The kind is `document` in each of the two cases. The kind does not change after the home creates the artifact.
+
+These fields of a descriptor show the kind and the format of a document:
+
+```json
+{
+  "spec": "0.2",
+  "kind": "document",
+  "entry": "report.md",
+  "files": [
+    { "path": "report.md", "type": "text/markdown", "size": 5120, "sha256": "39615991fbba9396bed6ceca08892a4b50c13aa779569dff97e5b4a220a22cf4" }
+  ]
+}
+```
+
+## The eight standard kinds
+
+Version 0.2 of the specification defines eight standard kinds.
+
+| Kind | What it is for | Base format of the entry | Optional formats of the entry |
+|---|---|---|---|
+| `page` | A page for a browser. A page can be a full interactive program. | `index.html` (`text/html`) | None |
+| `document` | A text document. | A `.md` file (`text/markdown`) | `.docx` |
+| `slides` | A presentation. | `index.html` in the deck form (`text/html`) | `.pptx` |
+| `sheet` | A table or a spreadsheet. | A `.csv` file (`text/csv`) | `.xlsx` |
+| `diagram` | A diagram or a chart that has text as its source. | A `.mmd` file (`application/vnd.mermaid`) | A `.vl.json` file (`application/vnd.vegalite+json`) |
+| `image` | An image. | An `.svg` file or a `.png` file | `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif` |
+| `code` | Source code or other text. | A file that is valid UTF-8, with a file name that the author selects | None |
+| `file` | One file of a different type, for example a PDF file, an audio file or a video. | None | The media types that the home lists |
+
+The base format rule is one sentence: a home that lists a kind MUST accept each base format of that kind. A home CAN accept the optional formats of a kind.
+
+Three notes about the table:
+
+- In the deck form, one HTML document holds all the slides. Each `section` child of `body` is one slide.
+- The kind `image` has two base formats, and the `.png` format is not text.
+- The kind `file` has no base format. Each home lists the media types that it accepts for this kind. A client edits the entry only with a change that replaces the full file.
+
+A home lists its kinds and its formats in its home metadata. See [Kinds in home metadata](/specification/0.2/kinds#kinds-in-home-metadata). The rules for the content of each format are in [Format rules](/specification/0.2/kinds#format-rules).
+
+## Why most base formats are text
+
+An assistant reads text and writes text. Thus an assistant can edit a text file with a small change. The client sends a `replace` change: the text to find, and the new text.
+
+```json
+{
+  "op": "replace",
+  "path": "costs.csv",
+  "old_text": "Travel,1200",
+  "new_text": "Travel,1450"
+}
+```
+
+A change of this type has two properties:
+
+- It is small. The client sends only the text that changes, not the full file.
+- It is safe. The text to find MUST occur exactly one time in the file. If it does not, the home rejects the edit and does not change the artifact.
+
+A base format has one more good effect. Each home that lists a kind accepts its base formats. As a result, an artifact in a base format has the largest number of possible homes.
+
+See [`replace`](/specification/0.2/operations#replace) for the rules of this change.
+
+## Files that are not text
+
+Some formats are not text. Examples are `.docx`, `.xlsx` and `.pptx` files and PDF files. Most models cannot read the bytes of these files. A `replace` change does not work on them.
+
+### How a client reads the file
+
+[`artifact_read`](/specification/0.2/operations#artifact_read) gives a download link for a file that is not text. To get text for its model, the client calls [`artifact_render`](/specification/0.2/operations#artifact_render) with the format `text/markdown`.
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "format": "text/markdown"
+}
+```
+
+The home gives the text content in parts. This result is for a spreadsheet with two worksheets:
+
+```json
+{
+  "version": "v3",
+  "parts_total": 2,
+  "items": [
+    { "part": 1, "text": "| Item | Cost |\n|---|---|\n| Travel | 1450 |" },
+    { "part": 2, "text": "| Month | Total |\n|---|---|\n| January | 1450 |" }
+  ]
+}
+```
+
+A home that lists `.docx`, `.xlsx` or `.pptx` MUST give `artifact_render` with `text/markdown` for those formats. The same rule applies to a home that lists `application/pdf` for the kind `file`. The `renders` field of the descriptor lists the media types that `artifact_render` gives for an artifact.
+
+A spreadsheet can have a hidden worksheet, and a presentation can have a hidden slide. The home also gives these parts, and it sets `hidden` to `true` in the item for each of them. Thus the client knows that a person does not usually see that part.
+
+### How a client writes the file
+
+The client replaces the full file. It sends the bytes through [`artifact_upload`](/specification/0.2/operations#artifact_upload). A home that lists a format that is not text MUST give this tool.
+
+A client does these steps:
+
+1. Get the current file through the download link that `artifact_read` gives.
+2. Compare the file with `size` and `sha256` in the descriptor.
+3. Make the full new file from that file, in the code of the client.
+4. Call `artifact_upload` with the size and the hash of the new file.
+5. Send the bytes to the upload link with HTTP `PUT`, a `Content-Length` header and no access token.
+6. Call `artifact_edit` with a `write` change that gives the value of `upload`.
+
+Steps 1 and 2 apply when the client changes a file that is in the artifact. They do not apply when the user tells the client to replace the full file with a different file. Then the client MUST get approval for that one call, and a setting is not sufficient. In the approval, the client MUST tell the user that the new file replaces the full file. See [The read rule](/specification/0.2/operations#the-read-rule).
+
+This example is the `write` change of step 6:
+
+```json
+{ "op": "write", "path": "costs.xlsx", "upload": "up_5c1d7a90" }
+```
+
+## Custom kinds and the base kind
+
+A custom kind is a kind that the specification does not define. Its name is `<reversed domain>/<name>`, for example `com.example/whiteboard`. The owner of the domain defines the format and publishes its checks.
+
+A custom kind CAN have a base kind. The `base` field of the descriptor names that standard kind. The files of the artifact also obey the rules of the base kind.
+
+For example, a custom kind for a notebook has the base `page`. The entry of the artifact is `index.html`, and the notebook data is in a different file.
+
+The base kind makes the artifact more portable:
+
+- With `base`, a home that lists the base kind but not the custom kind accepts the artifact. This is true if the home supplies `artifact_import` and lists the format of the entry for the base kind.
+- That home shows the artifact as an artifact of the base kind. It does not change `kind`, `base` or the files.
+- With `base`, a client that knows the base kind and the format, but not the custom kind, can show and edit the artifact. The client tells its user the name of the custom kind, and it gives no capabilities to the artifact.
+- Without `base`, the artifact cannot move to a home that does not list the custom kind.
+
+See [Custom kinds](/specification/0.2/kinds#custom-kinds) for the rules.
+
+## Validity checks
+
+After each `artifact_edit`, `artifact_create` and `artifact_import` call, the home applies [the validity checks](/specification/0.2/kinds#validity-checks) of the kind to the files. If the files do not obey a check, the home rejects the operation, and `rule` in the error gives the identifier of the check.
+
+## Typical work and its kind
+
+The table shows the kind to use for typical work.
+
+| Work | Kind |
+|---|---|
+| A dashboard, a quiz, a game, a report with charts, a component | `page` |
+| A memo | `document` |
+| The slides for a presentation | `slides` |
+| A table of costs | `sheet` |
+| A flow chart | `diagram` |
+| A logo | `image` |
+| A script | `code` |
+| A PDF file, an audio file, a video | `file` |
+| A whiteboard | A custom kind |
+
+A host shows an artifact of the kind `code` as text and does not run it. Thus a component that a host runs is a `page`.
+
+## Related pages
+
+- [Artifacts](/docs/learn/artifacts) tells what an artifact contains.
+- [Map your work to kinds](/docs/develop/map-your-artifacts) shows how a provider selects a kind and a format for each type of work.
+- [Kinds](/specification/0.2/kinds) gives the rules.

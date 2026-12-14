@@ -1,0 +1,16 @@
+{
+  "spec": "0.2",
+  "id": "https://artifacts.example.com/a/b73a4c88",
+  "title": "Team handbook",
+  "kind": "file",
+  "version": "v2",
+  "updated": "2026-12-01T08:02:36Z",
+  "home": {
+    "name": "Example Artifacts",
+    "mcp": "https://artifacts.example.com/mcp"
+  },
+  "entry": "handbook.pdf",
+  "files": [
+    { "path": "handbook.pdf", "type": "application/pdf", "size": 1395, "sha256": "dad3def1a79f9b8db22f1a886e6e083a24f74ac7def5ade4f5e5c085ee760066" }
+  ]
+}

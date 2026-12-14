@@ -4,18 +4,44 @@
   "public_url": "http://localhost:8787",
   "content_url": "http://localhost:8788",
   "data_dir": "./data",
-  "limits": { "max_files": 200, "max_file_bytes": 10485760, "max_artifact_bytes": 52428800 },
+  "limits": { "max_files": 200, "max_file_bytes": 10485760, "max_artifact_bytes": 52428800, "max_inline_bytes": 1048576 },
   "rate_limit_per_minute": 240,
+  "trusted_proxy_header": null,
   "import_allowed_origins": [],
+  "fetch_hosts": [],
+  "title_role": "editor",
+  "custom_kinds": {},
   "dev_auth": {
     "anonymous_read": true,
+    "anonymous_mcp_read": false,
     "viewers_may_export": true,
-    "allow_token_in_url": false,
+    "bearer_tokens": true,
     "tokens": [
       { "token": "pa-example-token-asha-owner", "user": "asha", "name": "Asha R.", "role": "owner" },
       { "token": "pa-example-token-ben-editor", "user": "ben", "name": "Ben O.", "role": "editor" },
       { "token": "pa-example-token-mei-editor", "user": "mei", "name": "Mei T.", "role": "editor" },
       { "token": "pa-example-token-vik-viewer", "user": "vik", "name": "Vik S.", "role": "viewer" }
     ]
+  },
+  "oauth": {
+    "enabled": true,
+    "sign_in": "pick",
+    "access_token_seconds": 600,
+    "refresh_token_days": 30,
+    "clients": {
+      "https://portableartifact.org/conformance/client.json": {
+        "client_id": "https://portableartifact.org/conformance/client.json",
+        "client_name": "Portable Artifact conformance client",
+        "application_type": "native",
+        "redirect_uris": [
+          "http://127.0.0.1/callback",
+          "http://[::1]/callback"
+        ],
+        "grant_types": ["authorization_code", "refresh_token"],
+        "response_types": ["code"],
+        "token_endpoint_auth_method": "none",
+        "scope": "artifact.read artifact.write"
+      }
+    }
   }
 }

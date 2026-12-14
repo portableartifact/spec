@@ -1,0 +1,224 @@
+{
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portableartifact.org/schemas/0.2/tools/artifact_create.input.json",
+  "title": "artifact_create input, Portable Artifact version 0.2",
+  "description": "`base` is permitted only with a custom kind. `entry` is mandatory, unless the kind or the base kind is `page` or `slides`. Two items of `files` do not have the same `path`.",
+  "type": "object",
+  "required": [
+    "title",
+    "kind",
+    "files"
+  ],
+  "properties": {
+    "title": {
+      "$ref": "#/$defs/new_title"
+    },
+    "kind": {
+      "$ref": "#/$defs/kind"
+    },
+    "base": {
+      "$ref": "#/$defs/standardKind"
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/new_file"
+      }
+    },
+    "entry": {
+      "description": "The entry path. It is optional only when the kind or the base kind is `page` or `slides`. Then the default is `index.html`.",
+      "$ref": "#/$defs/path"
+    },
+    "capabilities": {
+      "$ref": "#/$defs/capabilities"
+    },
+    "message": {
+      "$ref": "#/$defs/message"
+    },
+    "agent": {
+      "$ref": "#/$defs/agent"
+    }
+  },
+  "$defs": {
+    "agent": {
+      "description": "The assistant, as the client describes it. A home ignores each other field here.",
+      "type": "object",
+      "required": [
+        "provider",
+        "client"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+        },
+        "client": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+        }
+      }
+    },
+    "capabilities": {
+      "description": "The names of the capabilities that the artifact declares. Without this field, the artifact declares no capability.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "capability": {
+      "description": "The name of a capability. A standard name is a lower-case word: `model` or `storage`. A different name has the form `<reversed domain>/<name>`, or it is experimental and starts with `x-`. A subsequent version can add a standard name. A home and a host ignore a name that they do not know.",
+      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        {
+          "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+/[a-z][a-z0-9-]*$"
+        },
+        {
+          "pattern": "^x-[a-z0-9.-]+$"
+        }
+      ]
+    },
+    "customKind": {
+      "description": "A custom kind: `<reversed domain>/<name>`, for example `com.example/whiteboard`.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+/[a-z][a-z0-9-]*$"
+    },
+    "kind": {
+      "description": "A standard kind or a custom kind.",
+      "type": "string",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/standardKind"
+        },
+        {
+          "$ref": "#/$defs/customKind"
+        }
+      ]
+    },
+    "message": {
+      "description": "One line that describes the change, 1 to 200 characters. A minimum of one character is not white space.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[ \\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000\\uFEFF]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*$"
+    },
+    "new_file": {
+      "description": "One file of `artifact_create`. It is a `write` with `content` or `upload`, or a `fetch` with `url`. Exactly one of these three fields is there. `op` is optional. When it is there, it agrees with that field.",
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            "write",
+            "fetch"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "encoding": {
+          "enum": [
+            "utf8",
+            "base64"
+          ]
+        },
+        "upload": {
+          "$ref": "#/$defs/upload_id"
+        },
+        "url": {
+          "description": "An `https` address. The home sends `unsupported` for an address that it does not accept.",
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "content"
+          ],
+          "properties": {
+            "op": {
+              "const": "write"
+            }
+          }
+        },
+        {
+          "required": [
+            "upload"
+          ],
+          "properties": {
+            "op": {
+              "const": "write"
+            }
+          }
+        },
+        {
+          "required": [
+            "url"
+          ],
+          "properties": {
+            "op": {
+              "const": "fetch"
+            }
+          }
+        }
+      ],
+      "dependentRequired": {
+        "encoding": [
+          "content"
+        ]
+      }
+    },
+    "new_title": {
+      "description": "The title that the call sets, 1 to 200 characters. A minimum of one character is not white space.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[ \\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000\\uFEFF]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*$"
+    },
+    "path": {
+      "description": "A relative path with `/` as the separator. It does not start or end with `/`, and it has no `\\` character and no null byte. It has no segment that is empty, `.` or `..`. It has no control character and no character that changes the direction of text. The limit is 255 bytes of UTF-8, but this schema counts characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^(\\.?[^./\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*|\\.\\.[^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+)(/(\\.?[^./\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*|\\.\\.[^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+)){0,127}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "standardKind": {
+      "description": "A standard kind: one lower-case word, for example `page`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "upload_id": {
+      "description": "The identifier of an upload, from `artifact_upload`. It works one time: in one `write`, in one file of `artifact_create`, or in one `artifact_import`.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

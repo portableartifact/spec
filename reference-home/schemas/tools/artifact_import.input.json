@@ -1,0 +1,25 @@
+{
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portableartifact.org/schemas/0.2/tools/artifact_import.input.json",
+  "title": "artifact_import input, Portable Artifact version 0.2",
+  "description": "Exactly one of `bundle_url` and `bundle_upload` is there.",
+  "type": "object",
+  "properties": {
+    "bundle_url": {
+      "description": "The address of a bundle. The home sends `unsupported` for an address that it does not accept.",
+      "type": "string"
+    },
+    "bundle_upload": {
+      "$ref": "#/$defs/upload_id"
+    }
+  },
+  "$defs": {
+    "upload_id": {
+      "description": "The identifier of an upload, from `artifact_upload`. It works one time: in one `write`, in one file of `artifact_create`, or in one `artifact_import`.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

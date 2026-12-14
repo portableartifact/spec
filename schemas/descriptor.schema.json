@@ -1,77 +1,275 @@
 {
   "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright 2026 Portable Artifact contributors.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://portableartifact.org/schemas/0.1/descriptor.schema.json",
-  "title": "Portable Artifact descriptor, version 0.1",
-  "description": "Describes one version of an artifact. Returned by a home, and stored in a bundle as manifest.json. Unknown fields are allowed and must be ignored.",
+  "$id": "https://portableartifact.org/schemas/0.2/descriptor.schema.json",
+  "title": "Portable Artifact descriptor, version 0.2",
+  "description": "The descriptor of one version of an artifact. A home gives it. In a bundle, it is the file `manifest.json`, without `access` and `renders`. An unknown field is permitted, and a reader ignores it.",
   "type": "object",
-  "required": ["spec", "id", "title", "kind", "version", "updated", "home", "entry", "files"],
+  "required": [
+    "spec",
+    "id",
+    "title",
+    "kind",
+    "version",
+    "updated",
+    "home",
+    "entry",
+    "files"
+  ],
   "properties": {
-    "spec": { "const": "0.1" },
-    "id": { "$ref": "#/$defs/address" },
-    "title": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$" },
-    "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-    "version": { "$ref": "#/$defs/versionId" },
-    "updated": { "type": "string", "format": "date-time" },
+    "spec": {
+      "$ref": "#/$defs/specVersion"
+    },
+    "id": {
+      "$ref": "#/$defs/artifactId"
+    },
+    "title": {
+      "$ref": "#/$defs/title"
+    },
+    "kind": {
+      "$ref": "#/$defs/kind"
+    },
+    "base": {
+      "description": "Only for a custom kind: one standard kind. The files also obey the rules of that kind.",
+      "$ref": "#/$defs/standardKind"
+    },
+    "version": {
+      "$ref": "#/$defs/versionId"
+    },
+    "updated": {
+      "$ref": "#/$defs/time"
+    },
     "home": {
       "type": "object",
-      "required": ["name", "mcp"],
+      "required": [
+        "name",
+        "mcp"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$" },
-        "mcp": { "$ref": "#/$defs/address" }
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+        },
+        "mcp": {
+          "$ref": "#/$defs/address"
+        }
       }
     },
-    "entry": { "$ref": "#/$defs/path" },
+    "entry": {
+      "$ref": "#/$defs/path"
+    },
     "files": {
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "object",
-        "required": ["path", "type", "size", "sha256"],
-        "properties": {
-          "path": { "$ref": "#/$defs/path" },
-          "type": { "type": "string", "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$" },
-          "size": { "type": "integer", "minimum": 0 },
-          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
-        }
+        "$ref": "#/$defs/file"
       }
     },
-    "context": { "$ref": "#/$defs/path" },
+    "context": {
+      "description": "The path of the context file. This field is there exactly when `files` has `CONTEXT.md`.",
+      "const": "CONTEXT.md"
+    },
     "capabilities": {
+      "$ref": "#/$defs/capabilities"
+    },
+    "lossy": {
+      "description": "`true` when the home keeps content for this artifact that the files do not hold.",
+      "type": "boolean"
+    },
+    "renders": {
+      "description": "The media types that `artifact_render` gives for this artifact. This field is not in a bundle.",
       "type": "array",
-      "items": { "type": "string", "pattern": "^x-[a-z0-9.-]+$" }
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/mediaType"
+      }
     },
     "access": {
-      "type": "object",
-      "required": ["role"],
-      "properties": {
-        "role": { "enum": ["viewer", "editor", "owner"] },
-        "export": { "type": "boolean" }
-      }
+      "$ref": "#/$defs/access"
     },
     "origin": {
       "type": "object",
-      "required": ["id", "version"],
+      "required": [
+        "id",
+        "version"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/address" },
-        "version": { "$ref": "#/$defs/versionId" }
+        "id": {
+          "$ref": "#/$defs/artifactId"
+        },
+        "version": {
+          "$ref": "#/$defs/versionId"
+        }
       }
     },
-    "moved_to": { "$ref": "#/$defs/address" }
+    "moved_to": {
+      "$ref": "#/$defs/artifactId"
+    }
+  },
+  "dependentSchemas": {
+    "base": {
+      "$comment": "`base` is permitted only when `kind` is a custom kind.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/customKind"
+        }
+      }
+    }
   },
   "$defs": {
+    "specVersion": {
+      "description": "The version of this specification that the document obeys, for example `0.2`. A draft of a subsequent version has a different form, for example `0.3.0-draft.1`. The value of a draft agrees only with the same value.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+-draft\\.[0-9]+)?$"
+    },
+    "artifactId": {
+      "description": "The address of an artifact: an `https` address with no query and no fragment. Its host name is in lower case. It does not have the default port of its scheme. For development on one computer, an `http` address with the host name `localhost`, `127.0.0.1` or `[::1]` is also permitted.",
+      "type": "string",
+      "pattern": "^(?!https://[^/]*:443(/|$))(?!http://[^/]*:80(/|$))(https://[^\\sA-Z/?#@]+(/[^\\s?#]*)?|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?(/[^\\s?#]*)?)$"
+    },
     "address": {
-      "description": "An https URL. For development on one computer, http with the host localhost, 127.0.0.1 or [::1] is also allowed.",
+      "description": "An `https` address. For development on one computer, an `http` address with the host name `localhost`, `127.0.0.1` or `[::1]` is also permitted.",
       "type": "string",
       "pattern": "^(https://[^\\s/?#@]+([/?#][^\\s]*)?|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?(/[^\\s]*)?)$"
     },
-    "versionId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
+    "versionId": {
+      "description": "The identifier of a version. It has no meaning for a client.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "time": {
+      "description": "A time in the format of RFC 3339. It is in UTC, with `Z` at the end.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
     "path": {
-      "description": "A relative path with / separators: no leading or trailing /, no backslash or null byte, no empty, \".\" or \"..\" segment, no control character or character that changes the direction of text. The limit of 255 is in bytes of UTF-8, which a schema cannot express.",
+      "description": "A relative path with `/` as the separator. It does not start or end with `/`, and it has no `\\` character and no null byte. It has no segment that is empty, `.` or `..`. It has no control character and no character that changes the direction of text. The limit is 255 bytes of UTF-8, but this schema counts characters.",
       "type": "string",
       "minLength": 1,
       "maxLength": 255,
-      "pattern": "^(?!/)(?![\\s\\S]*//)(?![\\s\\S]*/$)(?!([\\s\\S]*/)?\\.{1,2}(/|$))[^\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+      "pattern": "^(\\.?[^./\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*|\\.\\.[^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+)(/(\\.?[^./\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069][^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]*|\\.\\.[^/\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+)){0,127}$"
+    },
+    "title": {
+      "description": "The title, 1 to 200 characters. The descriptor of a version has the title that applied at that version.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
+    },
+    "standardKind": {
+      "description": "A standard kind: one lower-case word, for example `page`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "customKind": {
+      "description": "A custom kind: `<reversed domain>/<name>`, for example `com.example/whiteboard`.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+/[a-z][a-z0-9-]*$"
+    },
+    "kind": {
+      "description": "A standard kind or a custom kind.",
+      "type": "string",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/standardKind"
+        },
+        {
+          "$ref": "#/$defs/customKind"
+        }
+      ]
+    },
+    "capability": {
+      "description": "The name of a capability. A standard name is a lower-case word: `model` or `storage`. A different name has the form `<reversed domain>/<name>`, or it is experimental and starts with `x-`. A subsequent version can add a standard name. A home and a host ignore a name that they do not know.",
+      "type": "string",
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        {
+          "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+/[a-z][a-z0-9-]*$"
+        },
+        {
+          "pattern": "^x-[a-z0-9.-]+$"
+        }
+      ]
+    },
+    "capabilities": {
+      "description": "The names of the capabilities that the artifact declares. Without this field, the artifact declares no capability.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "mediaType": {
+      "description": "A media type in lower case, without parameters, for example `text/html`.",
+      "type": "string",
+      "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "userId": {
+      "description": "A string that the home makes for a person who signed in. It stays the same for one person on one artifact, and it is different on each other artifact. It is not an email address, and it has no meaning for a client. It is equal to `user.id` of the page runtime.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![^@\\s]+@[^@\\s]+\\.[^@\\s]+$)"
+    },
+    "file": {
+      "type": "object",
+      "required": [
+        "path",
+        "type",
+        "size",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "type": {
+          "$ref": "#/$defs/mediaType"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "access": {
+      "description": "The permissions and the identifier of the caller. This field is not in a bundle.",
+      "type": "object",
+      "required": [
+        "role",
+        "export"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "viewer",
+            "editor",
+            "owner"
+          ]
+        },
+        "export": {
+          "type": "boolean"
+        },
+        "edit_files": {
+          "description": "`false` when the home does not accept file changes for this artifact through the protocol. Without this field, the meaning is the same as `true`.",
+          "type": "boolean"
+        },
+        "user_id": {
+          "description": "Only for a caller who signed in.",
+          "$ref": "#/$defs/userId"
+        }
+      }
     }
   }
 }

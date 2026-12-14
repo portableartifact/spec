@@ -1,0 +1,253 @@
+---
+title: "How to show an artifact"
+description: "The rules for the software that shows an artifact to a person."
+---
+
+This page gives the rules for a host. A host is the software that shows an artifact to a person. The host is the home, at the address of the artifact, or a client. Refer to [Terms](/specification/0.2#terms).
+
+It is not mandatory for a client to show an artifact. The home always shows each artifact at its address. Refer to [How to open the address](/specification/0.2/addressing#how-to-open-the-address).
+
+A client MUST NOT show an artifact of a kind or a format that it does not know. One case is different: the client does not know a custom kind, but it knows the base kind and the format. Refer to [What a client does with a kind](/specification/0.2/kinds#what-a-client-does-with-a-kind).
+
+Artifact content is untrusted. Refer to [Artifact content is untrusted](/specification/0.2/security#artifact-content-is-untrusted). Thus rule 1 applies to all markup that comes from artifact content. These items are such markup:
+
+- A page.
+- HTML that a host makes from Markdown.
+- SVG that a host makes from Mermaid or from Vega-Lite.
+- An SVG file.
+- Markup that a host makes from an Office file.
+
+Rule 1 has two parts:
+
+- A host MUST show such markup only in the frame that this page defines, or as a raster image.
+- A host MUST NOT put such markup in the document of the application of the home or of the client.
+
+The **application** is the interface of the home or of the client that a person signs in to. The page for people at the address of an artifact is a part of the application of the home. The frame in that page is not a part of it.
+
+The first part of rule 1 does not apply to one method. A host CAN show an SVG file through an `img` element that is outside the frame. A browser runs no script and loads no other resource for an `img` element. Each other form of such markup goes only in the frame, unless the host shows it as a raster image.
+
+Software that makes a raster image from such markup, from an Office file or from a PDF file reads hostile content. A home or a client that makes such an image on a server MUST obey the rules for the software that renders in [`artifact_render`](/specification/0.2/operations#artifact_render). This rule also applies to a preview, and to each other image that is not a result of `artifact_render`.
+
+## The frame
+
+The frame is a sandboxed frame in a browser. The rules in this section apply to the frame, to the document that contains it and to the files of the artifact.
+
+### Origins
+
+A host MUST obey these rules:
+
+- The host MUST serve the content of the frame from an origin that is different from the origin of the application. Then the content cannot get the session, the cookies or the data of the user.
+- The host MUST keep each artifact apart from all other artifacts. Then the content of one artifact cannot read the files or the stored data of a different artifact.
+
+The `sandbox` attribute in the next section does not have `allow-same-origin`. Thus the browser gives the content of each frame a unique origin. A host CAN also serve each artifact from an origin that only this artifact uses.
+
+### The `sandbox` attribute
+
+The `sandbox` attribute of the frame MUST have exactly this value:
+
+```text
+allow-scripts allow-forms allow-modals allow-pointer-lock
+```
+
+Thus the attribute does not have these values:
+
+- `allow-same-origin`
+- `allow-top-navigation`, in all its forms
+- `allow-popups`
+- `allow-popups-to-escape-sandbox`
+- `allow-downloads`
+
+### The content security policy
+
+A host MUST apply exactly this content security policy to the content of the frame:
+
+```text
+default-src 'none'; script-src FILES 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src FILES blob:; style-src FILES 'unsafe-inline'; img-src FILES data: blob:; font-src FILES data: blob:; media-src FILES data: blob:; connect-src FILES data: blob:; form-action 'none'; base-uri 'none'
+```
+
+The word "exactly" applies to the directives and to their values. The policy MUST have the same directives with the same values, but the sequence is not important.
+
+`FILES` is one or more source expressions for the files of the artifact. These rules apply to it:
+
+- `FILES` MUST give only the files of that artifact.
+- Each source expression MUST be one of these two:
+  - A host name with a path, for example `https://artifact-files.example.net/a/7f3k2m9x/`.
+  - The value `'self'`, if the origin has the files of only that artifact.
+- `FILES` MUST NOT have the character `*`, a scheme without a host name, a `nonce` value or a hash.
+- The policy MUST NOT have a different host name in a directive.
+
+A host can make a document to show an artifact, for example from Markdown. The host MUST apply the same policy to that document. Thus the code of the host in that document is inline code, or it comes from a `blob:` address.
+
+If the host serves that document at an address, the host MUST send the headers in [How a home serves the files](#how-a-home-serves-the-files). This includes the `sandbox` directive. The `Content-Type` header then has the media type of that document.
+
+The policy lets the content use the files of the artifact, inline code, and `data:` and `blob:` addresses. It stops all other network requests.
+
+### Requests that the policy does not stop
+
+A content security policy does not stop all requests. Thus a host MUST also obey these rules:
+
+- The host MUST serve the content with the header `X-DNS-Prefetch-Control: off`. Some browsers look for the address of a host name before a request. The header helps to prevent that, but a browser can ignore the header.
+- The host MUST make sure that the frame loads only the files of the artifact.
+
+A policy on the content does not stop the content when it sends its frame to a different site. The address of that site can contain data. A policy on the document that contains the frame does stop this, for example `frame-src`.
+
+At this time, browsers do not let a policy stop these two methods:
+
+- WebRTC.
+- A `link` element with `rel="preconnect"`. It opens a connection to a host name, and the host name can contain data.
+
+Thus the content can send a small quantity of data with these methods.
+
+### Windows, forms and device features
+
+A host MUST make sure that the content cannot do these operations:
+
+- Change the address of the window that contains the frame.
+- Send a form to a different site.
+- Get access to the camera, the microphone or the location, read the clipboard, or use the Clipboard API of the browser.
+- Start a download.
+- Use the full screen.
+- Install a service worker.
+
+At this time, browsers do not let a host stop one method to write to the clipboard. After the person clicks in the frame, the content can put text on the clipboard with `document.execCommand('copy')`. Thus hostile content can put text on the clipboard, also when the person did not copy it. We recommend that a host tells its users this.
+
+A host MUST NOT open a new window for the content, unless these three conditions are true:
+
+- The person does a step to open the window, for example a click on a link.
+- Before the window opens, the host shows the person the full address that the window will open.
+- After the host shows the address, the person agrees to open it.
+
+A service worker is dangerous for three reasons. It stays in the browser after its version is not the current version. It can replace each subsequent version in that browser. It can remove the content security policy.
+
+### Links and downloads
+
+The content of the frame cannot open a window, and it cannot start a download. The application of the home or of the client does these operations for the person.
+
+- A host CAN put its code in a document that it made from artifact content.
+- That code CAN tell the application which link the person selected.
+- The application MUST accept that message only from the window of that frame. It MUST use the message as artifact content, because hostile content in the frame can send the same message.
+- The application MUST then obey the three conditions for a new window in [Windows, forms and device features](#windows-forms-and-device-features).
+- The application MUST open a window only for an address that has the scheme `https`, `http` or `mailto`. It MUST NOT open a different address, for example an address with the scheme `javascript`, `data`, `blob` or `file`.
+- The application MUST parse the address before it shows it, and MUST show and open the same result. For an `https` or `http` address, the application MUST show the host name in its ASCII format. It MUST NOT show the text of the message as the address.
+- The application MUST NOT open an `https` or `http` address that has a user name or a password. Such an address can start with the host name of a different site.
+- The application MUST open the new window with `noopener` and `noreferrer`. Then the new site cannot change the window of the application, and it does not get the address of the artifact.
+- If a host gives a download to the person, the download MUST start from the application and not from the frame.
+- The application MUST NOT make a `blob:` address on its origin for a file of an artifact, unless the type of the data is safe. The safe types are `application/octet-stream` and the media types of raster images.
+
+Without the last rule, a person can open such an address in a new window. Then a script in an HTML file or in an SVG file runs with the origin of the application.
+
+### How a home serves the files
+
+A person can open a file of an artifact directly, not in a frame. Then no document contains the file, and no document stops the file when it sends its window to a different site. A response header can give some protection in that case. Thus a home MUST serve each file of an artifact with these headers:
+
+- `Content-Security-Policy`, with the policy of this page and one more directive. That directive is `sandbox allow-scripts allow-forms allow-modals allow-pointer-lock`.
+- `Content-Type`, with the media type that the descriptor gives for the file. If the media type starts with `text/` and the bytes of the file are valid UTF-8, the header MUST also have the parameter `charset=utf-8`.
+- `X-Content-Type-Options: nosniff`. This header tells the browser not to guess a different media type.
+- `X-DNS-Prefetch-Control: off`.
+
+A client that is the host MUST also use UTF-8 when it shows a `text/` file that is valid UTF-8.
+
+A home MUST also send the header `Content-Disposition: attachment` with these files:
+
+- Each file of an artifact of the kind `code`.
+- Each HTML file and each SVG file of an artifact of the kind `file`.
+
+The same applies to a custom kind with the base `code` or `file`. Then a browser does not run the file when a person opens the address of the file directly.
+
+Content in a sandbox without `allow-same-origin` does not have the same origin as the files of the artifact. Thus its requests for those files are cross-origin requests. The host MUST make sure that those requests get the files. One method is to serve the files with the header `Access-Control-Allow-Origin`.
+
+The value that a browser sends for the origin of a sandboxed frame is `null`, on each site. Thus a home cannot identify a frame from this value, and these rules apply:
+
+- A home MUST NOT send the header `Access-Control-Allow-Credentials` with the files of an artifact.
+- A home MUST NOT use a cookie to control access to the files of an artifact that is not public.
+- A home MUST NOT accept `Origin: null` as the origin of its application, because a sandboxed frame sends that value.
+- A browser also sends `Origin: null` from a page that has the header `Referrer-Policy: no-referrer`. Thus the pages of the application of a home MUST have a different `Referrer-Policy`, for example `strict-origin-when-cross-origin`.
+
+One method to serve the files of an artifact that is not public is a short-lived address that a person cannot guess. We recommend that such an address stays valid for a minimum of one hour. A page can load a file a long time after the page opens. This minimum does not change the rules for [download links](/specification/0.2/operations#download-links).
+
+A home CAN give the origin from which it serves files to a frame. The field is `files_origin` in the [home metadata](/specification/0.2/addressing#home-metadata).
+
+`files_origin` does not give a client the address of a file. A client that shows an artifact gets the files with [`artifact_read`](/specification/0.2/operations#artifact_read), and serves them to the frame from an origin of the client. The client MUST NOT use a download link as the source of the frame or in `FILES`. A client that shows [the MCP Apps view](#the-mcp-apps-view) does not serve the files, because the view gets them from the home.
+
+A client that is the host can serve the files of an artifact at an address. Then the client MUST obey these rules, as a home does:
+
+- The client MUST send the four headers of the first list in this section with each file, and not only with the entry file. This includes the `sandbox` directive. Without this rule, the content can open a second HTML file of the artifact in the frame, and no policy applies to that file.
+- The client MUST send the header `Content-Disposition: attachment` with the files for which a home sends it.
+- The client MUST NOT send the header `Access-Control-Allow-Credentials` with the files.
+- The client MUST NOT use a cookie to control access to the files of an artifact that is not public.
+- The client MUST NOT accept `Origin: null` as the origin of its application.
+
+### The artifact on the screen
+
+Content can show all that a browser can show. For example, it can show a copy of the interface around it, or a sign-in request. We recommend that a host shows clearly which part of the screen is the artifact.
+
+### The page at the address of an artifact
+
+A home MUST send the header `Cross-Origin-Opener-Policy: same-origin` with each response from the address of an artifact. This rule also applies when the artifact is not there, and when the person cannot open it. Without this header, a site that opens the address in a new window can count the frames in that window. Then the site learns if the artifact is there.
+
+A different site can also put the page of the home in a frame. Then that site can make a person click a control that the person cannot see, for example an approval. Thus these rules apply:
+
+- A home MUST send a `Content-Security-Policy` header with the directive `frame-ancestors` with each page that it serves at the address of an artifact.
+- The directive MUST name only origins that the home selected. If the home selected no origin, the value is `'none'`.
+- These rules also apply to the sign-in pages of the home.
+- These rules do not apply to the files in the frame. The policy of those files is the policy in [The content security policy](#the-content-security-policy).
+
+## Rules for each format
+
+Rule 1 and the rules of the frame apply to each format. The rules in this section add to them. [Format rules](/specification/0.2/kinds#format-rules) gives the rules for the content of each format.
+
+When a host selects the applicable rule, it uses the kind of the artifact before the media type of the entry. Refer to [Kinds](/specification/0.2/kinds#standard-kinds). If a host shows an artifact of a custom kind as an artifact of the base kind, the rules for the base kind apply.
+
+- **Page, and slides in the deck form.** A host MUST show the entry file in the frame, or show the artifact as raster images. The [page runtime](/specification/0.2/runtime#the-channel) defines the messages between a page and its host.
+- **Slides in the deck form.** To show a deck, a host CAN make a document from the entry file and show that document in the frame. The host CAN add its code and its styles to that document. Thus the host can supply the navigation, adjust the slides to the screen and remove the notes from the slides. The host MUST NOT change the files of the artifact.
+- **SVG image.** A host MUST show an SVG file through an `img` element, or as a raster image. The `img` element CAN be in the frame or outside the frame. If it is outside the frame, its address MUST be a `data:` address or an address on the origin that serves the files. A host MUST NOT put the markup of the file in a document. A host MUST NOT show the file through an `object` element or an `embed` element.
+- **Mermaid.** A host MUST render the source with the Mermaid setting `securityLevel` set to `strict`. It MUST ignore the settings and the directives that are in the source. It MUST ignore each `click` instruction and each link that is in the source. It MUST show the text of a label as text and not as HTML. The diagram that the host shows MUST NOT have a link, a script or an HTML label. This rule also applies when the Mermaid setting does not give that result.
+- **Vega-Lite.** The loader of the host MUST read only files of the artifact. It MUST refuse all other addresses.
+- **Markdown.** A host MUST make the HTML as the document rules in [Format rules](/specification/0.2/kinds#format-rules) tell. It MUST NOT load a remote image or a `data:` image. It MUST show the alternative text and the address of that image, as [`document`](/specification/0.2/kinds#document) tells.
+  - The HTML that the host makes from the source MUST NOT have a script or an address with the scheme `javascript`. It MUST NOT have an attribute that runs a script, for example `onclick`.
+  - A formula MUST NOT give a link, an image, a script or an HTML attribute that the source of the formula names. This rule also applies when the setting of the LaTeX library does not give that result.
+  - The host MUST set a limit on the macros of a formula.
+- **CSV.** A host MUST show each cell as text.
+- **Office files, PDF, audio and video.** A host MUST use one of these three methods:
+  - It shows the file with a program for that media type that runs in the frame.
+  - It shows the file as raster images.
+  - It lets the person download the file. Refer to [Links and downloads](#links-and-downloads).
+- **Other files of the kind `file`.** A host MUST let the person download the file, or show it as text. A host MUST NOT run the file or render it as markup. This rule also applies to an HTML file and to an SVG file.
+- **Code.** A host MUST show the file as text, also when the file is HTML. Refer to [`code`](/specification/0.2/kinds#code).
+
+## The MCP Apps view
+
+MCP Apps is the MCP extension `io.modelcontextprotocol/ui`. A home CAN supply a view for MCP Apps hosts. Then a client that is an MCP Apps host can show an artifact in the conversation. The rules on this page add to the protections that an MCP Apps host applies to an interactive interface.
+
+A home that supplies the view MUST obey these rules:
+
+- The view is one resource. Its address is `ui://portable-artifact/viewer` and its type is `text/html;profile=mcp-app`.
+- The tools `artifact_describe`, `artifact_create` and `artifact_edit` link to the resource with the field `_meta.ui.resourceUri`.
+- The view is code of the home. It is not artifact content.
+- The view MUST get artifact content only through `artifact_read`. This rule does not apply to the files that the inner frame loads.
+- The view MUST show artifact content only in an inner frame. The rules of [The frame](/specification/0.2/display#the-frame) apply to that inner frame.
+- The home MUST give `files_origin` in its home metadata.
+- The inner frame MUST get its files from the origin in `files_origin` of the home metadata.
+- The home gives its view the address of the entry file on that origin. This address is in the `_meta` object of the tool result of `artifact_read`. The home selects the name of that field, because only the view of that home reads it. Each other client ignores the field. A download link is not such an address.
+- The domains that the view declares MUST name only that origin.
+- The view MUST NOT give a message from artifact content to the MCP Apps host.
+
+This example shows the link in a tool definition:
+
+```json
+{
+  "name": "artifact_describe",
+  "_meta": {
+    "ui": { "resourceUri": "ui://portable-artifact/viewer" }
+  }
+}
+```
+
+A client that shows the view is a host. All the rules of this page for a host apply to the client. The client MUST show the view in a frame. The client MUST serve the content of that frame from an origin that is different from the origin of its application. The content security policy of this page applies to the inner frame, and not to the frame of the view. A declaration from the home does not replace a rule of this page.
+
+A hostile home can supply the view. Thus a client that shows the view MUST obey these rules:
+
+- The client MUST use each message from the view as outside content. Refer to [Three terms](/specification/0.2/security#three-terms).
+- The client MUST NOT serve `ui/message`, `ui/update-model-context` or `sampling/createMessage` from the view.
+- The client MUST serve a `tools/call` from the view only for a tool of the home that supplied the view. The rules in [Rules for approval](/specification/0.2/security#rules-for-approval) apply to that call.
+- When the view tells the client to open a link, the rules for a new window in [Links and downloads](#links-and-downloads) apply.

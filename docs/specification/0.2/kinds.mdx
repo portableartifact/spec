@@ -1,0 +1,422 @@
+---
+title: "Kinds"
+description: "The standard kinds, their formats, the validity checks of a home and the rules for custom kinds."
+---
+
+The `kind` field of [the descriptor](/specification/0.2/artifact#the-descriptor) tells what the artifact is. The media type of the entry file tells the format. [Media types](/specification/0.2/artifact#media-types) gives the media type of each file.
+
+A host MUST use `kind` before the media type when it selects how to show an artifact. For example, an HTML file can be the entry of the kind `page` or of the kind `code`. A host shows a page in [the frame](/specification/0.2/display#the-frame), but it shows [code](#code) as text.
+
+## Standard kinds
+
+This version of the specification defines eight standard kinds.
+
+| Kind | What it is | Base format of the entry | Optional formats of the entry |
+|---|---|---|---|
+| `page` | A page for a browser. A page can be a full interactive program. | `index.html` (`text/html`) | None |
+| `document` | A text document. | A `.md` file (`text/markdown`) | `.docx` |
+| `slides` | A presentation. | `index.html` in the deck form (`text/html`) | `.pptx` |
+| `sheet` | A table or a spreadsheet. | A `.csv` file (`text/csv`) | `.xlsx` |
+| `diagram` | A diagram or a chart that has text as its source. | A `.mmd` file (`application/vnd.mermaid`) | `.vl.json` (Vega-Lite) |
+| `image` | An image. | An `.svg` file or a `.png` file | `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif` |
+| `code` | Source code or other text. | A file that is valid UTF-8, with a file name that the author selects | None |
+| `file` | One file of a different type, for example a PDF file, an audio file, a video or a ZIP file. | None | The media types that the home lists |
+
+These rules apply to the formats:
+
+- A format is **text** if each correct file of that format is valid UTF-8. For example, SVG, CSV and JSON are text. PNG, PDF, `.docx`, `.xlsx` and `.pptx` are not text.
+- Each standard kind has one base format, and that format is text. The kinds `image` and `file` are different.
+- The kind `image` has two base formats. The `.png` format is not text.
+- The kind `file` has no base format.
+- A home that lists a kind MUST accept each base format of that kind.
+- A home CAN accept the optional formats of a kind.
+
+A home lists its kinds and formats in home metadata. See [Kinds in home metadata](#kinds-in-home-metadata).
+
+### The default entry
+
+`entry` is optional in [`artifact_create`](/specification/0.2/operations#artifact_create) only for these kinds:
+
+- `page`
+- `slides`
+- a custom kind that has `page` or `slides` as its `base`
+
+For these kinds, the default value of `entry` is `index.html`. For each other kind, a call without `entry` is `invalid_request`.
+
+### Other files of an artifact
+
+An artifact CAN have files that are not the entry. Examples are the images of a document, the libraries of a page and data files. A file of an artifact CAN have a relative link to a different file of the same artifact.
+
+## Validity checks
+
+A home MUST apply the checks in this section to the files as they are after each of these operations:
+
+- [`artifact_edit`](/specification/0.2/operations#artifact_edit), and this includes an edit with a `restore` change
+- [`artifact_create`](/specification/0.2/operations#artifact_create)
+- [`artifact_import`](/specification/0.2/operations#artifact_import)
+
+For an import, these are the files of the exported version. A bundle can also have the files of previous versions, and a different rule applies to an error in those files. See [The validity checks](/specification/0.2/bundle#the-validity-checks) of an import.
+
+| Identifier | Applies to | Check |
+|---|---|---|
+| `K-ENTRY-1` | All kinds | The entry file is in the artifact. |
+| `K-ENTRY-2` | All kinds, but not `code` | The media type of the entry is permitted for the kind, and the home lists it for the kind. This check is only for `artifact_edit`. |
+| `K-LIMIT-1` | All kinds | The home can examine the structure of each file safely. The structure does not have too many levels or too many parts. |
+| `K-PAGE-1` | `page`, `slides` (deck form) | The path of the entry is `index.html`. |
+| `K-TEXT-1` | `page`, `document` (base format), `slides` (deck form), `sheet` (CSV), `diagram`, `image` (SVG), `code` | The entry is valid UTF-8. For `code`, the file name of the entry can have each ending, and the entry can have each media type. |
+| `K-SLIDES-1` | `slides` (deck form) | Each child element of `body` is a `section`, a `script`, a `style` or a `template` element. There is a minimum of one `section`. There is no text directly in `body`, apart from white space. |
+| `K-SLIDES-2` | `slides` (deck form) | Each `section` child of `body` has an `id`, and no two `id` values are the same. |
+| `K-SHEET-1` | `sheet` (CSV) | The file obeys the rules of RFC 4180 for the `"` character. The end of a record is CRLF or LF. Each record has the same number of fields. |
+| `K-DIAGRAM-1` | `diagram` (Vega-Lite) | The entry is a JSON object with a `$schema` string that names a Vega-Lite schema. |
+| `K-IMAGE-1` | `image` (SVG) | The entry is well-formed XML in UTF-8, and its root element is `svg` in the SVG namespace. |
+| `K-IMAGE-2` | `image` (each format that is not SVG) | The first bytes of the entry agree with its media type. |
+| `K-OOXML-1` | Each `.docx`, `.xlsx` and `.pptx` file of an artifact of each kind. The file can be the entry or a different file. | The file is a valid ZIP file with `[Content_Types].xml`. Its primary part has the correct content type for the format. |
+| `K-OOXML-2` | The same files | The file has no macro part (`vbaProject`), no OLE object and no ActiveX part. The file is not encrypted. |
+| `K-OOXML-3` | The same files | No relationship has an external target, unless it is a hyperlink. |
+| `K-OOXML-4` | The same files | The size of the content, when it is not compressed, is not larger than the limit. The number of items in the ZIP file is not larger than the limit. |
+| `K-CUSTOM-1` | Custom kinds | The files obey the checks that the home publishes for that kind. |
+
+The list of checks is closed. A home MUST NOT reject the content of an artifact of a standard kind because of a different content problem. The rules for [files](/specification/0.2/artifact#files) and [stored bytes](/specification/0.2/artifact#stored-bytes) and the limits of the home continue to apply.
+
+If an artifact has `base`, the checks of the base kind also apply. An error from a check of the base kind has the identifier of that check.
+
+The sections below give more rules for some of the checks.
+
+### `K-ENTRY-2`
+
+- The home applies this check to an edit that sets `entry`, and to an edit with a `restore` change.
+- The home does not apply this check in `artifact_create` and `artifact_import`. In these operations, an entry format that the home does not list is `unsupported`. See [Kinds in home metadata](#kinds-in-home-metadata).
+- For a custom kind, the home uses the list of media types that it gives for that kind. If the home does not list the custom kind, it uses the list of the base kind.
+
+### `K-LIMIT-1`
+
+The `message` of the error gives the limit. We recommend that a home does not use this check for a file that obeys these two conditions:
+
+- The size of the file is 1048576 bytes or smaller.
+- The file has a maximum of 256 levels of elements.
+
+### `K-TEXT-1`
+
+A byte-order mark at the start of a text file is permitted. It is not content. Thus the other checks ignore it. This rule applies to each text file of an artifact.
+
+### `K-SLIDES-1` and `K-SLIDES-2`
+
+- `K-SLIDES-1` applies to the tree that an HTML parser makes from the file, and not to the source text.
+- A parser can make one tree with scripts on and a different tree with scripts off. `K-SLIDES-1` applies to the two trees.
+- An empty `id` is the same as no `id`.
+
+### `K-SHEET-1`
+
+- A line with no characters is a record with one empty field.
+- The line break at the end of the last record is optional.
+- An empty file is a table with no records.
+- A CR without an LF after it is text. It is not the end of a record.
+
+### `K-DIAGRAM-1`
+
+The `$schema` string MUST agree with this pattern:
+
+```text
+^https?://vega\.github\.io/schema/vega-lite/v[0-9]+(\.[0-9]+){0,2}(-[0-9A-Za-z.-]+)?\.json$
+```
+
+### `K-IMAGE-1`
+
+- An XML declaration that gives an encoding other than UTF-8 is an error.
+- A DOCTYPE with an "internal subset" is an error.
+- The namespace of the root element MUST be `http://www.w3.org/2000/svg`.
+
+### `K-IMAGE-2`
+
+The file agrees with its media type if it obeys the condition in this table. The first byte of a file is byte 0. The bytes for PNG and JPEG are in hexadecimal.
+
+| Media type | Condition |
+|---|---|
+| `image/png` | The first bytes are `89 50 4E 47 0D 0A 1A 0A`. |
+| `image/jpeg` | The first bytes are `FF D8 FF`. |
+| `image/gif` | The file starts with `GIF87a` or `GIF89a`. |
+| `image/webp` | The file starts with `RIFF`, and bytes 8 to 11 are `WEBP`. |
+| `image/avif` | Bytes 4 to 7 are `ftyp`, and the `major_brand` or one of the `compatible_brands` that follow is `avif` or `avis`. |
+
+### `K-OOXML-1` to `K-OOXML-4`
+
+The home applies `K-OOXML-4` before the other three checks.
+
+`K-OOXML-1` has these rules:
+
+- No two items in the ZIP file have names that are different only by case.
+- Each XML part is well-formed and has no DOCTYPE.
+- The primary part is the part that the relationship of the `officeDocument` type in `_rels/.rels` names.
+- The content type of the primary part in `[Content_Types].xml` MUST be the media type of the format with `.main+xml` added at the end. For example, the content type for `.docx` is `application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml`.
+- The content type of a template, of a slide show or of a format with macros is an error.
+
+An encrypted `.docx`, `.xlsx` or `.pptx` file is frequently not a ZIP file. The identifier for an encrypted file is `K-OOXML-2` also in that case.
+
+For `K-OOXML-3`, a target is external in each of these cases:
+
+- The `TargetMode` attribute is there, and its value is not `Internal`.
+- The target has a scheme, for example `https:`.
+- The target starts with `//` or `\\`.
+
+A relationship MUST NOT have an external target, unless it is of the `hyperlink` type. A link to a document template is external, and it is an error, because a program can load code from it. The author removes the link before the upload of the file.
+
+`K-OOXML-4` has these limits:
+
+- The size of the content, when it is not compressed, is not larger than `max_artifact_bytes` in [home metadata](/specification/0.2/addressing#home-metadata).
+- The home selects the maximum number of items in the ZIP file. This maximum MUST be 2000 or more.
+
+A `.docx`, `.xlsx` or `.pptx` file CAN contain a file in one of these three formats. An example is the spreadsheet that has the data of a chart. The four `K-OOXML` checks also apply to that file. These rules apply to such a contained file:
+
+- The home MUST count the content and the items of each contained file in the totals of the file that contains it. Thus the limits of `K-OOXML-4` apply to the outer file and all the files in it together.
+- When a total becomes larger than a limit, the home MUST stop the check and reject the outer file with `K-OOXML-4`.
+- The home CAN reject, with `K-LIMIT-1`, a file that has more than three levels of contained files.
+
+### The error
+
+When the files do not obey a check, the home MUST reject the operation. The home MUST set the `rule` field of the error to the identifier of the check.
+
+- For `artifact_edit` and `artifact_create`, the error is `invalid_edit`.
+- For `artifact_import`, the error is `invalid_request`.
+
+The `rule` field has one identifier. When the files do not obey two or more checks, the home CAN select which of these checks `rule` identifies. The home CAN tell about the other checks in `message`.
+
+[Errors](/specification/0.2/operations#errors) gives the fields of an error and the sequence of the checks of a home.
+
+### The `warnings` list
+
+A home CAN tell a client about other problems in the `warnings` list of the result. The list is optional. A warning does not stop the operation. Each item of the list is an object with these fields:
+
+| Field | Meaning |
+|---|---|
+| `code` | The identifier of the problem. |
+| `path` | The path of the file that has the problem. This field is optional. |
+| `message` | Text that tells a person about the problem. |
+
+We recommend that a home gives a warning when a page or a deck refers to an address on a different origin. The `code` of this warning is `outside_reference`. The sandbox of [the frame](/specification/0.2/display#the-frame) stops the request to that address.
+
+We recommend that a home also gives a warning when the entry refers to a file that is not in the new version. This warning is only for a relative path in the source of the entry. The `code` of this warning is `missing_reference`. We recommend that a client corrects the references in the same edit as a `delete` or a `move`.
+
+A warning is content from the home. See [Home content is untrusted](/specification/0.2/security#home-content-is-untrusted).
+
+## Format rules
+
+The rules in this section are for the author of the content, unless a rule names a host, a home or a client. An author is a person, an assistant or a program. A home does not make sure that the content obeys a format rule, unless the rule is also a [validity check](#validity-checks).
+
+The host is the software that shows an artifact to a person. See [Terms](/specification/0.2#terms). [Rules for each format](/specification/0.2/display#rules-for-each-format) gives the rules for a host.
+
+### `page`
+
+The entry of a page is `index.html`, and it is a full HTML document.
+
+- A page MUST operate with only the files of the artifact.
+- A page MUST NOT use an address on a different origin for scripts, styles, fonts, images or data.
+- A page MUST NOT use an interface that only one host supplies, for example a JavaScript object of one host.
+- A page MUST operate without cookies, `localStorage`, `sessionStorage` and `IndexedDB`. The sandbox gives the page no origin. A page keeps data through the [page runtime](/specification/0.2/runtime#storage).
+- We recommend that a page keeps its data apart from its layout, in a JSON block or in a different file. Then an assistant can change a number and not change the layout.
+- We recommend that a page operates correctly with the `light` and the `dark` color schemes.
+- We recommend that a page operates correctly on a screen of small width.
+- A page CAN change source (for example JSX) into a script in the browser, with a compiler that is a file of the artifact.
+
+### `document`
+
+The base format is CommonMark 0.31.2 with these added features:
+
+- Tables, task list items, strikethrough and autolinks, as the GitHub Flavored Markdown specification (GFM), version `0.29-gfm`, defines them.
+- Footnotes. A footnote reference is `[^name]`. The footnote text is a paragraph that starts with `[^name]:`.
+- LaTeX formulas. A LaTeX formula in a line of text is between `$` marks. A LaTeX formula that is apart from the text is between `$$` marks. See [LaTeX formulas](#latex-formulas).
+- Diagrams. A code block with the "info string" `mermaid` is a diagram.
+
+A document has no "front matter". That is a metadata block at the start of a file.
+
+#### LaTeX formulas
+
+These rules apply to a LaTeX formula in a line of text:
+
+- A `$` starts a LaTeX formula only when the character after it is not white space.
+- A `$` ends a LaTeX formula only when the character before it is not white space and the character after it is not a digit.
+- `\$` is the character `$`. It does not start or end a LaTeX formula.
+
+#### Links and images
+
+- Each image of a document is a file of the artifact. The document gives the relative path of the image.
+- A relative link to a different `.md` file of the artifact opens that file.
+- A host MUST NOT load a file of a different type in the frame because of a link in a document. For such a link, the host CAN let the person download the file. See [Links and downloads](/specification/0.2/display#links-and-downloads).
+- A host MUST show a link as text if its address is not relative and its scheme is not `https`, `http` or `mailto`.
+- A path that starts with `/` is not a relative path.
+- A host MUST NOT load a `data:` image or a remote image. The host shows the alternative text and the address of the image.
+
+A link can go to a heading of a document. We recommend that a host makes the identifier of a heading with these steps:
+
+1. Change the text of the heading to lower case.
+2. Remove each character that is not a letter, a digit, a space, a hyphen or an underscore.
+3. Replace each space with a hyphen.
+
+Two or more headings of a document can get the same identifier from these steps. Then we recommend that the host adds `-1` to the end of the second identifier. It adds `-2` to the identifier after that one, and continues in this sequence.
+
+#### HTML in a document
+
+A host shows only the HTML elements in the table below, and only with the attributes in the table. A host removes each other attribute from these elements. A host shows all other HTML in the source as text and not as markup.
+
+| HTML element | Permitted attributes |
+|---|---|
+| `br`, `sub`, `sup`, `kbd`, `mark`, `u`, `details`, `summary` | None |
+| `table`, `thead`, `tbody`, `tr` | None |
+| `img` | `src` (a relative path), `alt`, `width`, `height` |
+| `td`, `th` | `colspan`, `rowspan`, `align` |
+
+### `slides`
+
+The base format is the deck form. The deck form is one HTML document, and its path is `index.html`. A deck is an artifact of the kind `slides` with an entry in the deck form. The rules for `page` also apply to the deck form.
+
+- Each `section` child of `body` is one slide. The slides have the sequence of these `section` elements. The first slide is slide 1.
+- A `meta` element with the name `portable-artifact-slide-size` gives the slide size in CSS pixels. The first such element in `head` applies.
+- The `content` value of that element is the width, a lower-case `x` and the height, for example `1920x1080`. The width and the height are whole numbers from 64 to 8192.
+- The default slide size is `1280x720`. It applies when there is no such element, or when the `content` value does not obey the previous rule.
+- When scripts do not run, the document shows the slides one below the other from the top. Each slide has exactly the slide size. There is no space between the slides, and the `margin` of `body` is 0.
+- The notes of a slide are `aside` elements with the attribute `data-notes` in the `section` of that slide. A host does not show the notes on the slide.
+- The host supplies the navigation and adjusts the slides to the screen. A deck MUST show its slides correctly without a navigation script in the deck.
+
+This example sets the slide size:
+
+```html
+<meta name="portable-artifact-slide-size" content="1920x1080">
+```
+
+The validity checks `K-SLIDES-1` and `K-SLIDES-2` give more rules for the `body` element.
+
+### `sheet`
+
+The base format is CSV.
+
+- The file is UTF-8 and obeys RFC 4180, but the end of a record CAN be LF.
+- The first record is the header row.
+- One file is one table.
+- Each cell is text. A host MUST NOT calculate a cell as a formula.
+- A home that makes an `.xlsx` file from a CSV file MUST write each cell as text or as a number. The home MUST NOT write a formula.
+- Use the `.xlsx` format for formulas, for more than one table in a file and for charts.
+
+### `diagram`
+
+- The base format is Mermaid source, as the Mermaid library defines it. The home does not validate the source.
+- In the Vega-Lite format, `data.url` and each other address MUST be a relative path to a file of the artifact. This rule does not apply to `$schema`. The value of `$schema` only names the format, and [`K-DIAGRAM-1`](#k-diagram-1) gives its pattern. A host sends no request to that address. See [Rules for each format](/specification/0.2/display#rules-for-each-format).
+
+### `image`
+
+The entry is one static image.
+
+### `code`
+
+The entry is the primary file of the artifact, and it is always text. A host MUST show the entry as text. A host MUST NOT run it or render it, also when the file is HTML. Use the kind `page` for a component that a host runs.
+
+### `file`
+
+This specification gives no rules for the content of the entry. A client edits the entry only with a change that replaces the full file. A `write` change and a `fetch` change replace the full file. A `replace` change does not.
+
+## Custom kinds
+
+A custom kind is a kind that this specification does not define.
+
+- The name of a custom kind is `<reversed domain>/<name>`, for example `com.example/whiteboard`. [The descriptor](/specification/0.2/artifact#the-descriptor) gives the pattern.
+- The owner of the domain defines the format and publishes its checks.
+- A custom kind MUST obey [the inert rule](/specification/0.2/artifact#the-inert-rule).
+- A custom kind CAN have a base kind. The `base` field of the descriptor names that standard kind.
+- We recommend that the home puts a short summary of the format in the context file of each artifact of a custom kind.
+
+### A custom kind with `base`
+
+The files of the artifact MUST also obey the rules of the base kind. For example, a custom kind for a notebook has the base `page`. The entry of the artifact is `index.html`, and the notebook data is in a different file.
+
+These rules apply to a home that lists the base kind but does not list the custom kind:
+
+- If the home supplies `artifact_create`, the home MUST accept the custom kind in that operation.
+- If the home supplies `artifact_import`, the home MUST accept the custom kind in that operation.
+- The home uses the list of media types that it gives for the base kind. An entry format that is not in that list is `unsupported` in these two operations.
+- The home MUST show the artifact as an artifact of the base kind.
+- The home MUST NOT change `kind`, `base` or the files of the artifact.
+
+A home that does not list the custom kind and does not list the base kind rejects `artifact_import` and `artifact_create` with `unsupported`.
+
+### A custom kind without `base`
+
+- A home that does not list the kind rejects `artifact_import` and `artifact_create` with `unsupported`. Thus it is not possible to move the artifact to that home.
+- A home that hosts the kind MUST supply [`artifact_render`](/specification/0.2/operations#artifact_render) for it. The home MUST give a minimum of one of these media types: `image/png`, `application/pdf`, `text/markdown`.
+
+## What a client does with a kind
+
+It is not mandatory for a client to show the artifacts of a kind. The home shows each artifact at [the address](/specification/0.2/addressing#how-to-open-the-address) of the artifact.
+
+### A custom kind with a base that the client knows
+
+With `base`, a client can show and edit an artifact of a custom kind that the client does not know. These rules apply if the client knows the base kind and the format of the entry:
+
+- The client CAN show the artifact as an artifact of the base kind.
+- The client CAN edit the artifact with the rules of the base kind.
+- When the client shows the artifact, it MUST tell its user the name of the custom kind. The client MUST also give this name in the approval for an edit.
+- The client MUST NOT give capabilities of the [page runtime](/specification/0.2/runtime#the-host) to the artifact.
+
+### A kind or a format that the client does not know
+
+These rules apply to each other kind or format that a client does not know:
+
+- The client CAN edit the text files of the artifact. The home applies the validity checks.
+- In the approval for that edit, the client MUST tell its user that it does not know the kind.
+- The client MUST NOT show the artifact and MUST NOT render it.
+- The client MUST NOT give capabilities of the [page runtime](/specification/0.2/runtime#the-channel) to the artifact.
+
+An artifact of a custom kind without `base` is one example. A second example is an artifact with a `base` that the client also does not know.
+
+### An artifact that does not accept file changes
+
+When `access.edit_files` in the descriptor is `false`, a client sends only edits that have no file changes.
+
+## Kinds in home metadata
+
+The `kinds` field of [home metadata](/specification/0.2/addressing#home-metadata) is an object. Each key is a kind that the home lists. Each value is the list of the media types that the home accepts for the entry of that kind.
+
+```json
+{
+  "kinds": {
+    "page": ["text/html"],
+    "document": ["text/markdown"],
+    "slides": ["text/html", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+    "sheet": ["text/csv"],
+    "diagram": ["application/vnd.mermaid"],
+    "image": ["image/svg+xml", "image/png"],
+    "code": ["text/*"],
+    "file": ["application/pdf", "video/mp4"],
+    "com.example/whiteboard": ["application/json"]
+  }
+}
+```
+
+These rules apply to a kind or an entry format that the home does not list:
+
+- A home MUST reject `artifact_create` and `artifact_import` with `unsupported` when it does not list the kind or the entry format.
+- For the kind `file`, this rule applies to each media type that is not in the list of the home.
+- A home that lists the base kind of a custom kind accepts an artifact of that custom kind. See [A custom kind with `base`](#a-custom-kind-with-base).
+- For an edit, the error is different. See [`K-ENTRY-2`](#k-entry-2).
+
+These rules apply to the value `text/*`:
+
+- For `code`, the list is always `["text/*"]`.
+- A home MUST NOT use `text/*` in a different list, unless it is the list of a custom kind with the base kind `code`.
+- This value is not a pattern for the media type. The home accepts each entry that is valid UTF-8. For example, the home accepts an entry with the media type `application/json`.
+- Thus the check `K-ENTRY-2` does not apply to `code`.
+
+[`artifact_render`](/specification/0.2/operations#artifact_render) and [`artifact_upload`](/specification/0.2/operations#artifact_upload) give the duties of a home that lists a format that is not text.
+
+## The kind for typical work
+
+The table shows the kind to use for typical work.
+
+| Work | Kind |
+|---|---|
+| A dashboard, a quiz, a game, a report with charts, a React component | `page` |
+| A memo | `document` |
+| The slides for a presentation | `slides` |
+| A table of costs | `sheet` |
+| A flow chart | `diagram` |
+| A logo | `image` |
+| A script | `code` |
+| A PDF file, an audio file, a video | `file` |
+| A whiteboard | A custom kind |

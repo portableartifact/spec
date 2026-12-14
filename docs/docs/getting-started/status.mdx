@@ -1,0 +1,124 @@
+---
+title: "Status"
+description: "What is there at this time, what is not there, and what you can do with version 0.2 of Portable Artifact."
+---
+
+<Warning>
+  **Version 0.2 is a proposal.** One reference home implements most of it. No assistant and no public service implements it at this time.
+</Warning>
+
+This page gives the status of the project. It tells you what is there at this time, what is not there, and what you can do.
+
+This page is a guide. The [specification](/specification/0.2) is the standard.
+
+## Version 0.2 is a proposal
+
+Version 0.2 of the specification is a release. Its stage is Proposal. The word "proposal" tells you these facts:
+
+- **The text does not change.** A release with the name `0.2.1` only corrects the text and makes it clear.
+- **The project looks for implementers.** One reference home implements most of version 0.2. No assistant and no public service implements it.
+- **The subsequent stage is Stable.** Version 0.2 is not at that stage.
+
+Version 0.2 becomes Stable when two homes and two clients complete the conformance suite with no failure, and operate together. Each of the four comes from a different organization and has different source code. The reference home is not one of the two homes. When the conditions are true, the Maintainer of the project declares the stage Stable. See [Governance](/community/governance#the-stages-of-a-version).
+
+[Stages](/specification/0.2#stages) gives the full conditions. [Conformance](/specification/0.2/conformance) gives the conformance suite and the scenarios.
+
+A change to the data that a home or a client sends or accepts gets a new version, `0.3`. A subsequent version can change the protocol. See [Releases and corrections](/specification/0.2#releases-and-corrections).
+
+## What is there at this time
+
+The [repository](https://github.com/portableartifact/spec) has these items:
+
+| Item | What it is |
+|---|---|
+| [The specification](/specification/0.2) | The rules of version 0.2 for a home, for a client and for a host. |
+| [JSON Schemas](/specification/0.2/schema) | The schemas of the descriptor, the history, the home metadata, the operations and the page runtime. |
+| [Eight example bundles](/examples) | One bundle for each standard kind, with its files and its history. |
+| [The bundle checker](/docs/tools/bundle-checker) | A script that tells you if a bundle is valid. |
+| [A reference home](https://github.com/portableartifact/spec/tree/main/reference-home) | A small home that implements most of version 0.2. It is for developers only. |
+| [A conformance suite](/docs/tools/conformance) | Tests for a home, a test home for a client, test files for each kind, and a test page for a host. |
+
+## What is not there
+
+- **No assistant implements the client rules.** An assistant that connects to a home at this time does not know the rules of the specification for a [client](/docs/learn/clients).
+- **No provider operates a public home.** An artifact that an assistant makes stays with the provider of that assistant. With this protocol, a different assistant can edit that artifact only after that provider operates a [home](/docs/learn/homes).
+- **No assistant follows an artifact link automatically.** The specification tells [how a client finds the home](/specification/0.2/addressing#how-a-client-finds-the-home) from a link. No assistant does those steps at this time.
+- **No lawyer examined the scope statement.** The scope statement sets the limit of the patent license that each contributor gives. It is a draft. See [License](/community/license).
+
+See also [the subsequent steps of the project](/community/roadmap).
+
+## What you can do at this time
+
+### Make a service a home
+
+A service can be a home at this time. A home is an MCP server. It serves home metadata, and it gives an `https` address to each artifact. Approval from this project is not necessary.
+
+[The guide for a home](/docs/develop/build-home) gives the steps. [Map your work to kinds](/docs/develop/map-your-artifacts) shows how to select a kind for the work that your service hosts. Then run the [conformance suite](/docs/tools/conformance) on your home.
+
+### Add a home to an assistant manually
+
+Some assistants let a user add an MCP server. The limits are different for each assistant and for each plan.
+
+At this time, no public service is a home. The only home is the reference home, which a developer runs on one computer. With its default settings, only an assistant that runs on that same computer can connect to it. The project did not do a test of this procedure with an assistant.
+
+The MCP endpoint of a home is the address to which an assistant sends its MCP requests. The field `mcp` in the [home metadata](/specification/0.2/addressing#home-metadata) gives this address. The home metadata is a JSON document that describes the home. For a link that starts with `https://artifacts.example.com/`, the document is at `https://artifacts.example.com/.well-known/portable-artifact`.
+
+1. Find the MCP endpoint of the home.
+2. Add that endpoint to your assistant as an MCP server.
+3. Sign in at the home when the assistant opens the sign-in page.
+4. Give the address of an artifact to the assistant.
+5. Tell the assistant to use the tools of the home for that address.
+
+If the home accepts the sign-in of the assistant, the assistant can then call the tools of the home, for example `artifact_read` and `artifact_edit`. See [Operations](/specification/0.2/operations).
+
+<Note>
+  Such an assistant does not implement the client rules of the specification. For example, it possibly cannot complete the sign-in at a home, and it possibly does not get your approval before an edit. Add only a home that you know.
+</Note>
+
+### Run the reference home
+
+A developer can run the reference home on one computer. `Node.js` 22.18 or a subsequent version is necessary.
+
+1. Get the repository.
+2. Go to the folder `reference-home`.
+3. Install the software that the reference home uses.
+4. Start the reference home.
+
+```bash
+git clone https://github.com/portableartifact/spec
+cd spec/reference-home
+npm install
+npm start
+```
+
+The MCP endpoint of the reference home is `http://localhost:8787/mcp`. This address obeys the rules in [Addresses for development](/specification/0.2/addressing#addresses-for-development). It names the home only on your computer.
+
+The reference home is for development and for tests only. Its users are test users from a settings file. Do not run it as a public service. The file `README.md` in that folder gives the details.
+
+The reference home has no failure in the [conformance suite](/docs/tools/conformance). But it does not have all the features of the protocol, and the suite did not examine each requirement with it. These features are not there:
+
+- PDF files and Vega-Lite diagrams
+- requests from a page to a model
+- a move of an artifact to a new address
+- a public artifact for an assistant that did not sign in, with the default settings
+- a view for MCP Apps hosts
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Build a home" icon="server" href="/docs/develop/build-home">
+    Make a service a home for artifacts.
+  </Card>
+
+  <Card title="Build a client" icon="computer" href="/docs/develop/build-client">
+    Let your assistant read and edit artifacts at their homes.
+  </Card>
+
+  <Card title="Roadmap" icon="map" href="/community/roadmap">
+    See the subsequent steps of the project.
+  </Card>
+
+  <Card title="For contributors" icon="users" href="/community/contributing">
+    Tell the project about a problem or an idea.
+  </Card>
+</CardGroup>
