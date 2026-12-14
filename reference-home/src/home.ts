@@ -6,10 +6,11 @@
 // arguments of a tool, and returns the tool's result or throws a Fail.
 
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { isAddress } from './config.ts';
 import type { Config, Role } from './config.ts';
 import { buildBundle, readBundle, sha256 } from './bundle.ts';
 import { Fail } from './errors.ts';
-import { VERSION_ID, clashingPath, decodeUtf8, isTextType, mediaType, pathProblem } from './paths.ts';
+import { VERSION_ID, clashingPath, decodeUtf8, isPlainText, isTextType, mediaType, pathProblem } from './paths.ts';
 import { Store } from './store.ts';
 import type { Agent, FileEntry, Meta, StoredVersion, VersionRecord } from './store.ts';
 
@@ -55,7 +56,7 @@ function text(args: Args, key: string, required = false): string | undefined {
 
 function oneLine(value: string, key: string): string {
   if ([...value].length > 200) throw new Fail('invalid_request', `"${key}" must be at most 200 characters.`);
-  if (/[\r\n]/.test(value)) throw new Fail('invalid_request', `"${key}" must be one line.`);
+  if (!isPlainText(value)) throw new Fail('invalid_request', `"${key}" must be one line, without control characters or characters that change the direction of text.`);
   if (!value.trim()) throw new Fail('invalid_request', `"${key}" must not be blank.`);
   return value;
 }
@@ -71,7 +72,7 @@ function readAgent(args: Args): Agent | undefined {
       if (required) throw new Fail('invalid_request', `"agent.${key}" is required when "agent" is given.`);
       return undefined;
     }
-    if (typeof value !== 'string' || !value.trim() || value.length > 100 || /[\r\n]/.test(value)) {
+    if (typeof value !== 'string' || !value.trim() || value.length > 100 || !isPlainText(value)) {
       throw new Fail('invalid_request', `"agent.${key}" must be a short one-line string.`);
     }
     return value;
@@ -461,6 +462,7 @@ export class Home {
     const args = argsObject(rawArgs);
     const title = text(args, 'title', true).trim();
     if ([...title].length < 1 || [...title].length > 200) throw new Fail('invalid_request', '"title" must be 1 to 200 characters.');
+    if (!isPlainText(title)) throw new Fail('invalid_request', '"title" must not contain control characters or characters that change the direction of text.');
     const kind = text(args, 'kind', true);
     if (kind !== KIND) throw new Fail('unsupported', `This home does not support the kind "${kind}". It supports: ${KIND}.`);
     const message = oneLine(text(args, 'message') ?? `Create ${title}`.slice(0, 200), 'message');
@@ -530,6 +532,7 @@ export class Home {
     } catch {
       throw new Fail('invalid_request', '"bundle_url" is not a URL.');
     }
+    if (!isAddress(bundleUrl)) throw new Fail('unsupported', '"bundle_url" must be an https address.');
     const allowed = new Set([this.config.content_url, ...this.config.import_allowed_origins]);
     if (!allowed.has(url.origin)) {
       throw new Fail('unsupported', `This home imports bundles only from: ${[...allowed].join(', ')}. Ask its operator to add ${url.origin} to "import_allowed_origins".`);

@@ -8,7 +8,7 @@ import { unzipSync, zipSync } from 'fflate';
 import { isAddress } from './config.ts';
 import type { Limits } from './config.ts';
 import { Fail } from './errors.ts';
-import { VERSION_ID, clashingPath, mediaType, pathProblem } from './paths.ts';
+import { VERSION_ID, clashingPath, isPlainText, mediaType, pathProblem } from './paths.ts';
 import type { Agent, FileEntry, VersionRecord } from './store.ts';
 
 export const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
@@ -59,7 +59,7 @@ function safeVersionId(value: unknown): value is string {
 function readAgent(value: unknown, where: string): Agent | undefined {
   if (value === undefined) return undefined;
   const a = value as Record<string, unknown>;
-  const text = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 100;
+  const text = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 100 && isPlainText(v);
   if (typeof a !== 'object' || a === null || !text(a.provider) || !text(a.client) || typeof a.verified !== 'boolean') {
     bad(`${where}.author.agent is malformed.`);
   }
@@ -74,12 +74,35 @@ function readAgent(value: unknown, where: string): Agent | undefined {
   };
 }
 
+/** The most version records this home will take from one bundle. */
+const MAX_RECORDS = 5000;
+
+/**
+ * Whether any entry of a zip file is marked as encrypted. Reads the central
+ * directory. A zip it cannot follow is left for the unzip step to refuse.
+ */
+function hasEncryptedEntry(zip: Uint8Array): boolean {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  let end = zip.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end -= 1;
+  if (end < 0) return false;
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  for (let i = 0; i < count; i += 1) {
+    if (at + 46 > zip.length || view.getUint32(at, true) !== 0x02014b50) return false;
+    if (view.getUint16(at + 8, true) & 1) return true;
+    at += 46 + view.getUint16(at + 28, true) + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  return false;
+}
+
 /**
  * Unpacks and checks a bundle. A bundle is hostile input: every path, size,
  * count and hash is checked, and nothing is written to disk here.
  */
 export function readBundle(zip: Uint8Array, limits: Limits): ReadBundle {
   // Limits are enforced on what the zip directory declares, before anything is inflated…
+  if (hasEncryptedEntry(zip)) bad('it has an encrypted entry.');
   let count = 0;
   let declared = 0;
   const names = new Set<string>();
@@ -89,8 +112,9 @@ export function readBundle(zip: Uint8Array, limits: Limits): ReadBundle {
       filter: file => {
         // Folder entries are ignored. Every other entry is a plain file.
         if (file.name.endsWith('/')) return false;
-        if (names.has(file.name)) throw new Fail('invalid_request', 'The bundle is not acceptable: two entries have the same name.');
-        names.add(file.name);
+        const folded = file.name.toLowerCase();
+        if (names.has(folded)) throw new Fail('invalid_request', 'The bundle is not acceptable: two entries have the same name, or names that differ only by case.');
+        names.add(folded);
         count += 1;
         declared += file.originalSize;
         if (count > limits.max_files * 4 + 2) throw new Fail('too_large', 'The bundle holds too many files.');
@@ -131,7 +155,7 @@ export function readBundle(zip: Uint8Array, limits: Limits): ReadBundle {
   if (!isAddress(manifest.id)) bad('manifest.id is not an address the specification allows.');
   if (history.id !== manifest.id) bad('history.id does not match manifest.id.');
   const title = manifest.title;
-  if (typeof title !== 'string' || [...title].length < 1 || [...title].length > 200) bad('manifest.title must be 1 to 200 characters.');
+  if (typeof title !== 'string' || [...title].length < 1 || [...title].length > 200 || !isPlainText(title)) bad('manifest.title must be 1 to 200 plain characters.');
   if (!safeVersionId(manifest.version)) bad('manifest.version is not an acceptable version identifier.');
   if (manifest.entry !== 'index.html') bad('the entry of a page must be index.html.');
   if (!Array.isArray(manifest.files) || manifest.files.length === 0) bad('manifest.files is empty.');
@@ -164,6 +188,7 @@ export function readBundle(zip: Uint8Array, limits: Limits): ReadBundle {
   }
 
   if (!Array.isArray(history.versions) || history.versions.length === 0) bad('history.versions is empty.');
+  if ((history.versions as unknown[]).length > MAX_RECORDS) throw new Fail('too_large', `The bundle has more than ${MAX_RECORDS} versions.`);
   const records: VersionRecord[] = [];
   const seen = new Set<string>();
   for (const [i, raw] of (history.versions as Record<string, any>[]).entries()) {
@@ -178,9 +203,11 @@ export function readBundle(zip: Uint8Array, limits: Limits): ReadBundle {
     if (!isTime(raw.created)) bad(`${where}.created is not a UTC time.`);
     if (i > 0 && Date.parse(raw.created) < Date.parse(records[i - 1]!.created)) bad(`${where} is older than the version before it.`);
     const name = raw.author?.name;
-    if (typeof name !== 'string' || !name || name.length > 200) bad(`${where}.author.name is missing.`);
-    if (typeof raw.message !== 'string' || [...raw.message].length < 1 || [...raw.message].length > 200) bad(`${where}.message must be 1 to 200 characters.`);
-    if (!Array.isArray(raw.changed) || raw.changed.length === 0 || raw.changed.some((p: unknown) => typeof p !== 'string' || !p)) {
+    if (typeof name !== 'string' || !name || name.length > 200 || !isPlainText(name)) bad(`${where}.author.name is missing or malformed.`);
+    if (typeof raw.message !== 'string' || [...raw.message].length < 1 || [...raw.message].length > 200 || !isPlainText(raw.message)) {
+      bad(`${where}.message must be 1 to 200 plain characters.`);
+    }
+    if (!Array.isArray(raw.changed) || raw.changed.length === 0 || raw.changed.length > limits.max_files * 2 || raw.changed.some((p: unknown) => pathProblem(p) !== null)) {
       bad(`${where}.changed must list at least one path.`);
     }
     const agent = readAgent(raw.author.agent, where);
@@ -218,5 +245,16 @@ export function readBundle(zip: Uint8Array, limits: Limits): ReadBundle {
     if (list.length > 0) files.set(record.version, list);
   }
 
+  // A bundle holds nothing but the manifest, the history, the files of the
+  // exported version and folders for earlier versions in the history.
+  const earlier = new Set(records.slice(0, -1).map(record => record.version));
+  for (const name of Object.keys(entries)) {
+    if (name === 'manifest.json' || name === 'history.json' || name.startsWith('files/')) continue;
+    const [top, version, ...rest] = name.split('/');
+    if (top === 'versions' && version !== undefined && earlier.has(version) && rest.length > 0) continue;
+    bad('it has an entry that does not belong in a bundle.');
+  }
+
+  // Only the title, files and history are taken. Nothing else in the manifest is copied.
   return { title: title as string, origin: { id: manifest.id as string, version: last.version }, records, files, blobs };
 }

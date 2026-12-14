@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isPlainText } from './paths.ts';
 
 export type Role = 'viewer' | 'editor' | 'owner';
 
@@ -67,6 +68,7 @@ export function isAddress(value: unknown): value is string {
   if (typeof value !== 'string' || /\s/.test(value)) return false;
   try {
     const url = new URL(value);
+    if (url.username || url.password) return false;
     return url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK.has(url.hostname));
   } catch {
     return false;
@@ -126,13 +128,17 @@ export function checkConfig(raw: unknown, baseDir: string): Config {
   const tokens: TokenEntry[] = [];
   const seenTokens = new Set<string>();
   const seenUsers = new Set<string>();
+  const seenNames = new Set<string>();
   for (const [i, entry] of (auth.tokens as any[]).entries()) {
     const at = `"dev_auth.tokens[${i}]"`;
     if (typeof entry?.token !== 'string' || entry.token.length < 16 || /\s/.test(entry.token)) {
       fail(`${at}.token must be at least 16 characters with no spaces.`);
     }
     if (typeof entry.user !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(entry.user)) fail(`${at}.user must be a short lowercase identifier.`);
-    if (typeof entry.name !== 'string' || !entry.name.trim() || entry.name.length > 100) fail(`${at}.name must be a display name.`);
+    if (typeof entry.name !== 'string' || !entry.name.trim() || entry.name.length > 100 || !isPlainText(entry.name)) fail(`${at}.name must be a display name.`);
+    // Two people with the same display name could edit under each other's name.
+    if (seenNames.has(entry.name.trim().toLowerCase())) fail(`${at}.name is used twice. Give each user a different display name.`);
+    seenNames.add(entry.name.trim().toLowerCase());
     if (!['viewer', 'editor', 'owner'].includes(entry.role)) fail(`${at}.role must be viewer, editor or owner.`);
     if (seenTokens.has(entry.token)) fail(`${at}.token is used twice.`);
     if (seenUsers.has(entry.user)) fail(`${at}.user is used twice. One token per user.`);

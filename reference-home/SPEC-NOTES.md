@@ -60,10 +60,33 @@ These revisions decide something, where the others only write down what was alre
 
 Three guide pages that repeat these rules were brought into line: `docs/docs/develop/build-client.mdx`, `docs/docs/learn/architecture.mdx` and `docs/docs/tools/bundle-checker.mdx`.
 
+## Security review
+
+After the revision above, the specification was reviewed for security twice over: once by its author and once by an independent reader. What that added, by the position of the attacker:
+
+| Attacker | Now |
+|---|---|
+| A crafted link, or a site that serves a fake descriptor | A client takes the endpoint only from the home metadata of the link's origin, checks the descriptor against it, shows the endpoint's host name before connecting, and refuses loopback and private addresses it is led to (`addressing.mdx`, `security.mdx`). |
+| A malicious home | Everything a home returns is data, including error messages and tool descriptions. A client does not answer requests a home starts, does not call tools this specification does not define, rejects an `id` it did not ask for, and sends its token only to the MCP endpoint. Tokens are bound to one home's endpoint (`security.mdx`, `access.mdx`). |
+| A malicious page | The frame cannot be sent to another site, cannot reach another host by any route, cannot install a service worker, start a download or navigate the surrounding window. Files stay sandboxed when opened directly, and private files never rest on a cookie (`showing-a-page.mdx`). |
+| A malicious editor | Paths, titles, messages and names hold no control characters, line breaks or direction changes, and have length limits. The context file cannot be a reason for a change the user did not ask for. Two people with one display name get different author names (`artifact.mdx`, `access.mdx`, schemas). |
+| A malicious bundle | A reader rejects encrypted entries, entries outside the layout, and names that differ only by case, and limits the bundle as a whole. `origin` is never presented as confirmed. The checker rejects links, stray entries and bad version folders (`bundle.mdx`, checker). |
+| A malicious client | Download links cannot be guessed and expire. A home shows where a self-registered client will receive access. `bundle_url` must be an address, and the home's error does not say what its request returned (`operations.mdx`, `bundle.mdx`, `security.mdx`). |
+
+Judgement calls in that pass:
+
+- **A client must request the home metadata, and should do so before the link.** This makes the descriptor at the address a convenience and the `/.well-known/` document the root of trust. A link that redirects to an artifact, such as a shortened one, is recognised only if the client follows the redirect and starts again.
+- **A client sends no access token to an artifact's address.** A private artifact's descriptor is therefore reachable only through MCP. This home still accepts its development tokens there, which the specification neither asks for nor forbids.
+- **A home may remove the files of an earlier version** at the owner's request, which is the only way to withdraw a secret pasted by mistake. The record stays.
+- **Earlier versions of a public artifact stay public.** The specification asks the home to tell the owner so. The reviewer suggested not serving earlier versions to people who are not signed in, which is stricter.
+- **A reader rejects a bundle with entries it does not know**, where it could have ignored them. A later version that adds a file to the bundle will need a new `spec` value.
+- **Token binding uses RFC 8707**, which the MCP authorisation specification requires from its 2025-06-18 revision. A client on an older revision cannot conform.
+
 ## Still open
 
-- **Importing a bundle held as a file**, **renaming**, and **a testable rule for "verified"** are now items 11 to 13 in `open-questions.mdx`.
+- **Importing a bundle held as a file**, **renaming**, and **a testable rule for "verified"** are now items 11 to 13 in `open-questions.mdx`. Item 14 is carrying verification between homes.
 - **Earlier versions in a bundle have no recorded hashes.** The specification says so and leaves the importer to work them out. A bundle that carried a descriptor per version would let them be checked.
+- **WebRTC from a shown page.** No browser setting available to a home blocks it today. The specification says so, and it is open question 15. This home sends the `webrtc 'block'` directive, which Chrome does not yet act on.
 - **Large bundles.** Nothing says whether zip64 is allowed.
 - **The 255-byte path limit** cannot be expressed in the schema, which counts characters. The checker enforces bytes.
 - **Stale statements elsewhere.** `docs/specification/0.1/index.mdx`, `docs/docs/develop/build-home.mdx` and the root `README.md` still say that nothing implements the specification and that there is no reference home.

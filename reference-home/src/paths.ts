@@ -3,10 +3,23 @@
 //
 // File path rules (specification: "The artifact", Files) and media types.
 
+/**
+ * Characters that text shown to people and read by assistants must not hold:
+ * control characters, line breaks, and characters that change the direction of
+ * text (specification: "The artifact", Files).
+ */
+const UNSAFE_TEXT = /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028-\u202E\u2066-\u2069]/u;
+
+/** Whether a string is free of the characters a path, title, message or name must not hold. */
+export function isPlainText(value: string): boolean {
+  return value.isWellFormed() && !UNSAFE_TEXT.test(value);
+}
+
 /** Returns what is wrong with a file path, or null if it is acceptable. */
 export function pathProblem(path: unknown): string | null {
   if (typeof path !== 'string' || path.length === 0) return 'is empty or not a string';
   if (!path.isWellFormed()) return 'is not valid Unicode';
+  if (UNSAFE_TEXT.test(path)) return 'contains a control character or a character that changes the direction of text';
   if (Buffer.byteLength(path, 'utf8') > 255) return 'is longer than 255 bytes';
   if (path.startsWith('/')) return 'starts with /';
   if (path.includes('\\') || path.includes('\0')) return 'contains a backslash or a null byte';

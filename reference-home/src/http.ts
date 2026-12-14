@@ -38,7 +38,7 @@ export interface StartOptions extends HomeOptions {
   log?: Log;
 }
 
-const COMMON_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
+const COMMON_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-DNS-Prefetch-Control': 'off' };
 
 function send(res: ServerResponse, status: number, headers: Record<string, string>, body: string | Uint8Array = ''): void {
   res.writeHead(status, { ...COMMON_HEADERS, 'Content-Length': String(Buffer.byteLength(body)), ...headers });
@@ -220,6 +220,10 @@ export async function startHome(config: Config, options: StartOptions = {}): Pro
         `connect-src ${own}`,
         "form-action 'none'",
         "base-uri 'none'",
+        // Asks the browser to refuse WebRTC, the one route out that the rest of
+        // this policy does not cover. Chrome does not act on it yet and logs
+        // that it does not know the directive.
+        "webrtc 'block'",
         'sandbox allow-scripts',
       ].join('; ');
       return send(
