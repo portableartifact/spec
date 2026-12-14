@@ -1,0 +1,21 @@
+{
+  "name": "Reference Home (development)",
+  "listen": { "host": "127.0.0.1", "port": 8787, "content_port": 8788 },
+  "public_url": "http://localhost:8787",
+  "content_url": "http://localhost:8788",
+  "data_dir": "./data",
+  "limits": { "max_files": 200, "max_file_bytes": 10485760, "max_artifact_bytes": 52428800 },
+  "rate_limit_per_minute": 240,
+  "import_allowed_origins": [],
+  "dev_auth": {
+    "anonymous_read": true,
+    "viewers_may_export": true,
+    "allow_token_in_url": false,
+    "tokens": [
+      { "token": "pa-example-token-asha-owner", "user": "asha", "name": "Asha R.", "role": "owner" },
+      { "token": "pa-example-token-ben-editor", "user": "ben", "name": "Ben O.", "role": "editor" },
+      { "token": "pa-example-token-mei-editor", "user": "mei", "name": "Mei T.", "role": "editor" },
+      { "token": "pa-example-token-vik-viewer", "user": "vik", "name": "Vik S.", "role": "viewer" }
+    ]
+  }
+}

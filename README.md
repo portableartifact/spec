@@ -39,6 +39,7 @@ It works like email. Your provider hosts your artifact. Anyone you invite can op
 | [`schemas/`](schemas) | JSON Schemas for the descriptor and the history file. |
 | [`examples/quarterly-report/`](examples/quarterly-report) | An unpacked bundle: a report made in one assistant and edited from two others. |
 | [`tools/check-bundle.mjs`](tools/check-bundle.mjs) | Checks an unpacked bundle against the spec. No dependencies. |
+| [`reference-home/`](reference-home) | A small reference home: an MCP server that implements version 0.1. For development and demonstration only. |
 
 Check the example:
 
