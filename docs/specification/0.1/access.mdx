@@ -1,0 +1,38 @@
+---
+title: "Access"
+description: "Signing in, roles, guests and who made a change."
+---
+
+## Signing in
+
+A client connects to a home's MCP server on behalf of one user. The home authenticates the user and authorises the client with OAuth 2.1, as the MCP authorisation specification describes. A home MUST support a way for a client it has never seen to register, as that specification provides.
+
+A home MAY serve `artifact_describe` and `artifact_read` for a public artifact without authentication.
+
+## Roles
+
+| Role | May |
+|---|---|
+| `viewer` | Describe, read, see history. Export, if the owner allows it. |
+| `editor` | Everything a viewer may, plus edit. |
+| `owner` | Everything an editor may, plus decide who has access and delete the artifact. |
+
+How an owner shares, unshares and deletes is the home's own interface and is outside this version.
+
+## Guests
+
+A person invited to an artifact need not be a customer of the home.
+
+- A home MUST let an invited person open the artifact, and edit it if their role allows, without a paid plan at the home.
+- A home MAY ask them to sign in free of charge, to confirm they are the person invited.
+- A home MUST NOT require them to use the home's own assistant.
+
+## What a client may do
+
+A client acts only for its user, with that user's role. A home MUST apply the same permissions to a call from a client as it would to that user in its own interface.
+
+## Who made a change
+
+- The home sets `author.name` from its own record of the signed-in user. It MUST NOT take the author's identity from the client.
+- `author.agent` records the assistant. If the home established the client's identity itself, for example from the OAuth client that made the call, it sets `verified` to true. If it only has what the client said about itself in `agent`, it MUST set `verified` to false.
+- A home MUST NOT show a user's email address to other users unless that user agreed.

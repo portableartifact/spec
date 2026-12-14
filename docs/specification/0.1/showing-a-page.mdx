@@ -1,0 +1,12 @@
+---
+title: "Showing a page"
+description: "The sandbox rules for displaying an artifact."
+---
+
+Whoever shows a page to a person, whether the home or a client, MUST:
+
+- Show it in a sandboxed frame on an origin separate from their own application, so that the page cannot reach the user's session, cookies or data.
+- Apply a content security policy that allows the page its own files and inline code, and blocks every other network request.
+- Stop the page from navigating the surrounding window, opening pop-ups or submitting forms elsewhere without an action by the user.
+
+These are the same protections MCP Apps hosts apply to interactive interfaces. A home MAY also offer an artifact as an MCP Apps resource, so that a client which supports MCP Apps can show it inside the conversation.

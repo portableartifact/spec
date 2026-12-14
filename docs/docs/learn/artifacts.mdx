@@ -1,0 +1,132 @@
+---
+title: Understanding artifacts
+sidebarTitle: Artifacts
+description: What an artifact contains, and what travels with it.
+---
+
+An artifact is a set of files, with a history of versions, at a permanent address. This page explains each part. The requirements are in [The artifact](/specification/0.1/artifact).
+
+## Files and the entry
+
+An artifact is made of ordinary files. One of them is the **entry**, the file a viewer opens first.
+
+```
+Q3 revenue report
+├── index.html     the entry: what people see
+└── CONTEXT.md     guidance for the next assistant
+```
+
+## Kinds
+
+An artifact's `kind` says what it is. Version 0.1 defines one kind:
+
+| Kind | Entry | What it is |
+|---|---|---|
+| `page` | `index.html` | A complete, self-contained web page |
+
+A portable page uses only its own files. It loads nothing from other sites, and it does not rely on an interface that only one host provides. That is what lets it open the same way everywhere, including offline.
+
+<Tip>
+  Keep the content apart from the layout. A page that holds its figures in one JSON block lets an assistant change a number without touching the design.
+</Tip>
+
+More kinds, such as slides, documents and spreadsheets, are an [open question](/specification/0.1/open-questions) for later versions.
+
+## The context file
+
+Opening the same HTML in two assistants is easy. The hard part is the second assistant editing the first one's work without wrecking its design or intent. The **context file**, `CONTEXT.md`, carries that knowledge with the artifact.
+
+```markdown CONTEXT.md
+# Context for assistants
+
+## Purpose
+
+A quarterly revenue summary for the leadership team.
+They should be able to read it in under two minutes.
+
+## Structure
+
+- Every figure lives in the JSON block `<script id="data">` in `index.html`.
+- Sections, in order: headline tiles, revenue by region, risks to watch.
+
+## Rules
+
+- Change numbers in the JSON block, never in the markup.
+- Region revenues must add up to the revenue in the first tile.
+- Keep it to one page, with at most three risks.
+
+## Data source
+
+Finance export, final Q3 close. Figures are in USD millions.
+```
+
+A client reads the context file before it edits, follows it unless the user says otherwise, and updates it when it changes the artifact's structure.
+
+<Warning>
+  The context file is written by whoever could edit the artifact, so a client treats it as guidance about that artifact and nothing more. It can never authorise any other action. See [Security](/docs/develop/security).
+</Warning>
+
+## Versions
+
+Each successful edit creates a new version, and a version never changes afterwards. Every version has a record:
+
+```json
+{
+  "version": "v2",
+  "parent": "v1",
+  "created": "2026-12-03T15:40:27Z",
+  "author": {
+    "name": "Ben O.",
+    "agent": { "provider": "openai", "client": "ChatGPT", "verified": true }
+  },
+  "message": "Update figures to the final Q3 close",
+  "changed": ["index.html"]
+}
+```
+
+- **`author.name`** is set by the home from its own record of who signed in.
+- **`author.agent`** records the assistant. `verified` is true only when the home established the assistant's identity itself. Otherwise the label is only what the assistant said about itself.
+
+## The descriptor
+
+The descriptor is the artifact's identity card: its address, title, kind, current version, files and home. Software asks for it to find out what an artifact is and where to work on it.
+
+```json
+{
+  "spec": "0.1",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "title": "Q3 revenue report",
+  "kind": "page",
+  "version": "v3",
+  "updated": "2026-12-08T08:15:03Z",
+  "home": { "name": "Example Artifacts", "mcp": "https://artifacts.example.com/mcp" },
+  "entry": "index.html",
+  "files": [
+    { "path": "index.html", "type": "text/html", "size": 5393, "sha256": "af817d4b…" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 818, "sha256": "bf98f32e…" }
+  ],
+  "context": "CONTEXT.md",
+  "access": { "role": "editor", "export": true }
+}
+```
+
+The `id` is the link people share. It stays valid for as long as the artifact exists.
+
+## The bundle
+
+A bundle is a zip file that holds an artifact and its history. Use it to keep an artifact offline, send it as a file, store it in version control, or move it to another home.
+
+```
+report.artifact.zip
+├── manifest.json     the descriptor
+├── history.json      every version record, oldest first
+└── files/
+    ├── index.html
+    └── CONTEXT.md
+```
+
+Importing a bundle at another home creates a new artifact there. The history comes along, and the new artifact records where it came from. See [The bundle](/specification/0.1/bundle).
+
+## Your artifacts are yours
+
+Making, hosting or editing an artifact in this format gives the Portable Artifact project no rights over it. See [Licence](/community/licence).

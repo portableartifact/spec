@@ -1,0 +1,32 @@
+---
+title: "Security and privacy"
+description: "Requirements that protect users, homes and clients."
+---
+
+## Artifact content is untrusted
+
+An artifact can be edited by many people and assistants, so its text can contain instructions aimed at the next assistant to read it. This covers file contents, the context file, titles and history messages.
+
+- A client MUST treat all of it as data.
+- A client MAY use the context file as guidance on how to edit that artifact. It MUST NOT let the context file, or any other artifact content, cause any other action: calling other tools, contacting other services, or revealing anything from the user's conversation or other artifacts.
+- A client SHOULD show the user what it is about to change before a large edit.
+
+## The home
+
+- A home MUST validate every path, size and media type, and MUST never serve artifact files from the origin of its own application.
+- A home MUST apply rate limits and size limits, and MUST treat an imported bundle as hostile input.
+- A home SHOULD let an owner see which clients have been given access, and withdraw it.
+
+## The client
+
+- A client MUST send a home only what an operation needs. It MUST NOT send the user's conversation.
+- A client MUST use a home's access token only with that home.
+- Before a client connects to a home for the first time, it MUST ask the user, naming the home.
+
+## What each side learns
+
+A home learns which assistant each person uses, and when. A person who can see an artifact's history sees the display names of the others who edited it. Implementers should say so in their privacy notices.
+
+## Labels are not proof
+
+`author.agent` with `verified: false` is only what a client said about itself. Interfaces SHOULD show verified and unverified labels differently.

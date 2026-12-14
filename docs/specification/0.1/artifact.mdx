@@ -1,0 +1,106 @@
+---
+title: "The artifact"
+description: "Files, kinds, the context file, versions and the descriptor."
+---
+
+## Files
+
+An artifact is a set of files. Each file has a **path**:
+
+- A path is relative, uses `/` as the separator and is at most 255 bytes of UTF-8.
+- A path MUST NOT start with `/`, contain a `\` or a null byte, or have a segment that is `.` or `..`.
+- Paths are case-sensitive. A home MUST reject two paths that differ only by case.
+
+One file is the **entry**, the file a viewer opens first.
+
+## Kinds
+
+`kind` says what the artifact is. Version 0.1 defines one kind:
+
+**`page`**: the entry is `index.html`, a complete HTML document. To be portable, a page:
+
+- MUST render using only its own files. It MUST NOT load scripts, styles, fonts, images or data from any other origin.
+- MUST NOT rely on an interface that only one host provides, such as a host-specific JavaScript object.
+- SHOULD keep its content data apart from its layout, in a JSON block or a separate file, so that an assistant can change a number without touching the design.
+- SHOULD work in both light and dark colour schemes and on a narrow screen.
+
+A client that meets a `kind` it does not know MUST NOT edit the artifact. It MAY show the entry file if that is HTML.
+
+## The context file
+
+An artifact MAY contain `CONTEXT.md`. It tells the next assistant what the artifact is for and what to leave alone. This is what lets a second assistant edit the work without wrecking its intent. Suggested headings:
+
+| Heading | Content |
+|---|---|
+| Purpose | Who reads this, and what they need from it. |
+| Structure | Where the data lives, and what each part is. |
+| Rules | What must stay true, and what must not change. |
+| Data source | Where the numbers came from. |
+
+A client SHOULD read the context file before it edits, SHOULD follow it unless the user says otherwise, and SHOULD update it when it changes the artifact's structure.
+
+The context file is written by whoever could edit the artifact, so it is untrusted. [Artifact content is untrusted](/specification/0.1/security#artifact-content-is-untrusted) limits what it can do.
+
+## Versions
+
+- Each successful edit creates a new version. A version never changes after it is created.
+- A version has an identifier that the home assigns. It is 1 to 64 characters from `A-Z a-z 0-9 . _ -` and is unique within the artifact. Clients MUST treat it as opaque.
+- History in version 0.1 is a single line: every version except the first has exactly one parent, and no two versions share a parent.
+
+A **version record** describes one version:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `version` | string | This version's identifier. |
+| `parent` | string or null | The version it replaced. Null for the first version. |
+| `created` | string | Time of creation, RFC 3339, in UTC. |
+| `author.name` | string | Display name of the user, set by the home. |
+| `author.agent` | object, optional | The assistant used: `provider`, `client`, and optionally `model`. |
+| `author.agent.verified` | boolean | True only if the home established the client's identity itself. See [Who made a change](/specification/0.1/access#who-made-a-change). |
+| `message` | string | One line saying what changed. |
+| `changed` | array of strings | Paths that were added, changed or removed. |
+
+## The descriptor
+
+The descriptor describes one version of an artifact. A home returns it over HTTP and MCP, and a bundle carries it as `manifest.json`.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `spec` | yes | `"0.1"`. |
+| `id` | yes | The artifact's address. See [The address](/specification/0.1/addressing#the-address). |
+| `title` | yes | Human-readable title, 1 to 200 characters. |
+| `kind` | yes | See [Kinds](#kinds). |
+| `version` | yes | Identifier of the version described. |
+| `updated` | yes | When that version was created. |
+| `home.name` | yes | Name of the home, for display. |
+| `home.mcp` | yes | URL of the home's MCP endpoint. |
+| `entry` | yes | Path of the entry file. |
+| `files` | yes | One item per file: `path`, `type` (media type), `size` in bytes, `sha256` in lowercase hex. |
+| `context` | no | Path of the context file, if there is one. |
+| `capabilities` | no | Reserved. See below. |
+| `access` | no | What the caller may do: `role`, and `export` (true or false). Never present in a bundle. |
+| `origin` | no | For an imported artifact, the `id` and `version` it was imported from. |
+| `moved_to` | no | The new address, if the artifact has moved to another home. |
+
+`capabilities` is reserved for a later version. In version 0.1 it MUST be absent or an empty array, except for names that start with `x-`, which are experimental. A client that sees a capability it cannot provide SHOULD tell the user the page may not work fully.
+
+Clients MUST ignore fields they do not know. The schema is in [`schemas/descriptor.schema.json`](/specification/0.1/schema).
+
+```json
+{
+  "spec": "0.1",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "title": "Q3 revenue report",
+  "kind": "page",
+  "version": "v3",
+  "updated": "2026-12-08T08:15:03Z",
+  "home": { "name": "Example Artifacts", "mcp": "https://artifacts.example.com/mcp" },
+  "entry": "index.html",
+  "files": [
+    { "path": "index.html", "type": "text/html", "size": 5120, "sha256": "…" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 640, "sha256": "…" }
+  ],
+  "context": "CONTEXT.md",
+  "access": { "role": "editor", "export": true }
+}
+```

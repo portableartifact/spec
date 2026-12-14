@@ -1,0 +1,47 @@
+---
+title: Bundle checker
+description: A small script that checks an exported artifact against the specification.
+---
+
+The bundle checker tells you whether an unpacked [bundle](/specification/0.1/bundle) is valid. Use it to test a home's exports, or to check a bundle before you import it.
+
+It is a single file with no dependencies. It needs Node.js 18 or later.
+
+## Run it
+
+Unzip the bundle, then point the checker at the folder:
+
+```bash
+node tools/check-bundle.mjs examples/quarterly-report
+```
+
+A valid bundle prints one line and exits with code 0:
+
+```text
+OK: examples/quarterly-report is a valid Portable Artifact 0.1 bundle (2 files, 3 versions).
+```
+
+An invalid bundle lists every problem and exits with code 1:
+
+```text
+FAILED: 2 problem(s) in my-bundle
+  - files/index.html: size is 5410, manifest says 5393
+  - files/index.html: sha256 does not match the manifest
+```
+
+## What it checks
+
+| Area | Checks |
+|---|---|
+| The manifest | Matches the descriptor schema. Has no `access` field. Its time is a valid UTC time. |
+| Files | Every listed file is present, with the stated size and hash. No file is present without being listed. |
+| Paths | No path starts with `/`, contains a backslash, or has a `.` or `..` segment. No two paths differ only by case. |
+| The entry | The entry and the context file are in the file list. A page's entry is `index.html`. |
+| History | Matches the history schema. Versions form a single line, oldest first, with no repeats. |
+| Agreement | The last version in the history is the one the manifest describes. |
+
+## Limits
+
+- It checks an unpacked folder. It does not unzip, so it cannot catch a zip built to expand to an enormous size.
+- It does not check that a page meets the rules for a portable page, such as loading nothing from other sites.
+- It is not a conformance test for a home or a client. A test suite is on the [roadmap](/community/roadmap).

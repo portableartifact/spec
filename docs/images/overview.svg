@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" fill="none" font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1.5 L8.5 5 L1 8.5" stroke="#09090b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="480" fill="#ffffff"/>
+
+  <!-- Column labels -->
+  <text x="200" y="62" text-anchor="middle" font-size="15" font-weight="600" fill="#52525b" letter-spacing="0.6">AI ASSISTANTS</text>
+  <text x="1000" y="62" text-anchor="middle" font-size="15" font-weight="600" fill="#52525b" letter-spacing="0.6">HOMES</text>
+
+  <!-- Assistants -->
+  <g stroke="#09090b" stroke-width="1.5" fill="#ffffff">
+    <rect x="60" y="92" width="280" height="88" rx="12"/>
+    <rect x="60" y="204" width="280" height="88" rx="12"/>
+    <rect x="60" y="316" width="280" height="88" rx="12"/>
+  </g>
+  <g text-anchor="middle" fill="#09090b">
+    <text x="200" y="131" font-size="19" font-weight="600">Chat assistants</text>
+    <text x="200" y="157" font-size="15" fill="#52525b">ask for a change in plain words</text>
+    <text x="200" y="243" font-size="19" font-weight="600">Coding agents</text>
+    <text x="200" y="269" font-size="15" fill="#52525b">edit files and data precisely</text>
+    <text x="200" y="355" font-size="19" font-weight="600">Other AI apps</text>
+    <text x="200" y="381" font-size="15" fill="#52525b">read, summarise, keep in step</text>
+  </g>
+
+  <!-- Protocol -->
+  <rect x="470" y="92" width="260" height="312" rx="16" fill="#eef4ff" stroke="#09090b" stroke-width="1.5"/>
+  <g transform="translate(578 150)">
+    <rect x="0" y="12" width="26" height="26" rx="6" stroke="#09090b" stroke-width="2.6"/>
+    <rect x="13" y="0" width="28" height="28" rx="6" fill="#09090b"/>
+  </g>
+  <g text-anchor="middle" fill="#09090b">
+    <text x="600" y="236" font-size="23" font-weight="700">Portable Artifact</text>
+    <text x="600" y="264" font-size="16" fill="#3f3f46">open protocol</text>
+    <text x="600" y="316" font-size="15" fill="#3f3f46">read · edit · history</text>
+    <text x="600" y="340" font-size="15" fill="#3f3f46">access · export</text>
+  </g>
+
+  <!-- Homes -->
+  <g stroke="#09090b" stroke-width="1.5" fill="#ffffff">
+    <rect x="860" y="92" width="280" height="88" rx="12"/>
+    <rect x="860" y="204" width="280" height="88" rx="12"/>
+    <rect x="860" y="316" width="280" height="88" rx="12"/>
+  </g>
+  <g text-anchor="middle" fill="#09090b">
+    <text x="1000" y="131" font-size="19" font-weight="600">AI providers</text>
+    <text x="1000" y="157" font-size="15" fill="#52525b">host what their assistant makes</text>
+    <text x="1000" y="243" font-size="19" font-weight="600">Open-source hosts</text>
+    <text x="1000" y="269" font-size="15" fill="#52525b">run by a team or a company</text>
+    <text x="1000" y="355" font-size="19" font-weight="600">Your own server</text>
+    <text x="1000" y="381" font-size="15" fill="#52525b">keep artifacts where you choose</text>
+  </g>
+
+  <!-- Arrows -->
+  <g stroke="#09090b" stroke-width="1.6" marker-start="url(#head)" marker-end="url(#head)">
+    <path d="M350 136 H460"/>
+    <path d="M350 248 H460"/>
+    <path d="M350 360 H460"/>
+    <path d="M740 136 H850"/>
+    <path d="M740 248 H850"/>
+    <path d="M740 360 H850"/>
+  </g>
+
+  <text x="600" y="446" text-anchor="middle" font-size="15" fill="#52525b">Each artifact has one home. Any assistant can open and edit it there.</text>
+</svg>

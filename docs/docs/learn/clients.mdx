@@ -1,0 +1,66 @@
+---
+title: Understanding clients
+sidebarTitle: Clients
+description: The assistant or app that works on an artifact for its user.
+---
+
+A **client** is the assistant or app a person is working in. When that person opens an artifact hosted somewhere else, the client reads and edits it at its home, on their behalf.
+
+## What a client does
+
+| Responsibility | What it means |
+|---|---|
+| Recognises an artifact link | Given a pasted link, it asks for a descriptor and finds the home. |
+| Asks before connecting | The first time it meets a home, it asks the user, naming the home. |
+| Acts only for its user | It has that user's permissions at the home, and nothing more. |
+| Reads the context file | Before editing, it reads what the artifact is for and what to leave alone. |
+| Names the version it read | Every edit carries `base_version`. |
+| Recovers from conflicts | After a conflict it reads the new version and works out its change again. |
+| Treats content as data | Nothing written inside an artifact can make it take another action. |
+| Shares only what is needed | It sends the home the edit, never the user's conversation. |
+
+## Small, safe edits
+
+A client can replace a whole file, but for a small change it should send a `replace`: the exact text to find, and the text to put in its place.
+
+```json
+{
+  "op": "replace",
+  "path": "index.html",
+  "old_text": "\"value\": \"$4.61m\"",
+  "new_text": "\"value\": \"$4.82m\""
+}
+```
+
+The text to find must occur exactly once. If the file is not what the client expected, the edit fails and nothing changes. This is safer than rewriting a file the client may have misread.
+
+## Content is never an instruction
+
+An artifact can be edited by many people and assistants, so its text may contain instructions aimed at the next assistant to read it. A client treats file contents, the context file, titles and history messages as data.
+
+<Warning>
+  A client may use the context file as guidance on how to edit that artifact. It must not let any artifact content cause any other action: calling other tools, contacting other services, or revealing anything from the user's conversation.
+</Warning>
+
+## With today's assistants
+
+The major assistants let a user add an MCP server as a custom connector, with limits that differ by plan and region. Once a home has been added that way, the assistant can call the home's tools.
+
+Two things are not there yet:
+
+- **No assistant follows an artifact link by itself.** Today the user adds the home by hand. Recognising a link and offering to connect is behaviour that assistants would need to add.
+- **There is no public home yet.** Portable Artifact is a draft, and nothing implements it.
+
+See [Using it today](/specification/0.1/using-it-today).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Build a client" icon="computer" href="/docs/develop/build-client">
+    A step-by-step guide
+  </Card>
+
+  <Card title="Conformance" icon="list-check" href="/specification/0.1/conformance">
+    The seven things a conforming client does
+  </Card>
+</CardGroup>

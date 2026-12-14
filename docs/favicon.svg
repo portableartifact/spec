@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <style>
+    .ink { stroke: #09090b; }
+    .fill { fill: #09090b; }
+    @media (prefers-color-scheme: dark) {
+      .ink { stroke: #fafafa; }
+      .fill { fill: #fafafa; }
+    }
+  </style>
+  <rect class="ink" x="3" y="11" width="17" height="17" rx="4" stroke-width="2.4"/>
+  <rect class="fill" x="11" y="4" width="18" height="18" rx="4"/>
+</svg>

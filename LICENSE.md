@@ -6,7 +6,7 @@ Different parts of this repository are under different licences, because a speci
 
 | Part | Paths | Licence | Full text |
 |---|---|---|---|
-| The specification and project documents | `spec/`, `README.md`, `Scope.md`, `Notices.md` | Community Specification License 1.0 | [`LICENSES/Community-Spec-1.0.md`](LICENSES/Community-Spec-1.0.md) |
+| The specification, documentation and project documents | `docs/`, `README.md`, `Scope.md`, `Notices.md` | Community Specification License 1.0 | [`LICENSES/Community-Spec-1.0.md`](LICENSES/Community-Spec-1.0.md) |
 | Source code, including the schemas | `tools/`, `schemas/` | Apache License 2.0 | [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
 | Examples | `examples/` | CC0 1.0 Universal (public domain) | [`LICENSES/CC0-1.0.txt`](LICENSES/CC0-1.0.txt) |
 

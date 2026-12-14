@@ -1,0 +1,139 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Portable Artifact",
+  "description": "An open protocol for opening and editing AI-made work across AI assistants.",
+  "colors": {
+    "primary": "#09090b",
+    "light": "#FAFAFA",
+    "dark": "#09090b"
+  },
+  "favicon": "/favicon.svg",
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "banner": {
+    "content": "Portable Artifact is an early draft. Nothing implements it yet. [Read the status](/specification/0.1/using-it-today).",
+    "dismissible": true,
+    "color": {
+      "light": "#09090b",
+      "dark": "#2e2e33"
+    }
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/portableartifact"
+      }
+    ]
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "pages": [
+          {
+            "group": "Get started",
+            "pages": ["docs/getting-started/intro"]
+          },
+          {
+            "group": "About Portable Artifact",
+            "pages": [
+              "docs/learn/architecture",
+              "docs/learn/artifacts",
+              "docs/learn/homes",
+              "docs/learn/clients"
+            ]
+          },
+          {
+            "group": "Build with Portable Artifact",
+            "pages": [
+              "docs/develop/build-home",
+              "docs/develop/build-client",
+              "docs/develop/security"
+            ]
+          },
+          {
+            "group": "Developer tools",
+            "pages": ["docs/tools/bundle-checker"]
+          },
+          {
+            "group": "Examples",
+            "pages": ["examples"]
+          }
+        ]
+      },
+      {
+        "tab": "Specification",
+        "pages": [
+          "specification/0.1/index",
+          {
+            "group": "Core",
+            "pages": [
+              "specification/0.1/artifact",
+              "specification/0.1/addressing",
+              "specification/0.1/operations",
+              "specification/0.1/access",
+              "specification/0.1/conflicts"
+            ]
+          },
+          {
+            "group": "Portability",
+            "pages": [
+              "specification/0.1/bundle",
+              "specification/0.1/showing-a-page"
+            ]
+          },
+          {
+            "group": "Requirements",
+            "pages": [
+              "specification/0.1/security",
+              "specification/0.1/conformance"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "specification/0.1/schema",
+              "specification/0.1/example"
+            ]
+          },
+          {
+            "group": "Notes",
+            "pages": [
+              "specification/0.1/using-it-today",
+              "specification/0.1/open-questions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Community",
+        "pages": [
+          {
+            "group": "Contributing",
+            "pages": ["community/contributing"]
+          },
+          {
+            "group": "Roadmap",
+            "pages": ["community/roadmap"]
+          },
+          {
+            "group": "Governance",
+            "pages": ["community/governance", "community/licence"]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/portableartifact"
+    }
+  },
+  "contextual": {
+    "options": ["copy", "view"]
+  }
+}

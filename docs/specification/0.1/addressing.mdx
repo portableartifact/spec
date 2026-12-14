@@ -1,0 +1,45 @@
+---
+title: "Addressing and discovery"
+description: "How an artifact is addressed and how a client finds its home."
+---
+
+## The address
+
+An artifact's `id` is an `https` URL on its home. It is the link people share.
+
+- The `id` MUST stay valid for as long as the artifact exists. A home MUST NOT reuse an `id` for a different artifact.
+- A home MUST NOT put a secret that grants access in the `id` of an artifact that is not public.
+
+## Opening the address
+
+A request to the `id` returns what the caller asks for:
+
+| `Accept` header | Response |
+|---|---|
+| `text/html` (a browser) | A page for people, which shows the artifact or asks them to sign in. |
+| `application/vnd.portable-artifact+json` | The descriptor of the current version. |
+
+The HTML page MUST include a link to the descriptor, so that a client given only a pasted link can recognise it:
+
+```html
+<link rel="alternate" type="application/vnd.portable-artifact+json"
+      href="https://artifacts.example.com/a/7f3c9e21">
+```
+
+A home MUST give the same response for an artifact that does not exist and one the caller may not see, so that it does not reveal which private artifacts exist.
+
+The media type is provisional and is not registered.
+
+## Home metadata
+
+A home MUST serve a JSON document at `/.well-known/portable-artifact` on the origin of its artifact addresses:
+
+```json
+{
+  "spec_versions": ["0.1"],
+  "name": "Example Artifacts",
+  "mcp": "https://artifacts.example.com/mcp",
+  "kinds": ["page"],
+  "limits": { "max_files": 200, "max_file_bytes": 10485760, "max_artifact_bytes": 52428800 }
+}
+```

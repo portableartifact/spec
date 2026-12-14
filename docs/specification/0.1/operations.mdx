@@ -1,0 +1,105 @@
+---
+title: "Operations"
+description: "The MCP tools a home provides."
+---
+
+A home exposes an MCP server, over the Streamable HTTP transport, at the URL in `home.mcp`. The server provides the tools below. Version 0.1 defines this MCP binding only, because the major assistants can already connect to an MCP server.
+
+| Tool | Home | Changes data | Purpose |
+|---|---|---|---|
+| `artifact_describe` | MUST | no | Get the descriptor. |
+| `artifact_read` | MUST | no | Get file contents. |
+| `artifact_edit` | MUST | yes | Create a new version. |
+| `artifact_history` | MUST | no | List version records. |
+| `artifact_export` | MUST | no | Get a bundle. |
+| `artifact_create` | MAY | yes | Create an artifact. |
+| `artifact_import` | MAY | yes | Create an artifact from a bundle. |
+| `artifact_list` | MAY | no | List artifacts the user can open. |
+
+A home MUST set the MCP annotation `readOnlyHint: true` on every tool marked "no" above, so that clients do not ask the user to confirm a read.
+
+Every tool returns its result as MCP structured content.
+
+## `artifact_describe`
+
+Input: `id`, and optionally `version` (default: the current version). Result: the descriptor.
+
+## `artifact_read`
+
+Input: `id`, optionally `version`, and optionally `paths` (default: all files).
+
+Result: the descriptor, plus `contents`, one item per file requested. A text file is returned as `{ "path", "text" }`. Any other file is returned as `{ "path", "url", "expires" }`, where `url` is a short-lived download link.
+
+## `artifact_edit`
+
+Input:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | The artifact. |
+| `base_version` | yes | The version the client read before making its changes. |
+| `message` | yes | One line saying what changed, at most 200 characters. |
+| `changes` | yes | One or more changes, applied in order. |
+| `agent` | no | `provider`, `client` and optionally `model`, as the client describes itself. |
+
+Each change is one of:
+
+| `op` | Fields | Effect |
+|---|---|---|
+| `write` | `path`, `content`, optional `encoding` (`utf8` or `base64`) | Creates or replaces a whole file. |
+| `replace` | `path`, `old_text`, `new_text` | Replaces text in a file. `old_text` MUST occur exactly once in the file as it stands when this change is applied. |
+| `delete` | `path` | Removes a file. |
+
+Rules:
+
+- If `base_version` is not the current version, the home MUST reject the edit with `conflict` and change nothing. See [Conflicts](/specification/0.1/conflicts).
+- The edit is atomic. If any change cannot be applied, the home MUST reject the whole edit with `invalid_edit` and change nothing.
+- An edit MUST NOT delete the entry file, and MUST leave at least one file changed.
+- A client SHOULD prefer `replace` to `write` for a small change. It sends less, and it fails safely if the file is not what the client expected.
+
+Result: the descriptor of the new version.
+
+```json
+{
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "base_version": "v2",
+  "message": "Add risks section",
+  "agent": { "provider": "xai", "client": "Grok" },
+  "changes": [
+    { "op": "replace", "path": "index.html",
+      "old_text": "</main>",
+      "new_text": "<section id=\"risks\">…</section>\n</main>" }
+  ]
+}
+```
+
+## `artifact_history`
+
+Input: `id`, optionally `limit` and `before` (a version identifier). Result: `versions`, an array of version records, newest first, and `next` if there are more.
+
+## `artifact_export`
+
+Input: `id`, and optionally `versions`: `current` (default) or `all`. Result: `{ "url", "expires", "size", "sha256" }` for a bundle. See [The bundle](/specification/0.1/bundle).
+
+## `artifact_create`, `artifact_import`, `artifact_list`
+
+- `artifact_create`. Input: `title`, `kind`, `files` (as `write` changes), and optionally `message` and `agent`. Result: the descriptor.
+- `artifact_import`. Input: `bundle_url`. Result: the descriptor of the new artifact. See [Moving to a new home](/specification/0.1/bundle#moving-to-a-new-home).
+- `artifact_list`. Input: optionally `query` and `cursor`. Result: `items` (each with `id`, `title`, `kind`, `updated` and `access`) and `next` if there are more.
+
+## Errors
+
+A failed call returns an MCP tool result with `isError: true` and this content:
+
+```json
+{ "error": { "code": "conflict", "message": "The artifact changed since v2.", "current_version": "v3" } }
+```
+
+| Code | Meaning |
+|---|---|
+| `not_found` | No such artifact or version, or the caller may not see it. |
+| `forbidden` | The caller can see the artifact but may not do this. |
+| `conflict` | `base_version` is not the current version. Includes `current_version`. |
+| `invalid_edit` | A change could not be applied. Includes `change_index`. |
+| `too_large` | A limit in the home metadata was exceeded. |
+| `unsupported` | The kind, version of this spec, or operation is not supported. |

@@ -34,7 +34,8 @@ It works like email. Your provider hosts your artifact. Anyone you invite can op
 
 | Path | What it is |
 |---|---|
-| [`spec/v0.1.md`](spec/v0.1.md) | The protocol. Start here. |
+| [`docs/`](docs) | The website: documentation, the specification and community pages. |
+| [`docs/specification/0.1/`](docs/specification/0.1) | The protocol. Start with [`index.mdx`](docs/specification/0.1/index.mdx). |
 | [`schemas/`](schemas) | JSON Schemas for the descriptor and the history file. |
 | [`examples/quarterly-report/`](examples/quarterly-report) | An unpacked bundle: a report made in one assistant and edited from two others. |
 | [`tools/check-bundle.mjs`](tools/check-bundle.mjs) | Checks an unpacked bundle against the spec. No dependencies. |
@@ -46,6 +47,20 @@ node tools/check-bundle.mjs examples/quarterly-report
 ```
 
 Open [`examples/quarterly-report/files/index.html`](examples/quarterly-report/files/index.html) in a browser to see the artifact itself.
+
+## The website
+
+The site in `docs/` is built with [Mintlify](https://mintlify.com), the same tool the Model Context Protocol site uses. Preview it on your own computer:
+
+```bash
+cd docs && npx mint dev
+```
+
+After changing a file in `schemas/`, rebuild the schema page:
+
+```bash
+node tools/sync-site.mjs
+```
 
 ## How it relates to other work
 

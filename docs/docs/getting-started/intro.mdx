@@ -1,0 +1,93 @@
+---
+title: What is Portable Artifact?
+sidebarTitle: What is Portable Artifact?
+---
+
+Portable Artifact is an open protocol for opening and editing AI-made work across AI assistants.
+
+An **artifact** is a piece of work an AI assistant makes for people to open and use: a report, a dashboard, a proposal, a small tool. Using Portable Artifact, an artifact made in one assistant can be opened and edited from any other. A team that uses several assistants can still work on the same thing.
+
+Think of Portable Artifact like email for AI-made work. One provider hosts your mail, another hosts your colleague's, and you can still write to each other. In the same way, one provider hosts your artifact, and anyone you invite can work on it from the assistant they already use.
+
+<Frame>
+  <img
+    src="/images/overview.svg"
+    alt="Diagram: AI assistants on the left reach artifacts hosted by homes on the right, through the Portable Artifact protocol in the middle."
+  />
+</Frame>
+
+<Warning>
+  **Portable Artifact is an early draft.** Version 0.1 is a proposal for discussion. No assistant or host implements it yet. See [what works today](/specification/0.1/using-it-today).
+</Warning>
+
+## What can Portable Artifact enable?
+
+- A product manager makes a launch plan in one assistant. An engineer who uses a different assistant asks it to update the timeline. Both see the same plan.
+- A finance team keeps its quarterly report as a live page. Each quarter someone asks their assistant to update the figures, and the history shows who changed what.
+- An agency sends a client a proposal as a link. The client's own assistant can answer questions about it and suggest changes.
+- A company changes AI provider and takes its artifacts along, with their full history.
+
+## Why does Portable Artifact matter?
+
+Depending on where you sit, Portable Artifact has a range of benefits.
+
+- **People and teams**: share one link, and everyone works on the same artifact with the assistant they prefer. No copying into documents.
+- **Companies**: work is not locked to one AI provider. Every change has a named person and a named assistant.
+- **AI providers**: artifacts made in your assistant become useful to people outside it, the way email is useful because it reaches everyone.
+- **Developers**: build an artifact host or an AI app once, and it works with every other conforming host and app.
+
+## How it works
+
+- **One home, one copy.** The provider where an artifact was created hosts it. Other assistants read and edit it there.
+- **Every change is a version**, with a named person and a named assistant.
+- **No silent overwrites.** Each edit names the version it started from.
+- **Free to leave.** An artifact exports to a zip, with its history, and imports at another home.
+- **Context travels with the work.** A context file tells the next assistant what the artifact is for and what to leave alone.
+
+## Built on open standards
+
+Portable Artifact adds as little as it can. Its operations are [Model Context Protocol](https://modelcontextprotocol.io) tools, because the major assistants can already connect to an MCP server. Sign-in uses OAuth 2.1. An artifact itself is plain HTML and JSON.
+
+## Start building
+
+<CardGroup cols={2}>
+  <Card title="Build a home" icon="server" href="/docs/develop/build-home">
+    Host artifacts that any assistant can open and edit
+  </Card>
+
+  <Card title="Build a client" icon="computer" href="/docs/develop/build-client">
+    Let your assistant or app work on artifacts hosted elsewhere
+  </Card>
+</CardGroup>
+
+## Learn more
+
+<CardGroup cols={2}>
+  <Card title="Architecture" icon="book" href="/docs/learn/architecture">
+    Learn the core concepts and how the parts fit together
+  </Card>
+
+  <Card title="Specification" icon="file-lines" href="/specification/0.1/index">
+    Read the protocol requirements in full
+  </Card>
+
+  <Card title="Security" icon="lock" href="/docs/develop/security">
+    Understand the risks and the rules that address them
+  </Card>
+
+  <Card title="Example" icon="chart-simple" href="/examples">
+    See an artifact made in one assistant and edited from two others
+  </Card>
+</CardGroup>
+
+## Community
+
+<CardGroup cols={2}>
+  <Card title="Roadmap" icon="map" href="/community/roadmap">
+    See what comes next
+  </Card>
+
+  <Card title="Contributing" icon="users" href="/community/contributing">
+    Learn how to give feedback and get involved
+  </Card>
+</CardGroup>

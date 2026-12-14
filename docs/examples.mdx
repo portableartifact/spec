@@ -1,0 +1,136 @@
+---
+title: Example artifact
+sidebarTitle: Quarterly report
+description: A report made in one assistant and edited from two others.
+---
+
+This example is a complete, unpacked bundle. It shows a quarterly revenue report that was created in one assistant, updated from a second, and extended from a third.
+
+<Frame caption="The artifact itself: one self-contained page, with no network requests.">
+  <img src="/images/example-report.png" alt="A report titled Q3 revenue report, with three headline figures, a bar chart of revenue by region, and two risks to watch." />
+</Frame>
+
+<Note>
+  The names, figures and history in this example are invented for illustration. No assistant implements Portable Artifact yet.
+</Note>
+
+## What is in the bundle
+
+```
+quarterly-report/
+├── manifest.json        the descriptor of version v3
+├── history.json         three version records
+└── files/
+    ├── index.html       the report
+    └── CONTEXT.md       guidance for the next assistant
+```
+
+## The history
+
+Three people changed this artifact, each from a different assistant.
+
+| Version | Who | Assistant | Change |
+|---|---|---|---|
+| `v1` | Asha R. | Claude | Create Q3 revenue report |
+| `v2` | Ben O. | ChatGPT | Update figures to the final Q3 close |
+| `v3` | Mei T. | Grok | Add risks section |
+
+```json history.json
+{
+  "spec": "0.1",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-12-01T10:02:11Z",
+      "author": {
+        "name": "Asha R.",
+        "agent": { "provider": "anthropic", "client": "Claude", "verified": true }
+      },
+      "message": "Create Q3 revenue report",
+      "changed": ["index.html", "CONTEXT.md"]
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-12-03T15:40:27Z",
+      "author": {
+        "name": "Ben O.",
+        "agent": { "provider": "openai", "client": "ChatGPT", "verified": true }
+      },
+      "message": "Update figures to the final Q3 close",
+      "changed": ["index.html"]
+    },
+    {
+      "version": "v3",
+      "parent": "v2",
+      "created": "2026-12-08T08:15:03Z",
+      "author": {
+        "name": "Mei T.",
+        "agent": { "provider": "xai", "client": "Grok", "verified": false }
+      },
+      "message": "Add risks section",
+      "changed": ["index.html", "CONTEXT.md"]
+    }
+  ]
+}
+```
+
+The third record has `"verified": false`. The home could not confirm which assistant made that change, so the label is only what the assistant said about itself.
+
+## The manifest
+
+```json manifest.json
+{
+  "spec": "0.1",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "title": "Q3 revenue report",
+  "kind": "page",
+  "version": "v3",
+  "updated": "2026-12-08T08:15:03Z",
+  "home": {
+    "name": "Example Artifacts",
+    "mcp": "https://artifacts.example.com/mcp"
+  },
+  "entry": "index.html",
+  "files": [
+    { "path": "index.html", "type": "text/html", "size": 5393, "sha256": "af817d4b9233deea1dd769f98763ee41b93bc26e8f97f650e0a8e2421ad63230" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 818, "sha256": "bf98f32e4b99a6e6da3c34329e4945ab0c0333a41e61e521837ad72a6a91caf4" }
+  ],
+  "context": "CONTEXT.md"
+}
+```
+
+## How the page keeps data apart from layout
+
+Every figure in the report lives in one JSON block. A short script draws the tiles and bars from it.
+
+```html index.html
+<!-- All figures live here. Change numbers in this block, not in the markup. -->
+<script type="application/json" id="data">
+{
+  "period": "Q3 2026 · July to September",
+  "tiles": [
+    { "label": "Revenue", "value": "$4.82m", "note": "+12.4% vs Q2" },
+    { "label": "New customers", "value": "318", "note": "+41 vs Q2" }
+  ],
+  "regions": [
+    { "name": "North America", "revenue": 2.41 },
+    { "name": "Europe", "revenue": 1.38 }
+  ]
+}
+</script>
+```
+
+The context file tells the next assistant about that block, so updating the figures is a small, safe edit that leaves the design alone.
+
+## Try it
+
+The example is in the repository under `examples/quarterly-report`. Check it with the [bundle checker](/docs/tools/bundle-checker):
+
+```bash
+node tools/check-bundle.mjs examples/quarterly-report
+```
+
+Open `examples/quarterly-report/files/index.html` in a browser to see the report. The example is in the public domain, so you may copy it freely.

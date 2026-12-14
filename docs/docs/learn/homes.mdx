@@ -1,0 +1,62 @@
+---
+title: Understanding homes
+sidebarTitle: Homes
+description: The service that hosts an artifact, and what it promises.
+---
+
+A **home** is the service that hosts an artifact. It stores every version, decides who may see and change the artifact, and answers every assistant that works on it.
+
+## Who can be a home
+
+Any service that can run an MCP server and serve a web address can be a home:
+
+- **An AI provider**, hosting what its own assistant makes.
+- **An open-source artifact host**, run by a team or a company.
+- **Your own server**, when you want to keep artifacts where you choose.
+
+## What a home does
+
+| Responsibility | What it means |
+|---|---|
+| Gives each artifact a permanent address | The link people share keeps working for as long as the artifact exists. |
+| Describes the artifact | Software that asks the address for a descriptor gets one. |
+| Offers the operations | Read, edit, history and export, as MCP tools. |
+| Keeps every version | An edit adds a version. No version is ever changed. |
+| Prevents overwrites | An edit based on an old version is rejected. |
+| Controls access | The home applies the same permissions to an assistant as to its user. |
+| Records who changed what | The home sets the author's name itself. |
+| Shows pages safely | An artifact runs in a sandbox, apart from the home's own application. |
+
+## Promises that keep artifacts open
+
+Three requirements stop a home from becoming a walled garden.
+
+<CardGroup cols={3}>
+  <Card title="Guests are welcome" icon="door-open">
+    A person invited to an artifact can open it, and edit it if allowed, without a paid plan at the home.
+  </Card>
+
+  <Card title="Any assistant" icon="shuffle">
+    A home must not require people to use the home's own assistant.
+  </Card>
+
+  <Card title="Free to leave" icon="box-open">
+    A home must export an artifact, with its history, as a bundle that another home can import.
+  </Card>
+</CardGroup>
+
+## What a home learns
+
+A home learns which assistant each person uses, and when. A person who can see an artifact's history sees the display names of the others who edited it. A home must not show one user's email address to another unless that user agreed.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Build a home" icon="server" href="/docs/develop/build-home">
+    A step-by-step guide
+  </Card>
+
+  <Card title="Conformance" icon="list-check" href="/specification/0.1/conformance">
+    The ten things a conforming home does
+  </Card>
+</CardGroup>

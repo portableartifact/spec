@@ -1,0 +1,36 @@
+---
+title: "The bundle"
+description: "The zip file that carries an artifact between homes."
+---
+
+A bundle is a zip file with the extension `.artifact.zip`. It lets a person keep an artifact offline, send it as a file, store it in version control or move it to another home.
+
+```
+report.artifact.zip
+├── manifest.json     the descriptor of the exported version, without `access`
+├── history.json      { "spec", "id", "versions": [ version records, oldest first ] }
+├── files/            the files of the exported version
+│   ├── index.html
+│   └── CONTEXT.md
+└── versions/         optional: earlier versions, one folder per version identifier
+    └── v1/…
+```
+
+- Every file listed in `manifest.json` MUST be present under `files/` with the stated size and hash.
+- The last version record in `history.json` MUST be the version in `manifest.json`.
+- A page's entry, at `files/index.html`, opens in a browser straight from the unpacked bundle.
+
+## Reading a bundle safely
+
+Whoever unpacks a bundle MUST reject paths that break the rules in [Files](/specification/0.1/artifact#files), MUST enforce limits on the unpacked size and number of files, and MUST check each file's hash.
+
+## Moving to a new home
+
+Importing a bundle creates a new artifact with a new `id` at the new home.
+
+- The new home MUST keep the imported history and MUST set `origin` to the `id` and `version` the bundle was exported from.
+- The new home MUST NOT reuse a version identifier from the imported history for a new version.
+- Access does not travel with a bundle. The person who imports it becomes the owner.
+- The old home MAY set `moved_to` on the old artifact. If it does, it SHOULD make the old artifact read-only and send people who open the old link to the new one.
+
+Anyone who can export an artifact can take a full copy elsewhere. An owner who does not want that turns export off for viewers.

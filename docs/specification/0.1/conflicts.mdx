@@ -1,0 +1,14 @@
+---
+title: "Conflicts"
+description: "How two editors are stopped from overwriting each other."
+---
+
+Every edit names the version it started from. If someone else changed the artifact in between, the edit is rejected with `conflict` and nothing changes.
+
+After a `conflict`, a client:
+
+- MUST read the current version before it tries again.
+- MUST work out its changes again against what it read.
+- MUST NOT simply resend the same changes with the new version identifier, because that would overwrite the other person's work.
+
+Version 0.1 has no merging. If two people often edit at once, they will see conflicts. Live co-editing is left to a later version.

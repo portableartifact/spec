@@ -1,0 +1,129 @@
+---
+title: Build a home
+description: What a service needs to host artifacts that any assistant can open and edit.
+---
+
+This guide lists what a home must do, in the order you would build it. It assumes you already have somewhere to store files and a way for people to sign in.
+
+<Note>
+  There is no reference home yet. This guide describes the requirements of the version 0.1 draft. Follow the [roadmap](/community/roadmap) for the reference implementation and test suite.
+</Note>
+
+<Steps>
+<Step title="Store artifacts as immutable versions">
+
+Keep each artifact as a list of versions. A version is a complete set of files plus a [version record](/specification/0.1/artifact#versions). Never change a version after you create it.
+
+Give each version an identifier that is unique within its artifact. A counter such as `v1`, `v2` is enough.
+
+</Step>
+
+<Step title="Give each artifact a permanent address">
+
+The address is an `https` link on your own domain, such as `https://artifacts.example.com/a/7f3c9e21`. It is the link people share, so it must keep working, and you must never reuse it for a different artifact.
+
+Answer a request to that address according to its `Accept` header:
+
+| `Accept` | Respond with |
+|---|---|
+| `text/html` | A page for people, which shows the artifact or asks them to sign in |
+| `application/vnd.portable-artifact+json` | The [descriptor](/specification/0.1/artifact#the-descriptor) |
+
+Add a link to the descriptor in the HTML page, so that software given only a pasted link can recognise it:
+
+```html
+<link rel="alternate" type="application/vnd.portable-artifact+json"
+      href="https://artifacts.example.com/a/7f3c9e21">
+```
+
+Give the same response for an artifact that does not exist and one the caller may not see.
+
+</Step>
+
+<Step title="Publish your home metadata">
+
+Serve this document at `/.well-known/portable-artifact`:
+
+```json
+{
+  "spec_versions": ["0.1"],
+  "name": "Example Artifacts",
+  "mcp": "https://artifacts.example.com/mcp",
+  "kinds": ["page"],
+  "limits": { "max_files": 200, "max_file_bytes": 10485760, "max_artifact_bytes": 52428800 }
+}
+```
+
+</Step>
+
+<Step title="Run an MCP server with the artifact tools">
+
+Expose an MCP server over Streamable HTTP. Five tools are required:
+
+| Tool | Changes data | Purpose |
+|---|---|---|
+| `artifact_describe` | no | Get the descriptor |
+| `artifact_read` | no | Get file contents |
+| `artifact_edit` | yes | Create a new version |
+| `artifact_history` | no | List version records |
+| `artifact_export` | no | Get a bundle |
+
+Mark every tool that does not change data with the MCP annotation `readOnlyHint: true`. Clients use it to avoid asking the user to confirm a read.
+
+`artifact_create`, `artifact_import` and `artifact_list` are optional. See [Operations](/specification/0.1/operations) for every input and result.
+
+</Step>
+
+<Step title="Apply the edit rules">
+
+`artifact_edit` is where a home protects people's work. The rules are short:
+
+```text
+edit(id, base_version, changes):
+    if base_version is not the current version:
+        return error "conflict", with the current version      # change nothing
+    copy the current files
+    for each change, in order:
+        apply it to the copy
+        if it cannot be applied:
+            return error "invalid_edit", with the change's index   # change nothing
+    if the entry file is gone, or nothing changed:
+        return error "invalid_edit"
+    save the copy as a new version, with the author set from the signed-in user
+    return the new descriptor
+```
+
+A `replace` change can be applied only if its `old_text` occurs exactly once in the file.
+
+</Step>
+
+<Step title="Sign people in">
+
+Authenticate users and authorise clients with OAuth 2.1, as the Model Context Protocol authorisation specification describes. Support a way for a client you have never seen to register.
+
+Apply the same permissions to a call from a client as you would to that user in your own interface. There are three roles: `viewer`, `editor` and `owner`. See [Access](/specification/0.1/access).
+
+Let invited people in without a paid plan. You may ask them to sign in free of charge to confirm who they are.
+
+</Step>
+
+<Step title="Show pages in a sandbox">
+
+An artifact is code written by someone else. Show it in a sandboxed frame, on an origin separate from your application, with a content security policy that blocks every network request except to the artifact's own files. See [Showing a page](/specification/0.1/showing-a-page).
+
+</Step>
+
+<Step title="Export bundles, then check them">
+
+`artifact_export` returns a download link to a [bundle](/specification/0.1/bundle). Unpack one of your own exports and run the [bundle checker](/docs/tools/bundle-checker) on it:
+
+```bash
+node tools/check-bundle.mjs path/to/unpacked-bundle
+```
+
+</Step>
+</Steps>
+
+## Check your work
+
+A home conforms when it does the ten things listed under [Conformance](/specification/0.1/conformance). Read [Security](/docs/develop/security) before you let anyone else use it.
