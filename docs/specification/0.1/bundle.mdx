@@ -16,21 +16,52 @@ report.artifact.zip
     └── v1/…
 ```
 
-- Every file listed in `manifest.json` MUST be present under `files/` with the stated size and hash.
-- The last version record in `history.json` MUST be the version in `manifest.json`.
+- Every file listed in `manifest.json` MUST be present under `files/` with the stated size and hash, and `files/` MUST hold nothing else.
+- `history.json` holds every version record, whether or not the bundle carries that version's files. The last one MUST be the version in `manifest.json`, and `manifest.updated` MUST equal its `created`.
 - A page's entry, at `files/index.html`, opens in a browser straight from the unpacked bundle.
+
+### Earlier versions
+
+A folder `versions/<identifier>/` holds the files of one earlier version, laid out as they are under `files/`. The exported version is not repeated there. A bundle MAY carry some earlier versions and not others.
+
+The bundle records no sizes or hashes for these files. Whoever imports them works those out, and the media types, for itself.
+
+### The zip file
+
+- Entry names are UTF-8 and use `/` as the separator.
+- Entries are stored or compressed with Deflate.
+- A bundle MUST NOT contain encrypted entries, or two entries with the same name.
 
 ## Reading a bundle safely
 
-Whoever unpacks a bundle MUST reject paths that break the rules in [Files](/specification/0.1/artifact#files), MUST enforce limits on the unpacked size and number of files, and MUST check each file's hash.
+Whoever unpacks a bundle MUST:
+
+- Reject paths that break the rules in [Files](/specification/0.1/artifact#files), and version identifiers that break the rules in [Versions](/specification/0.1/artifact#versions).
+- Enforce its own limits on the unpacked size and the number of files. A home uses the limits in its [home metadata](/specification/0.1/addressing#home-metadata). The sizes a zip file declares can be false, so the limits apply to what actually comes out.
+- Check each file's size and hash against `manifest.json`.
+- Treat every entry as a plain file. It MUST ignore folder entries and MUST NOT create links.
+- Work out each file's media type itself, and not rely on `type` in `manifest.json` to decide how a file is served.
 
 ## Moving to a new home
 
 Importing a bundle creates a new artifact with a new `id` at the new home.
 
 - The new home MUST keep the imported history and MUST set `origin` to the `id` and `version` the bundle was exported from.
+- The new home did not see the imported versions being made. It MUST set `author.agent.verified` to false on every imported record, because it has not established those identities itself. Every version up to and including `origin.version` is imported, and an interface SHOULD show that.
+- The current version of the new artifact is the last imported version, with its identifier and time. Importing does not add a version.
 - The new home MUST NOT reuse a version identifier from the imported history for a new version.
+- A version whose files were not in the bundle stays in the history. A request for its files is `not_found`.
 - Access does not travel with a bundle. The person who imports it becomes the owner.
 - The old home MAY set `moved_to` on the old artifact. If it does, it SHOULD make the old artifact read-only and send people who open the old link to the new one.
 
 Anyone who can export an artifact can take a full copy elsewhere. An owner who does not want that turns export off for viewers.
+
+### Fetching the bundle
+
+`artifact_import` gives the new home an address, and the home fetches the bundle from it. A caller could name an address that only the home can reach, such as a service on its own network. So a home:
+
+- MUST decide which addresses it will fetch from, and MUST NOT fetch from a loopback, private or link-local address unless its operator has allowed that address.
+- MUST apply the same rule to every redirect, or refuse redirects.
+- MUST limit the size of what it downloads and the time it waits.
+
+Version 0.1 has no way to import a bundle that the user holds only as a file. See [Open questions](/specification/0.1/open-questions).

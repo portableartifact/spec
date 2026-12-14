@@ -8,7 +8,7 @@
   "required": ["spec", "id", "title", "kind", "version", "updated", "home", "entry", "files"],
   "properties": {
     "spec": { "const": "0.1" },
-    "id": { "type": "string", "pattern": "^https://[^\\s]+$" },
+    "id": { "$ref": "#/$defs/address" },
     "title": { "type": "string", "minLength": 1, "maxLength": 200 },
     "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
     "version": { "$ref": "#/$defs/versionId" },
@@ -18,7 +18,7 @@
       "required": ["name", "mcp"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
-        "mcp": { "type": "string", "pattern": "^https://[^\\s]+$" }
+        "mcp": { "$ref": "#/$defs/address" }
       }
     },
     "entry": { "$ref": "#/$defs/path" },
@@ -50,17 +50,28 @@
       }
     },
     "origin": {
-      "type": ["object", "null"],
+      "type": "object",
       "required": ["id", "version"],
       "properties": {
-        "id": { "type": "string", "pattern": "^https://[^\\s]+$" },
+        "id": { "$ref": "#/$defs/address" },
         "version": { "$ref": "#/$defs/versionId" }
       }
     },
-    "moved_to": { "type": "string", "pattern": "^https://[^\\s]+$" }
+    "moved_to": { "$ref": "#/$defs/address" }
   },
   "$defs": {
-    "versionId": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
-    "path": { "type": "string", "minLength": 1, "maxLength": 255, "pattern": "^[^/\\\\][^\\\\]*$" }
+    "address": {
+      "description": "An https URL. For development on one computer, http with the host localhost, 127.0.0.1 or [::1] is also allowed.",
+      "type": "string",
+      "pattern": "^(https://[^\\s]+|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?(/[^\\s]*)?)$"
+    },
+    "versionId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
+    "path": {
+      "description": "A relative path with / separators: no leading or trailing /, no backslash or null byte, no empty, \".\" or \"..\" segment. The limit of 255 is in bytes of UTF-8, which a schema cannot express.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^(?!/)(?![\\s\\S]*//)(?![\\s\\S]*/$)(?!([\\s\\S]*/)?\\.{1,2}(/|$))[^\\\\\\u0000]+$"
+    }
   }
 }

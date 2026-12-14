@@ -25,6 +25,14 @@ If you get a descriptor back, the link is an artifact. `home.mcp` is the endpoin
 <link rel="alternate" type="application/vnd.portable-artifact+json" href="…">
 ```
 
+A link to a private artifact gives you neither, because a home answers a caller who is not signed in as if the artifact did not exist. So if you get no descriptor, ask the link's origin whether it is a home:
+
+```bash
+curl https://artifacts.example.com/.well-known/portable-artifact
+```
+
+If home metadata comes back, its `mcp` field is the endpoint. Connect as the next step describes, then call `artifact_describe` with the link. See [Finding the home from a link](/specification/0.1/addressing#finding-the-home-from-a-link).
+
 </Step>
 
 <Step title="Ask the user before you connect">

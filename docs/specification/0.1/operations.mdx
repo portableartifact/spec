@@ -18,7 +18,15 @@ A home exposes an MCP server, over the Streamable HTTP transport, at the URL in 
 
 A home MUST set the MCP annotation `readOnlyHint: true` on every tool marked "no" above, so that clients do not ask the user to confirm a read.
 
-Every tool returns its result as MCP structured content.
+The tools do not depend on MCP sessions. A home SHOULD serve a client that speaks any revision of MCP which has the Streamable HTTP transport.
+
+## Results
+
+Every tool returns its result twice in the same MCP tool result: as structured content, and as one text content block that holds the same JSON. Some clients pass only the text of a result to the model, so a home that returned structured content alone would show those models nothing.
+
+Version 0.1 defines no MCP output schemas. A home that declares one for a tool MUST make sure it also admits the [error](#errors) body.
+
+A home MUST ignore arguments it does not know.
 
 ## `artifact_describe`
 
@@ -28,7 +36,24 @@ Input: `id`, and optionally `version` (default: the current version). Result: th
 
 Input: `id`, optionally `version`, and optionally `paths` (default: all files).
 
-Result: the descriptor, plus `contents`, one item per file requested. A text file is returned as `{ "path", "text" }`. Any other file is returned as `{ "path", "url", "expires" }`, where `url` is a short-lived download link.
+Result: the fields of the descriptor, with `contents` beside them. `contents` has one item per file requested. A text file is returned as `{ "path", "text" }`. Any other file is returned as `{ "path", "url", "expires" }`, where `url` is a short-lived download link and `expires` is the time it stops working.
+
+A file is a **text file** if its media type is `text/*`, `application/json`, `application/xml` or `image/svg+xml`, or ends in `+json` or `+xml`, and its bytes are valid UTF-8.
+
+A path in `paths` that the version does not have is `not_found`.
+
+```json
+{
+  "spec": "0.1",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "version": "v3",
+  "…": "the rest of the descriptor",
+  "contents": [
+    { "path": "index.html", "text": "<!doctype html>…" },
+    { "path": "logo.png", "url": "https://files.example.com/…", "expires": "2026-12-08T08:25:03Z" }
+  ]
+}
+```
 
 ## `artifact_edit`
 
@@ -40,22 +65,31 @@ Input:
 | `base_version` | yes | The version the client read before making its changes. |
 | `message` | yes | One line saying what changed, at most 200 characters. |
 | `changes` | yes | One or more changes, applied in order. |
-| `agent` | no | `provider`, `client` and optionally `model`, as the client describes itself. |
+| `agent` | no | `provider`, `client` and optionally `model`, as the client describes itself. A home ignores `verified` here. See [Who made a change](/specification/0.1/access#who-made-a-change). |
 
 Each change is one of:
 
 | `op` | Fields | Effect |
 |---|---|---|
-| `write` | `path`, `content`, optional `encoding` (`utf8` or `base64`) | Creates or replaces a whole file. |
+| `write` | `path`, `content`, optional `encoding` (`utf8`, the default, or `base64`) | Creates or replaces a whole file. The file holds exactly the bytes sent. |
 | `replace` | `path`, `old_text`, `new_text` | Replaces text in a file. `old_text` MUST occur exactly once in the file as it stands when this change is applied. |
 | `delete` | `path` | Removes a file. |
 
 Rules:
 
-- If `base_version` is not the current version, the home MUST reject the edit with `conflict` and change nothing. See [Conflicts](/specification/0.1/conflicts).
-- The edit is atomic. If any change cannot be applied, the home MUST reject the whole edit with `invalid_edit` and change nothing.
-- An edit MUST NOT delete the entry file, and MUST leave at least one file changed.
+- A caller who may not edit the artifact gets `forbidden`, whatever else is wrong with the call.
+- If `base_version` is not the current version, the home MUST reject the edit with `conflict` and change nothing. This includes a `base_version` that the artifact never had. See [Conflicts](/specification/0.1/conflicts).
+- The edit is atomic. If any change cannot be applied, the home MUST reject the whole edit with `invalid_edit`, naming the change in `change_index`, and change nothing.
+- A home MUST reject, with `invalid_edit`, a `delete` of the entry file, even if a later change in the same edit writes it again.
+- A home MUST reject, with `invalid_edit`, an edit that leaves every file as it was in `base_version`. No one change is at fault, so there is no `change_index`.
 - A client SHOULD prefer `replace` to `write` for a small change. It sends less, and it fails safely if the file is not what the client expected.
+
+How `replace` matches:
+
+- It works on any file whose bytes are valid UTF-8. On any other file it is `invalid_edit`.
+- The match is exact. Neither the home nor the client changes line endings, case or Unicode form, and a byte-order mark at the start of the file is kept.
+- `old_text` MUST NOT be empty.
+- Every place where `old_text` starts counts as an occurrence, so `aa` occurs twice in `aaa`.
 
 Result: the descriptor of the new version.
 
@@ -77,29 +111,51 @@ Result: the descriptor of the new version.
 
 Input: `id`, optionally `limit` and `before` (a version identifier). Result: `versions`, an array of version records, newest first, and `next` if there are more.
 
+- `before` returns only versions older than the one named. A `before` that the artifact does not have is `not_found`.
+- `next` is a version identifier. A client passes it as `before` to get the versions that follow.
+- `limit` is the most records to return. A home chooses its own default and MAY return fewer than asked.
+
 ## `artifact_export`
 
-Input: `id`, and optionally `versions`: `current` (default) or `all`. Result: `{ "url", "expires", "size", "sha256" }` for a bundle. See [The bundle](/specification/0.1/bundle).
+Input: `id`, and optionally `versions`: `current` (default) or `all`. Result: `{ "url", "expires", "size", "sha256" }` for a bundle: a short-lived download link, the time it stops working, and the size and hash of the zip file. See [The bundle](/specification/0.1/bundle).
+
+The bundle always holds the current version. With `all`, it also holds the files of every earlier version the home has.
+
+A caller who may not export gets `forbidden`. `access.export` in the descriptor says in advance which it will be.
 
 ## `artifact_create`, `artifact_import`, `artifact_list`
 
-- `artifact_create`. Input: `title`, `kind`, `files` (as `write` changes), and optionally `message` and `agent`. Result: the descriptor.
-- `artifact_import`. Input: `bundle_url`. Result: the descriptor of the new artifact. See [Moving to a new home](/specification/0.1/bundle#moving-to-a-new-home).
-- `artifact_list`. Input: optionally `query` and `cursor`. Result: `items` (each with `id`, `title`, `kind`, `updated` and `access`) and `next` if there are more.
+- `artifact_create`. Input: `title`, `kind`, `files` (as `write` changes, where `op` may be left out), and optionally `message` and `agent`. Result: the descriptor. The files MUST include the entry file of the kind. The caller becomes the owner. If `message` is left out, the home writes one.
+- `artifact_import`. Input: `bundle_url`. Result: the descriptor of the new artifact. The home fetches the bundle itself, under the rules in [Moving to a new home](/specification/0.1/bundle#moving-to-a-new-home). If the home will not fetch from that address, the error is `unsupported`. If the bundle cannot be fetched or fails its checks, it is `invalid_request`.
+- `artifact_list`. Input: optionally `query` and `cursor`. Result: `items` (each with `id`, `title`, `kind`, `updated` and `access`), most recently changed first, and `next` if there are more. `query` narrows the list to artifacts whose title contains it, without regard to case. A home MAY match more than the title. `next` is a string that means something only to the home. A client passes it back as `cursor`.
+
+Who may create or import artifacts is for the home to decide. A caller who may not gets `forbidden`.
 
 ## Errors
 
-A failed call returns an MCP tool result with `isError: true` and this content:
+A failed call returns an MCP tool result with `isError: true` and this body, as structured content and as text like any other [result](#results):
 
 ```json
 { "error": { "code": "conflict", "message": "The artifact changed since v2.", "current_version": "v3" } }
 ```
+
+`message` is for people and for the model. It SHOULD say what to do next.
 
 | Code | Meaning |
 |---|---|
 | `not_found` | No such artifact or version, or the caller may not see it. |
 | `forbidden` | The caller can see the artifact but may not do this. |
 | `conflict` | `base_version` is not the current version. Includes `current_version`. |
-| `invalid_edit` | A change could not be applied. Includes `change_index`. |
-| `too_large` | A limit in the home metadata was exceeded. |
+| `invalid_edit` | A change could not be applied, or the edit as a whole is not allowed. Includes `change_index`, counted from 0, when one change is at fault. |
+| `invalid_request` | An argument is missing or malformed, or a bundle could not be fetched or failed its checks. |
+| `too_large` | A limit in the home metadata was exceeded. Includes `change_index` when one change is at fault. |
 | `unsupported` | The kind, version of this spec, or operation is not supported. |
+
+A home checks, in this order: that the caller may see the artifact (`not_found`), that the caller may do this (`forbidden`), that the arguments are well formed (`invalid_request`), and then the rest.
+
+A client MUST treat a code it does not know as a failure, and MUST NOT send the same call again unchanged.
+
+Two kinds of failure are not tool results:
+
+- **A fault in the home.** The home answers with a JSON-RPC error, as MCP defines, and reveals nothing about its workings.
+- **A rate limit.** The home answers the HTTP request with status `429` and a `Retry-After` header.

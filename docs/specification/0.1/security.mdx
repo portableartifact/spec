@@ -14,7 +14,8 @@ An artifact can be edited by many people and assistants, so its text can contain
 ## The home
 
 - A home MUST validate every path, size and media type, and MUST never serve artifact files from the origin of its own application.
-- A home MUST apply rate limits and size limits, and MUST treat an imported bundle as hostile input.
+- A home MUST apply rate limits and size limits, and MUST treat an imported bundle as hostile input. See [Reading a bundle safely](/specification/0.1/bundle#reading-a-bundle-safely).
+- A home MUST restrict the addresses it fetches bundles from. See [Fetching the bundle](/specification/0.1/bundle#fetching-the-bundle).
 - A home SHOULD let an owner see which clients have been given access, and withdraw it.
 
 ## The client
@@ -30,3 +31,5 @@ A home learns which assistant each person uses, and when. A person who can see a
 ## Labels are not proof
 
 `author.agent` with `verified: false` is only what a client said about itself. Interfaces SHOULD show verified and unverified labels differently.
+
+The author names in an imported history are what another home recorded. The new home keeps them but cannot vouch for them. See [Moving to a new home](/specification/0.1/bundle#moving-to-a-new-home).

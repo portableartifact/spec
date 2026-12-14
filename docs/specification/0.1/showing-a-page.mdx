@@ -6,7 +6,10 @@ description: "The sandbox rules for displaying an artifact."
 Whoever shows a page to a person, whether the home or a client, MUST:
 
 - Show it in a sandboxed frame on an origin separate from their own application, so that the page cannot reach the user's session, cookies or data.
+- Keep artifacts apart from each other, so that one page cannot read another artifact's files or stored data. Either give each artifact an origin of its own, or use a sandbox that gives each page an origin of its own, which is what a frame's `sandbox` attribute does when `allow-same-origin` is left out.
 - Apply a content security policy that allows the page its own files and inline code, and blocks every other network request.
 - Stop the page from navigating the surrounding window, opening pop-ups or submitting forms elsewhere without an action by the user.
+
+A page in a sandbox without `allow-same-origin` has no origin in common with its own files, so its requests for them count as cross-origin. Whoever shows the page MUST make those requests succeed, for example by serving the artifact's files with `Access-Control-Allow-Origin`.
 
 These are the same protections MCP Apps hosts apply to interactive interfaces. A home MAY also offer an artifact as an MCP Apps resource, so that a client which supports MCP Apps can show it inside the conversation.

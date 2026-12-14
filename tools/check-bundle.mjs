@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Portable Artifact contributors
 //
-// Checks an unpacked Portable Artifact bundle against spec v0.1 (section 8).
+// Checks an unpacked Portable Artifact bundle against spec v0.1 ("The bundle").
 // No dependencies. Needs Node.js 18 or later.
 //
 //   node tools/check-bundle.mjs examples/quarterly-report
@@ -92,7 +92,7 @@ function isTime(text) {
   return typeof text === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(text) && !Number.isNaN(Date.parse(text));
 }
 
-// Section 3.1: path rules.
+// "The artifact", Files: path rules.
 function pathProblem(path) {
   if (typeof path !== 'string' || path.length === 0) return 'is empty';
   if (Buffer.byteLength(path, 'utf8') > 255) return 'is longer than 255 bytes';
@@ -101,6 +101,9 @@ function pathProblem(path) {
   if (path.split('/').some(part => part === '' || part === '.' || part === '..')) return 'has an empty, "." or ".." segment';
   return null;
 }
+
+// "Addressing", Addresses for development: http on a loopback host.
+const isLoopbackAddress = text => typeof text === 'string' && /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(text);
 
 function listFiles(base, prefix = '') {
   const out = [];
@@ -135,6 +138,11 @@ if (manifest) {
     if (problem) { fail(`file path "${file.path}" ${problem}`); continue; }
     const folded = file.path.toLowerCase();
     if (seen.has(folded)) fail(`paths "${seen.get(folded)}" and "${file.path}" differ only by case or are duplicates`);
+    for (const [otherFolded, other] of seen) {
+      if (otherFolded.startsWith(folded + '/') || folded.startsWith(otherFolded + '/')) {
+        fail(`paths "${other}" and "${file.path}" need the same name to be both a file and a folder`);
+      }
+    }
     seen.set(folded, file.path);
 
     const onDisk = join(dir, 'files', file.path);
@@ -163,8 +171,9 @@ if (history) {
   const versions = Array.isArray(history.versions) ? history.versions : [];
   const ids = new Set();
   versions.forEach((record, i) => {
-    if (ids.has(record.version)) fail(`history: version "${record.version}" appears twice`);
-    ids.add(record.version);
+    const foldedId = String(record.version).toLowerCase();
+    if (ids.has(foldedId)) fail(`history: version "${record.version}" appears twice, or differs from another only by case`);
+    ids.add(foldedId);
     const expectedParent = i === 0 ? null : versions[i - 1].version;
     if (record.parent !== expectedParent) {
       fail(`history: version "${record.version}" has parent ${JSON.stringify(record.parent)}, expected ${JSON.stringify(expectedParent)}`);
@@ -180,6 +189,10 @@ if (history) {
     if (last.version !== manifest.version) fail(`the last version in history is "${last.version}", but the manifest describes "${manifest.version}"`);
     if (last.created !== manifest.updated) fail('manifest.updated does not match the last version\'s "created" time');
   }
+}
+
+if (!errors.length && manifest && [manifest.id, manifest.home && manifest.home.mcp].some(isLoopbackAddress)) {
+  console.warn('Note: this bundle comes from a home on a loopback address, which is for development only.');
 }
 
 if (errors.length) {

@@ -81,7 +81,7 @@ This walkthrough follows one edit. Ben uses assistant B. Asha has sent him a lin
 <Steps>
 <Step title="Recognise the link">
 
-The client requests the link and asks for a descriptor instead of a web page. The response tells it this is an artifact, and where the home's MCP endpoint is.
+The client requests the link and asks for a descriptor instead of a web page. The response tells it this is an artifact, and where the home's MCP endpoint is. For a private artifact the home gives no descriptor to a caller who is not signed in, so the client asks the link's origin for its home metadata instead, and learns the endpoint from that.
 
 <CodeGroup>
 
@@ -127,6 +127,8 @@ Before it connects to a home for the first time, the client asks Ben, naming the
 <Step title="Read the artifact">
 
 The client calls `artifact_read`. It gets the files, including the context file, and notes the version it read.
+
+The responses on this page show a result's structured content. A home also returns the same JSON as text, for clients that pass only text to the model.
 
 <CodeGroup>
 

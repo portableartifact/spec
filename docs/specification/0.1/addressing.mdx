@@ -9,6 +9,11 @@ An artifact's `id` is an `https` URL on its home. It is the link people share.
 
 - The `id` MUST stay valid for as long as the artifact exists. A home MUST NOT reuse an `id` for a different artifact.
 - A home MUST NOT put a secret that grants access in the `id` of an artifact that is not public.
+- A client MUST send an `id` to a home exactly as the home gave it.
+
+### Addresses for development
+
+A home that is being developed and runs on one computer MAY use `http` in place of `https` in its addresses, with the host `localhost`, `127.0.0.1` or `[::1]`. This applies to `id`, `home.mcp`, `origin.id` and `moved_to`. Such an address works only on that computer, so it is for development and testing, never for artifacts that are shared. A client MUST NOT accept `http` for any other host.
 
 ## Opening the address
 
@@ -16,8 +21,10 @@ A request to the `id` returns what the caller asks for:
 
 | `Accept` header | Response |
 |---|---|
-| `text/html` (a browser) | A page for people, which shows the artifact or asks them to sign in. |
-| `application/vnd.portable-artifact+json` | The descriptor of the current version. |
+| Names `application/vnd.portable-artifact+json` | The descriptor of the current version, with that media type. |
+| Anything else, such as `text/html` from a browser, or `*/*` | A page for people, which shows the artifact or asks them to sign in. |
+
+Both responses MUST carry `Vary: Accept`, because one address has two forms. The address always describes the current version. Earlier versions are reached with [`artifact_describe`](/specification/0.1/operations#artifact_describe).
 
 The HTML page MUST include a link to the descriptor, so that a client given only a pasted link can recognise it:
 
@@ -26,7 +33,19 @@ The HTML page MUST include a link to the descriptor, so that a client given only
       href="https://artifacts.example.com/a/7f3c9e21">
 ```
 
-A home MUST give the same response for an artifact that does not exist and one the caller may not see, so that it does not reveal which private artifacts exist.
+A home MUST give the same response for an artifact that does not exist and one the caller may not see, so that it does not reveal which private artifacts exist. This holds for both forms:
+
+- **The descriptor.** A caller who may not see the artifact gets status `404`, whether or not it exists. A home MAY accept, on this request, the access token it issued for its MCP endpoint, sent as `Authorization: Bearer`. Without one, only the descriptor of a public artifact is returned.
+- **The page.** A person who is not signed in, or may not see the artifact, gets a page that is the same for every address under which the home keeps artifacts. That page MAY ask them to sign in.
+
+## Finding the home from a link
+
+A client that is given a link does not know whether it is an artifact. It finds out in two steps:
+
+1. It requests the link, asking for the descriptor. If a descriptor comes back, the link is an artifact and `home.mcp` is the endpoint to connect to.
+2. Otherwise, it requests `/.well-known/portable-artifact` on the link's origin. If [home metadata](#home-metadata) comes back, the origin is a home, and the link may be an artifact that the client cannot see until its user has signed in. The client asks the user whether to connect to that home, as [The client](/specification/0.1/security#the-client) requires, and then calls `artifact_describe` with the link as the `id`.
+
+The second step is what makes a link to a private artifact work. The first cannot, because a home answers a caller who is not signed in as if the artifact did not exist.
 
 The media type is provisional and is not registered.
 
@@ -43,3 +62,5 @@ A home MUST serve a JSON document at `/.well-known/portable-artifact` on the ori
   "limits": { "max_files": 200, "max_file_bytes": 10485760, "max_artifact_bytes": 52428800 }
 }
 ```
+
+`limits` holds the three limits shown, which a home MUST enforce. A home MAY add limits of its own under other names, and a client MUST ignore names it does not know. This document is public: a home MUST serve it to a caller who is not signed in.

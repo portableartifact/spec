@@ -35,13 +35,14 @@ FAILED: 2 problem(s) in my-bundle
 |---|---|
 | The manifest | Matches the descriptor schema. Has no `access` field. Its time is a valid UTC time. |
 | Files | Every listed file is present, with the stated size and hash. No file is present without being listed. |
-| Paths | No path starts with `/`, contains a backslash, or has a `.` or `..` segment. No two paths differ only by case. |
+| Paths | No path starts or ends with `/`, contains a backslash, or has an empty, `.` or `..` segment. No two paths differ only by case, and no name is both a file and a folder. |
 | The entry | The entry and the context file are in the file list. A page's entry is `index.html`. |
-| History | Matches the history schema. Versions form a single line, oldest first, with no repeats. |
+| History | Matches the history schema. Versions form a single line, oldest first, with no repeats, and no two identifiers differ only by case. |
 | Agreement | The last version in the history is the one the manifest describes. |
 
 ## Limits
 
+- It accepts `http` addresses on `localhost`, which the specification allows for development, and prints a note when it sees one.
 - It checks an unpacked folder. It does not unzip, so it cannot catch a zip built to expand to an enormous size.
 - It does not check that a page meets the rules for a portable page, such as loading nothing from other sites.
 - It is not a conformance test for a home or a client. A test suite is on the [roadmap](/community/roadmap).

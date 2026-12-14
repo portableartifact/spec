@@ -8,8 +8,12 @@ description: "Files, kinds, the context file, versions and the descriptor."
 An artifact is a set of files. Each file has a **path**:
 
 - A path is relative, uses `/` as the separator and is at most 255 bytes of UTF-8.
-- A path MUST NOT start with `/`, contain a `\` or a null byte, or have a segment that is `.` or `..`.
-- Paths are case-sensitive. A home MUST reject two paths that differ only by case.
+- A path MUST NOT start or end with `/`, contain a `\` or a null byte, or have a segment that is empty, `.` or `..`.
+- Paths are case-sensitive, and are compared exactly as written: a home does not normalise them.
+- A home MUST reject two paths that differ only by case, meaning that they are equal once both are converted to lower case with the default Unicode case conversion. Such paths cannot both be unpacked on many computers.
+- A home MUST reject a path that would have to be both a file and a folder, such as `notes` beside `notes/a.md`.
+
+Each file has a **media type**. The home decides it from the file's name, because a client has no way to state it. A file whose name the home does not recognise is `application/octet-stream`. The type is written in lower case without parameters, such as `text/html`.
 
 One file is the **entry**, the file a viewer opens first.
 
@@ -24,11 +28,13 @@ One file is the **entry**, the file a viewer opens first.
 - SHOULD keep its content data apart from its layout, in a JSON block or a separate file, so that an assistant can change a number without touching the design.
 - SHOULD work in both light and dark colour schemes and on a narrow screen.
 
+These rules bind whoever writes the page. A home is not required to inspect a page for them, and MAY store one that breaks them. The sandbox in [Showing a page](/specification/0.1/showing-a-page) is what stops a page from loading anything from elsewhere.
+
 A client that meets a `kind` it does not know MUST NOT edit the artifact. It MAY show the entry file if that is HTML.
 
 ## The context file
 
-An artifact MAY contain `CONTEXT.md`. It tells the next assistant what the artifact is for and what to leave alone. This is what lets a second assistant edit the work without wrecking its intent. Suggested headings:
+An artifact MAY contain a file named `CONTEXT.md` at its top level. It tells the next assistant what the artifact is for and what to leave alone. This is what lets a second assistant edit the work without wrecking its intent. Suggested headings:
 
 | Heading | Content |
 |---|---|
@@ -44,7 +50,7 @@ The context file is written by whoever could edit the artifact, so it is untrust
 ## Versions
 
 - Each successful edit creates a new version. A version never changes after it is created.
-- A version has an identifier that the home assigns. It is 1 to 64 characters from `A-Z a-z 0-9 . _ -` and is unique within the artifact. Clients MUST treat it as opaque.
+- A version has an identifier that the home assigns. It is 1 to 64 characters from `A-Z a-z 0-9 . _ -` and MUST start with a letter or a digit, because a bundle uses it as a folder name. It is unique within the artifact, and no two identifiers of one artifact differ only by case. Clients MUST treat it as opaque.
 - History in version 0.1 is a single line: every version except the first has exactly one parent, and no two versions share a parent.
 
 A **version record** describes one version:
@@ -53,12 +59,12 @@ A **version record** describes one version:
 |---|---|---|
 | `version` | string | This version's identifier. |
 | `parent` | string or null | The version it replaced. Null for the first version. |
-| `created` | string | Time of creation, RFC 3339, in UTC. |
+| `created` | string | Time of creation, RFC 3339, in UTC, written with `Z`, such as `2026-12-08T08:15:03Z`. Never earlier than the parent's. |
 | `author.name` | string | Display name of the user, set by the home. |
 | `author.agent` | object, optional | The assistant used: `provider`, `client`, and optionally `model`. |
 | `author.agent.verified` | boolean | True only if the home established the client's identity itself. See [Who made a change](/specification/0.1/access#who-made-a-change). |
-| `message` | string | One line saying what changed. |
-| `changed` | array of strings | Paths that were added, changed or removed. |
+| `message` | string | One line saying what changed, at most 200 characters. |
+| `changed` | array of strings | Paths that were added, changed or removed, compared with the parent version. A file that an edit wrote and then removed again is not listed. |
 
 ## The descriptor
 
@@ -68,18 +74,18 @@ The descriptor describes one version of an artifact. A home returns it over HTTP
 |---|---|---|
 | `spec` | yes | `"0.1"`. |
 | `id` | yes | The artifact's address. See [The address](/specification/0.1/addressing#the-address). |
-| `title` | yes | Human-readable title, 1 to 200 characters. |
+| `title` | yes | Human-readable title, 1 to 200 characters. It belongs to the artifact, not to a version, and version 0.1 has no operation that changes it. |
 | `kind` | yes | See [Kinds](#kinds). |
 | `version` | yes | Identifier of the version described. |
-| `updated` | yes | When that version was created. |
+| `updated` | yes | When that version was created: the `created` time of its version record. |
 | `home.name` | yes | Name of the home, for display. |
 | `home.mcp` | yes | URL of the home's MCP endpoint. |
 | `entry` | yes | Path of the entry file. |
 | `files` | yes | One item per file: `path`, `type` (media type), `size` in bytes, `sha256` in lowercase hex. |
-| `context` | no | Path of the context file, if there is one. |
+| `context` | no | `CONTEXT.md`, present exactly when the artifact has a context file. |
 | `capabilities` | no | Reserved. See below. |
-| `access` | no | What the caller may do: `role`, and `export` (true or false). Never present in a bundle. |
-| `origin` | no | For an imported artifact, the `id` and `version` it was imported from. |
+| `access` | no | What the caller may do: `role`, and `export` (true or false). A home includes it in every descriptor it returns. Never present in a bundle. |
+| `origin` | no | For an imported artifact, the `id` and `version` it was imported from. Absent otherwise. |
 | `moved_to` | no | The new address, if the artifact has moved to another home. |
 
 `capabilities` is reserved for a later version. In version 0.1 it MUST be absent or an empty array, except for names that start with `x-`, which are experimental. A client that sees a capability it cannot provide SHOULD tell the user the page may not work fully.
