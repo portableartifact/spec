@@ -6,7 +6,7 @@ description: "Three people, three assistants, one artifact."
 1. Asha asks assistant A for a Q3 revenue report. Assistant A is also a home. It creates the artifact as `v1` at `https://artifacts.example.com/a/7f3c9e21`.
 2. Asha invites Ben as an editor and sends him the link.
 3. Ben pastes the link into assistant B and says "update these to the final Q3 numbers".
-4. Assistant B requests the link and asks for a descriptor. The report is private and Ben has not signed in, so the home answers as it would for an address it does not have. Assistant B then requests the home metadata from the link's origin, learns that the origin is a home called Example Artifacts, and asks Ben whether to connect to it. Ben agrees and signs in there.
+4. Assistant B requests the home metadata from the link's origin and learns that the origin is a home called Example Artifacts. It asks the link for a descriptor, but the report is private and Ben has not signed in, so the home answers as it would for an address it does not have. Assistant B asks Ben whether to connect to the home at `artifacts.example.com`. Ben agrees and signs in there.
 5. Assistant B calls `artifact_read`. It gets `v1`, the page and the context file. The context file says all numbers live in one JSON block.
 6. Assistant B calls `artifact_edit` with `base_version: "v1"` and one `replace` change to that block.
 7. The home saves `v2`, with author "Ben O." and assistant "ChatGPT".

@@ -18,7 +18,8 @@ report.artifact.zip
 
 - Every file listed in `manifest.json` MUST be present under `files/` with the stated size and hash, and `files/` MUST hold nothing else.
 - `history.json` holds every version record, whether or not the bundle carries that version's files. The last one MUST be the version in `manifest.json`, and `manifest.updated` MUST equal its `created`.
-- A page's entry, at `files/index.html`, opens in a browser straight from the unpacked bundle.
+- A bundle holds nothing but `manifest.json`, `history.json`, `files/` and `versions/`.
+- A page's entry, at `files/index.html`, opens in a browser straight from the unpacked bundle. A page opened this way has none of the protections in [Showing a page](/specification/0.1/showing-a-page). A person SHOULD open only a bundle they trust this way, and a tool that opens a bundle for a person MUST apply those protections.
 
 ### Earlier versions
 
@@ -36,8 +37,11 @@ The bundle records no sizes or hashes for these files. Whoever imports them work
 
 Whoever unpacks a bundle MUST:
 
+- Reject a bundle that has an encrypted entry, two entries whose names are equal or differ only by case, or an entry that is not `manifest.json`, `history.json`, a file under `files/`, or a file under `versions/<identifier>/` for an earlier version in `history.json`.
+- Check each whole entry name before it writes anything, and never write outside the folder it unpacks into.
 - Reject paths that break the rules in [Files](/specification/0.1/artifact#files), and version identifiers that break the rules in [Versions](/specification/0.1/artifact#versions).
 - Enforce its own limits on the unpacked size and the number of files. A home uses the limits in its [home metadata](/specification/0.1/addressing#home-metadata). The sizes a zip file declares can be false, so the limits apply to what actually comes out.
+- Limit the bundle as a whole as well as each version: the size of `manifest.json` and `history.json`, the number of version records, and everything under `versions/` together.
 - Check each file's size and hash against `manifest.json`.
 - Treat every entry as a plain file. It MUST ignore folder entries and MUST NOT create links.
 - Work out each file's media type itself, and not rely on `type` in `manifest.json` to decide how a file is served.
@@ -47,21 +51,26 @@ Whoever unpacks a bundle MUST:
 Importing a bundle creates a new artifact with a new `id` at the new home.
 
 - The new home MUST keep the imported history and MUST set `origin` to the `id` and `version` the bundle was exported from.
+- The new home takes only the title, kind, files and history from a bundle. It MUST NOT copy `home`, `moved_to`, `capabilities` or any field it does not know.
 - The new home did not see the imported versions being made. It MUST set `author.agent.verified` to false on every imported record, because it has not established those identities itself. Every version up to and including `origin.version` is imported, and an interface SHOULD show that.
 - The current version of the new artifact is the last imported version, with its identifier and time. Importing does not add a version.
 - The new home MUST NOT reuse a version identifier from the imported history for a new version.
 - A version whose files were not in the bundle stays in the history. A request for its files is `not_found`.
 - Access does not travel with a bundle. The person who imports it becomes the owner.
-- The old home MAY set `moved_to` on the old artifact. If it does, it SHOULD make the old artifact read-only and send people who open the old link to the new one.
+- The old home MAY set `moved_to` on the old artifact, and MUST do so only at the owner's request. If it does, it SHOULD make the old artifact read-only and send people who open the old link to the new one. It MUST send on only a person who may see the old artifact. Everyone else gets the response for an address the home does not have.
+- A client that finds `moved_to` MUST treat it as a new link. It finds the home as for [any link](/specification/0.1/addressing#finding-the-home-from-a-link), asks its user before it connects, and sends nothing it was given by the old home.
+- `origin` is where the bundle said it came from. The new home cannot check that, and MUST NOT present it as confirmed.
 
 Anyone who can export an artifact can take a full copy elsewhere. An owner who does not want that turns export off for viewers.
 
 ### Fetching the bundle
 
-`artifact_import` gives the new home an address, and the home fetches the bundle from it. A caller could name an address that only the home can reach, such as a service on its own network. So a home:
+`artifact_import` gives the new home an address, and the home fetches the bundle from it. `bundle_url` MUST be an address as [Addressing](/specification/0.1/addressing#the-address) defines one, and a home refuses any other. A caller could name an address that only the home can reach, such as a service on its own network. So a home:
 
-- MUST decide which addresses it will fetch from, and MUST NOT fetch from a loopback, private or link-local address unless its operator has allowed that address.
+- MUST decide which addresses it will fetch from, and MUST NOT fetch from a loopback, private or link-local address unless its operator has allowed that address. This is judged by the address a name resolves to at the time of the request, not by the name.
 - MUST apply the same rule to every redirect, or refuse redirects.
 - MUST limit the size of what it downloads and the time it waits.
+- MUST NOT send any credential with the request, its own or the user's.
+- MUST NOT say in its error what the request returned, beyond that the bundle could not be fetched.
 
 Version 0.1 has no way to import a bundle that the user holds only as a file. See [Open questions](/specification/0.1/open-questions).

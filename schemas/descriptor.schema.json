@@ -9,7 +9,7 @@
   "properties": {
     "spec": { "const": "0.1" },
     "id": { "$ref": "#/$defs/address" },
-    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$" },
     "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
     "version": { "$ref": "#/$defs/versionId" },
     "updated": { "type": "string", "format": "date-time" },
@@ -17,7 +17,7 @@
       "type": "object",
       "required": ["name", "mcp"],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$" },
         "mcp": { "$ref": "#/$defs/address" }
       }
     },
@@ -63,15 +63,15 @@
     "address": {
       "description": "An https URL. For development on one computer, http with the host localhost, 127.0.0.1 or [::1] is also allowed.",
       "type": "string",
-      "pattern": "^(https://[^\\s]+|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?(/[^\\s]*)?)$"
+      "pattern": "^(https://[^\\s/?#@]+([/?#][^\\s]*)?|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?(/[^\\s]*)?)$"
     },
     "versionId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
     "path": {
-      "description": "A relative path with / separators: no leading or trailing /, no backslash or null byte, no empty, \".\" or \"..\" segment. The limit of 255 is in bytes of UTF-8, which a schema cannot express.",
+      "description": "A relative path with / separators: no leading or trailing /, no backslash or null byte, no empty, \".\" or \"..\" segment, no control character or character that changes the direction of text. The limit of 255 is in bytes of UTF-8, which a schema cannot express.",
       "type": "string",
       "minLength": 1,
       "maxLength": 255,
-      "pattern": "^(?!/)(?![\\s\\S]*//)(?![\\s\\S]*/$)(?!([\\s\\S]*/)?\\.{1,2}(/|$))[^\\\\\\u0000]+$"
+      "pattern": "^(?!/)(?![\\s\\S]*//)(?![\\s\\S]*/$)(?!([\\s\\S]*/)?\\.{1,2}(/|$))[^\\\\\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028-\\u202E\\u2066-\\u2069]+$"
     }
   }
 }

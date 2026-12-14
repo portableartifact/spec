@@ -81,7 +81,7 @@ This walkthrough follows one edit. Ben uses assistant B. Asha has sent him a lin
 <Steps>
 <Step title="Recognise the link">
 
-The client requests the link and asks for a descriptor instead of a web page. The response tells it this is an artifact, and where the home's MCP endpoint is. For a private artifact the home gives no descriptor to a caller who is not signed in, so the client asks the link's origin for its home metadata instead, and learns the endpoint from that.
+The client asks the link's origin for its home metadata, which confirms that the origin is a home and gives the MCP endpoint. It can then request the link and ask for a descriptor instead of a web page, shown below. A home gives a descriptor only for a public artifact, so for a private one the home metadata alone tells the client where to connect.
 
 <CodeGroup>
 

@@ -13,6 +13,8 @@ An artifact is a set of files. Each file has a **path**:
 - A home MUST reject two paths that differ only by case, meaning that they are equal once both are converted to lower case with the default Unicode case conversion. Such paths cannot both be unpacked on many computers.
 - A home MUST reject a path that would have to be both a file and a folder, such as `notes` beside `notes/a.md`.
 
+A path, a title, a history message, an author's name and each field of `author.agent` are shown to people and read by assistants. They MUST NOT contain a control character, a line break, or a character that changes the direction of text. A home MUST reject them. An author's name is at most 200 characters, and `provider`, `client` and `model` are at most 100 each.
+
 Each file has a **media type**. The home decides it from the file's name, because a client has no way to state it. A file whose name the home does not recognise is `application/octet-stream`. The type is written in lower case without parameters, such as `text/html`.
 
 One file is the **entry**, the file a viewer opens first.
@@ -43,13 +45,14 @@ An artifact MAY contain a file named `CONTEXT.md` at its top level. It tells the
 | Rules | What must stay true, and what must not change. |
 | Data source | Where the numbers came from. |
 
-A client SHOULD read the context file before it edits, SHOULD follow it unless the user says otherwise, and SHOULD update it when it changes the artifact's structure.
+A client SHOULD read the context file before it edits, SHOULD keep to it while making the change its user asked for, and SHOULD update it when it changes the artifact's structure. The context file can limit how a change is made. It MUST NOT be a reason for a change the user did not ask for.
 
 The context file is written by whoever could edit the artifact, so it is untrusted. [Artifact content is untrusted](/specification/0.1/security#artifact-content-is-untrusted) limits what it can do.
 
 ## Versions
 
 - Each successful edit creates a new version. A version never changes after it is created.
+- A home MAY remove the files of an earlier version at the owner's request or to meet a legal duty, for example when a version holds a password that was pasted by mistake. The version record stays, and a request for the files is `not_found`.
 - A version has an identifier that the home assigns. It is 1 to 64 characters from `A-Z a-z 0-9 . _ -` and MUST start with a letter or a digit, because a bundle uses it as a folder name. It is unique within the artifact, and no two identifiers of one artifact differ only by case. Clients MUST treat it as opaque.
 - History in version 0.1 is a single line: every version except the first has exactly one parent, and no two versions share a parent.
 

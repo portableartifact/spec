@@ -12,20 +12,23 @@ A test suite will come with a later version. Until then, these lists define conf
 3. Serves home metadata ([Home metadata](/specification/0.1/addressing#home-metadata)).
 4. Provides the five required tools, with read-only tools marked, and returns results and errors in the forms given ([Operations](/specification/0.1/operations)).
 5. Rejects an edit whose `base_version` is not current, and applies each edit atomically ([`artifact_edit`](/specification/0.1/operations#artifact_edit)).
-6. Never changes a version once created ([Versions](/specification/0.1/artifact#versions)).
+6. Never changes a version once created, though it may remove an earlier version's files ([Versions](/specification/0.1/artifact#versions)).
 7. Lets an invited person in without a paid plan ([Guests](/specification/0.1/access#guests)).
 8. Sets the author itself and marks unverified assistant labels ([Who made a change](/specification/0.1/access#who-made-a-change)).
 9. Exports a bundle that passes the checks in [The bundle](/specification/0.1/bundle), and restricts where it fetches bundles from if it imports them ([Fetching the bundle](/specification/0.1/bundle#fetching-the-bundle)).
 10. Shows pages only in a sandbox on a separate origin, apart from each other ([Showing a page](/specification/0.1/showing-a-page)).
 
+11. Issues and accepts access tokens for its own MCP endpoint only, and makes download links short-lived and impossible to guess ([Signing in](/specification/0.1/access#signing-in), [Download links](/specification/0.1/operations#download-links)).
+
 A home whose addresses use `http` on a loopback host, as [Addresses for development](/specification/0.1/addressing#addresses-for-development) allows, meets item 1 for development only.
 
 **A conforming client:**
 
-1. Recognises an artifact from its link, including a private one ([Finding the home from a link](/specification/0.1/addressing#finding-the-home-from-a-link)).
+1. Recognises an artifact from its link, including a private one, and confirms the home from its metadata ([Finding the home from a link](/specification/0.1/addressing#finding-the-home-from-a-link)).
 2. Asks the user before it first connects to a home ([The client](/specification/0.1/security#the-client)).
 3. Sends `base_version` from what it actually read, and re-reads after a conflict ([Conflicts](/specification/0.1/conflicts)).
 4. Reads the context file before editing ([The context file](/specification/0.1/artifact#the-context-file)).
-5. Treats artifact content as data ([Artifact content is untrusted](/specification/0.1/security#artifact-content-is-untrusted)).
+5. Treats artifact content, and everything a home returns, as data ([Security and privacy](/specification/0.1/security)).
 6. Does not edit a kind it does not know ([Kinds](/specification/0.1/artifact#kinds)).
-7. Sends a home nothing beyond what an operation needs ([The client](/specification/0.1/security#the-client)).
+7. Sends a home nothing beyond what an operation needs, and sends its access token only to that home's MCP endpoint ([The client](/specification/0.1/security#the-client)).
+8. Refuses the addresses it must not follow ([Addresses a client must not follow](/specification/0.1/security#addresses-a-client-must-not-follow)).

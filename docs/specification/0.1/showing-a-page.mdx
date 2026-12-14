@@ -7,9 +7,18 @@ Whoever shows a page to a person, whether the home or a client, MUST:
 
 - Show it in a sandboxed frame on an origin separate from their own application, so that the page cannot reach the user's session, cookies or data.
 - Keep artifacts apart from each other, so that one page cannot read another artifact's files or stored data. Either give each artifact an origin of its own, or use a sandbox that gives each page an origin of its own, which is what a frame's `sandbox` attribute does when `allow-same-origin` is left out.
-- Apply a content security policy that allows the page its own files and inline code, and blocks every other network request.
-- Stop the page from navigating the surrounding window, opening pop-ups or submitting forms elsewhere without an action by the user.
+- Apply a content security policy that allows the page its own files and inline code, and blocks every other network request. The policy is the means and not the test. The aim is that the page cannot reach another host by any route, and whoever shows the page MUST close every route the browser lets them close, including hints to look up or connect to a host. Browsers do not yet let a policy block WebRTC, so a page can still send a small amount of data that way.
+- Stop the frame from loading anything but the artifact's own files. A policy on the page does not stop the page from sending its frame to another site, with data in the address. A policy on the surrounding page does, such as `frame-src`.
+- Stop the page from navigating the surrounding window or submitting forms elsewhere. A new window MAY open only on an action by the user, and only after the user has been shown the full address it will open.
+- Give the page no access to the camera, microphone, location or clipboard, and no way to start a download or take the full screen.
+- Stop the page from installing a service worker. A service worker outlives the version that installed it, can replace every later version in that browser, and can remove the content security policy.
+
+A home MUST serve an artifact's files so that these protections hold when a file is opened directly and not in a frame, for example with the `sandbox` directive of a content security policy. It MUST serve each file with the media type in the descriptor and tell the browser not to guess another.
+
+A page can draw anything, including a copy of the interface around it or a request to sign in. Whoever shows a page SHOULD make clear which part of the screen is the artifact.
 
 A page in a sandbox without `allow-same-origin` has no origin in common with its own files, so its requests for them count as cross-origin. Whoever shows the page MUST make those requests succeed, for example by serving the artifact's files with `Access-Control-Allow-Origin`.
 
-These are the same protections MCP Apps hosts apply to interactive interfaces. A home MAY also offer an artifact as an MCP Apps resource, so that a client which supports MCP Apps can show it inside the conversation.
+Every sandboxed frame on every site has the same origin, `null`. So a home MUST NOT send `Access-Control-Allow-Credentials` with an artifact's files, and access to the files of an artifact that is not public MUST NOT rest on a cookie. A short-lived address that cannot be guessed is one way to serve them.
+
+These build on the protections that MCP Apps hosts apply to interactive interfaces. A home MAY also offer an artifact as an MCP Apps resource, so that a client which supports MCP Apps can show it inside the conversation.

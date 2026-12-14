@@ -28,6 +28,17 @@ Version 0.1 defines no MCP output schemas. A home that declares one for a tool M
 
 A home MUST ignore arguments it does not know.
 
+A home MUST answer `not_found` for an `id` that is not the address of one of its own artifacts. It MUST NOT find an artifact from part of an `id`, such as the last segment of its path.
+
+### Download links
+
+`artifact_read` and `artifact_export` can return a download link. Whoever holds the link can fetch that one file or bundle without signing in, until it expires.
+
+- A home MUST make a download link impossible to guess, and MUST make it stop working at `expires`. That time SHOULD be no more than one hour after the call.
+- A download link MUST give access to nothing but the one file or bundle. It MUST NOT be the artifact's `id`.
+- A home MUST NOT serve a download from the origin of its own application.
+- A client MUST NOT write a download link into an artifact, or give it to anyone but its user. The one exception is `bundle_url`, given to a home its user chose to import into.
+
 ## `artifact_describe`
 
 Input: `id`, and optionally `version` (default: the current version). Result: the descriptor.
@@ -139,7 +150,7 @@ A failed call returns an MCP tool result with `isError: true` and this body, as 
 { "error": { "code": "conflict", "message": "The artifact changed since v2.", "current_version": "v3" } }
 ```
 
-`message` is for people and for the model. It SHOULD say what to do next.
+`message` is for people and for the model. It SHOULD say what to do next. A client treats it as data, like everything else a home returns. See [Security](/specification/0.1/security#what-a-home-returns-is-untrusted).
 
 | Code | Meaning |
 |---|---|

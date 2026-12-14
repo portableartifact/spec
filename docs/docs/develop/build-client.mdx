@@ -12,32 +12,32 @@ This guide lists what a client does when its user opens an artifact hosted by an
 <Steps>
 <Step title="Recognise an artifact link">
 
-When a user gives you a link, request it and ask for a descriptor:
+When a user gives you a link, first ask the link's origin whether it is a home:
+
+```bash
+curl https://artifacts.example.com/.well-known/portable-artifact
+```
+
+If home metadata comes back, the origin is a home, and its `mcp` field is the endpoint to connect to. If not, the link is not an artifact, and you ask that site for nothing else. Do not follow a redirect on this request.
+
+Take the endpoint from here and never from a descriptor alone. A site that lets people upload files can be made to serve a descriptor, but only whoever controls the origin can place this document.
+
+You may then request the link itself and ask for a descriptor:
 
 ```bash
 curl -H "Accept: application/vnd.portable-artifact+json" \
   https://artifacts.example.com/a/7f3c9e21
 ```
 
-If you get a descriptor back, the link is an artifact. `home.mcp` is the endpoint to connect to. If you get a web page instead, look for this element in it and follow its `href`:
+A descriptor comes back only for a public artifact. If you get one, check that its `id` is on the link's origin and that its `home.mcp` is the endpoint from the home metadata. If either differs, do not connect. For a private artifact you get the same answer as for an address the home does not have, and you learn more only after the user has signed in.
 
-```html
-<link rel="alternate" type="application/vnd.portable-artifact+json" href="…">
-```
-
-A link to a private artifact gives you neither, because a home answers a caller who is not signed in as if the artifact did not exist. So if you get no descriptor, ask the link's origin whether it is a home:
-
-```bash
-curl https://artifacts.example.com/.well-known/portable-artifact
-```
-
-If home metadata comes back, its `mcp` field is the endpoint. Connect as the next step describes, then call `artifact_describe` with the link. See [Finding the home from a link](/specification/0.1/addressing#finding-the-home-from-a-link).
+Refuse addresses that lead where they should not. If you run on servers, refuse any link, endpoint or download link that resolves to a loopback or private address. If you run on the user's computer, do not let a public address lead you to one. See [Addresses a client must not follow](/specification/0.1/security#addresses-a-client-must-not-follow).
 
 </Step>
 
 <Step title="Ask the user before you connect">
 
-The first time you meet a home, ask the user, naming the home. Then connect to its MCP endpoint and let the user sign in with OAuth. Use the access token only with that home.
+The first time you meet a home, ask the user, and show the host name of its MCP endpoint. The home's own name is not enough, because a home can call itself anything. Then connect to the endpoint and let the user sign in with OAuth. Send the access token only to that endpoint.
 
 </Step>
 
