@@ -2,19 +2,32 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Portable Artifact contributors
 //
-// Rebuilds the site's schema page from the JSON Schemas, so the two cannot
-// drift apart. Run it after changing anything in schemas/.
+// Rebuilds the site's schema page from the JSON Schemas and copies the schemas
+// into the site, so each one is served at the address its "$id" names. Run it
+// after changing anything in schemas/.
 //
-//   node tools/sync-site.mjs          rewrite the page
-//   node tools/sync-site.mjs --check  exit 1 if the page is out of date
+//   node tools/sync-site.mjs          rewrite the page and the copies
+//   node tools/sync-site.mjs --check  exit 1 if either is out of date
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = dirname(dirname(fileURLToPath(import.meta.url)));
-const target = join(repo, 'docs/specification/0.1/schema.mdx');
+const names = ['descriptor.schema.json', 'history.schema.json'];
 const read = name => readFileSync(join(repo, 'schemas', name), 'utf8').trimEnd();
+
+// The site is served from docs/, so docs/schemas/0.1/x is https://portableartifact.org/schemas/0.1/x.
+const served = 'docs/schemas/0.1';
+const outputs = new Map(names.map(name => [join(served, name), readFileSync(join(repo, 'schemas', name), 'utf8')]));
+for (const [path, text] of outputs) {
+  const id = JSON.parse(text).$id;
+  const expected = `https://portableartifact.org/${path.slice('docs/'.length)}`;
+  if (id !== expected) {
+    console.error(`${path}: "$id" is ${id}, but the site serves it at ${expected}`);
+    process.exit(1);
+  }
+}
 
 const page = `---
 title: "Schema"
@@ -26,6 +39,11 @@ description: "The JSON Schemas for the descriptor and the history file."
 These schemas are the machine-readable form of [The descriptor](/specification/0.1/artifact#the-descriptor) and the [version record](/specification/0.1/artifact#versions). They use JSON Schema, draft 2020-12.
 
 Unknown fields are allowed. A client must ignore fields it does not know.
+
+Each schema is served at the address its \`$id\` names:
+
+- [descriptor.schema.json](https://portableartifact.org/schemas/0.1/descriptor.schema.json)
+- [history.schema.json](https://portableartifact.org/schemas/0.1/history.schema.json)
 
 ## Descriptor
 
@@ -48,14 +66,23 @@ ${read('history.schema.json')}
 The [bundle checker](/docs/tools/bundle-checker) applies both schemas, and the rules a schema cannot express, such as file hashes and the order of versions.
 `;
 
+outputs.set('docs/specification/0.1/schema.mdx', page);
+
 if (process.argv.includes('--check')) {
-  const current = existsSync(target) ? readFileSync(target, 'utf8') : '';
-  if (current !== page) {
-    console.error('docs/specification/0.1/schema.mdx is out of date. Run: node tools/sync-site.mjs');
+  const stale = [...outputs].filter(([path, text]) => {
+    const file = join(repo, path);
+    return !existsSync(file) || readFileSync(file, 'utf8') !== text;
+  });
+  if (stale.length) {
+    for (const [path] of stale) console.error(`${path} is out of date.`);
+    console.error('Run: node tools/sync-site.mjs');
     process.exit(1);
   }
-  console.log('The schema page is up to date.');
+  console.log('The schema page and the served schemas are up to date.');
 } else {
-  writeFileSync(target, page);
-  console.log('Wrote docs/specification/0.1/schema.mdx');
+  mkdirSync(join(repo, served), { recursive: true });
+  for (const [path, text] of outputs) {
+    writeFileSync(join(repo, path), text);
+    console.log(`Wrote ${path}`);
+  }
 }

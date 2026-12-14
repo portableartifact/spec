@@ -9,6 +9,11 @@ These schemas are the machine-readable form of [The descriptor](/specification/0
 
 Unknown fields are allowed. A client must ignore fields it does not know.
 
+Each schema is served at the address its `$id` names:
+
+- [descriptor.schema.json](https://portableartifact.org/schemas/0.1/descriptor.schema.json)
+- [history.schema.json](https://portableartifact.org/schemas/0.1/history.schema.json)
+
 ## Descriptor
 
 Describes one version of an artifact. A home returns it, and a bundle carries it as `manifest.json`.
