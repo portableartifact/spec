@@ -1,0 +1,18 @@
+{
+  "spec": "0.1",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "title": "Q3 revenue report",
+  "kind": "page",
+  "version": "v3",
+  "updated": "2026-12-08T08:15:03Z",
+  "home": {
+    "name": "Example Artifacts",
+    "mcp": "https://artifacts.example.com/mcp"
+  },
+  "entry": "index.html",
+  "files": [
+    { "path": "index.html", "type": "text/html", "size": 5393, "sha256": "af817d4b9233deea1dd769f98763ee41b93bc26e8f97f650e0a8e2421ad63230" },
+    { "path": "CONTEXT.md", "type": "text/markdown", "size": 818, "sha256": "bf98f32e4b99a6e6da3c34329e4945ab0c0333a41e61e521837ad72a6a91caf4" }
+  ],
+  "context": "CONTEXT.md"
+}

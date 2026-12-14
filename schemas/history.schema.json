@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portableartifact.com/schemas/0.1/history.schema.json",
+  "title": "Portable Artifact history, version 0.1",
+  "description": "The history.json file of a bundle: every version record, oldest first.",
+  "type": "object",
+  "required": ["spec", "id", "versions"],
+  "properties": {
+    "spec": { "const": "0.1" },
+    "id": { "type": "string", "pattern": "^https://[^\\s]+$" },
+    "versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/versionRecord" }
+    }
+  },
+  "$defs": {
+    "versionId": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+    "versionRecord": {
+      "type": "object",
+      "required": ["version", "parent", "created", "author", "message", "changed"],
+      "properties": {
+        "version": { "$ref": "#/$defs/versionId" },
+        "parent": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+        "created": { "type": "string", "format": "date-time" },
+        "author": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "agent": {
+              "type": "object",
+              "required": ["provider", "client", "verified"],
+              "properties": {
+                "provider": { "type": "string", "minLength": 1 },
+                "client": { "type": "string", "minLength": 1 },
+                "model": { "type": "string", "minLength": 1 },
+                "verified": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "message": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "changed": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

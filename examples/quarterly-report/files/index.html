@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q3 revenue report</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf9f6; --card: #ffffff; --ink: #1d1c1a; --muted: #6d6961;
+    --line: #e6e2da; --accent: #2c6e5c; --track: #efece5; --warn: #a9501b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131311; --card: #1c1b19; --ink: #f2efe9; --muted: #a49f94;
+      --line: #2d2c28; --accent: #72c5aa; --track: #262522; --warn: #eda06a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 24px 64px; }
+  .eyebrow { color: var(--muted); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 6px 0 8px; letter-spacing: -.02em; }
+  .lede { color: var(--muted); margin: 0 0 32px; max-width: 60ch; }
+  h2 { font-size: 15px; margin: 40px 0 14px; letter-spacing: .02em; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .tile .label { color: var(--muted); font-size: 13px; }
+  .tile .value { font-size: 30px; font-weight: 650; letter-spacing: -.02em; margin-top: 4px; }
+  .tile .note { color: var(--accent); font-size: 13px; margin-top: 2px; }
+  .bars { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 20px; }
+  .bar { display: grid; grid-template-columns: 150px 1fr 64px; align-items: center; gap: 14px; padding: 12px 0; }
+  .bar + .bar { border-top: 1px solid var(--line); }
+  .bar .track { height: 10px; border-radius: 99px; background: var(--track); overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 99px; background: var(--accent); }
+  .bar .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .risks { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .risks li { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 10px; padding: 12px 16px; }
+  .risks strong { display: block; }
+  .risks span { color: var(--muted); font-size: 14px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 40px; }
+  @media (max-width: 520px) { .bar { grid-template-columns: 1fr 56px; } .bar .track { grid-column: 1 / -1; order: 3; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow" id="period"></div>
+  <h1>Q3 revenue report</h1>
+  <p class="lede" id="summary"></p>
+
+  <section class="tiles" id="tiles" aria-label="Headline figures"></section>
+
+  <h2>Revenue by region</h2>
+  <section class="bars" id="regions"></section>
+
+  <section id="risks">
+    <h2>Risks to watch</h2>
+    <ul class="risks">
+      <li><strong>Europe renewals</strong><span>Three large contracts renew in Q4. Together they are 9% of regional revenue.</span></li>
+      <li><strong>Currency</strong><span>A stronger dollar would lower reported Asia Pacific revenue.</span></li>
+    </ul>
+  </section>
+
+  <footer id="source"></footer>
+</main>
+
+<!-- All figures live here. Change numbers in this block, not in the markup. -->
+<script type="application/json" id="data">
+{
+  "period": "Q3 2026 · July to September",
+  "summary": "Revenue grew 12.4% on the previous quarter, led by North America. All figures are final.",
+  "currency": "USD millions",
+  "tiles": [
+    { "label": "Revenue", "value": "$4.82m", "note": "+12.4% vs Q2" },
+    { "label": "New customers", "value": "318", "note": "+41 vs Q2" },
+    { "label": "Net revenue retention", "value": "108%", "note": "+2 points vs Q2" }
+  ],
+  "regions": [
+    { "name": "North America", "revenue": 2.41 },
+    { "name": "Europe", "revenue": 1.38 },
+    { "name": "Asia Pacific", "revenue": 0.76 },
+    { "name": "Rest of world", "revenue": 0.27 }
+  ],
+  "source": "Source: finance export, final Q3 close."
+}
+</script>
+<script>
+  const data = JSON.parse(document.getElementById('data').textContent);
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  document.getElementById('period').textContent = data.period;
+  document.getElementById('summary').textContent = data.summary;
+  document.getElementById('source').textContent = data.source + ' Figures in ' + data.currency + '.';
+
+  const tiles = document.getElementById('tiles');
+  for (const t of data.tiles) {
+    const tile = el('div', 'tile');
+    tile.append(el('div', 'label', t.label), el('div', 'value', t.value), el('div', 'note', t.note));
+    tiles.append(tile);
+  }
+
+  const regions = document.getElementById('regions');
+  const largest = Math.max(...data.regions.map(r => r.revenue));
+  for (const r of data.regions) {
+    const row = el('div', 'bar');
+    const track = el('div', 'track');
+    const fill = el('div', 'fill');
+    fill.style.width = (r.revenue / largest * 100).toFixed(1) + '%';
+    track.append(fill);
+    row.append(el('div', 'name', r.name), track, el('div', 'amount', '$' + r.revenue.toFixed(2) + 'm'));
+    regions.append(row);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "spec": "0.1",
+  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "versions": [
+    {
+      "version": "v1",
+      "parent": null,
+      "created": "2026-12-01T10:02:11Z",
+      "author": {
+        "name": "Asha R.",
+        "agent": { "provider": "anthropic", "client": "Claude", "verified": true }
+      },
+      "message": "Create Q3 revenue report",
+      "changed": ["index.html", "CONTEXT.md"]
+    },
+    {
+      "version": "v2",
+      "parent": "v1",
+      "created": "2026-12-03T15:40:27Z",
+      "author": {
+        "name": "Ben O.",
+        "agent": { "provider": "openai", "client": "ChatGPT", "verified": true }
+      },
+      "message": "Update figures to the final Q3 close",
+      "changed": ["index.html"]
+    },
+    {
+      "version": "v3",
+      "parent": "v2",
+      "created": "2026-12-08T08:15:03Z",
+      "author": {
+        "name": "Mei T.",
+        "agent": { "provider": "xai", "client": "Grok", "verified": false }
+      },
+      "message": "Add risks section",
+      "changed": ["index.html", "CONTEXT.md"]
+    }
+  ]
+}
