@@ -1,0 +1,42 @@
+name: Error in a schema or an example
+description: A JSON Schema, an example bundle or the bundle checker does not agree with the specification.
+title: "Error: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for a problem in a file of this repository. To ask a question, use the [Discussions](https://github.com/portableartifact/spec/discussions).
+        For a security problem, do not use this form. See [SECURITY.md](https://github.com/portableartifact/spec/blob/main/SECURITY.md).
+  - type: input
+    id: path
+    attributes:
+      label: File
+      description: Give the path of the file.
+      placeholder: docs/schemas/0.2/descriptor.schema.json
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: Give the commands that you ran and the input that you used.
+      placeholder: node tools/check-bundle.mjs examples/quarterly-report
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the specification
+      placeholder: "0.2"
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: Only if you ran a tool. Run node --version.

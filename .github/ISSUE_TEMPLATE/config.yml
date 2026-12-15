@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question about the protocol
+    url: https://github.com/portableartifact/spec/discussions
+    about: Ask a question in the Discussions. Use an issue for a comment on the text or an error.
+  - name: Security problem
+    url: https://github.com/portableartifact/spec/security/advisories/new
+    about: Report a security problem in private. Do not open a public issue.

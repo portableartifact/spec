@@ -1,0 +1,43 @@
+name: Feedback on the specification
+description: A comment on the text of version 0.2, for example a rule that is not clear.
+title: "Feedback: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the comment. Write about one topic in one issue. Version 0.2 is a proposal.
+        To ask a question, use the [Discussions](https://github.com/portableartifact/spec/discussions).
+        For a security problem, do not use this form. See [SECURITY.md](https://github.com/portableartifact/spec/blob/main/SECURITY.md).
+  - type: input
+    id: page
+    attributes:
+      label: Page and heading
+      description: Give the page of the specification and the heading.
+      placeholder: /specification/0.2/operations#move
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the specification
+      placeholder: "0.2"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What you built or read
+      description: Tell what you made, or what you read, when you found the problem.
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your comment
+      description: Tell what is not clear, missing or wrong. If you guessed, tell what you guessed.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed correction
+      description: Optional. Give the text that you propose.
