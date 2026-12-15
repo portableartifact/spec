@@ -90,6 +90,14 @@ node tools/sync-site.mjs
 - **MCP Apps.** MCP Apps gives rules to show an interactive interface safely. This protocol adds rules for the frame that shows an artifact. A home can supply a view for MCP Apps hosts.
 - **Open-source artifact hosts.** Some projects host work from assistants, with versions and with access control. This protocol is the layer between hosts. Each host can be a home.
 
+## Questions and feedback
+
+- **Questions.** Ask in the [Discussions](https://github.com/portableartifact/spec/discussions).
+- **A comment on the text, or an error in a schema or an example.** Open an [issue](https://github.com/portableartifact/spec/issues/new/choose). A form helps you give the facts.
+- **A security problem.** Report it in private. See [`SECURITY.md`](SECURITY.md).
+
+The project does not accept outside contributions at this time. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## How to write
 
 The specification and the site use Simplified Technical English (ASD-STE100). A person who knows only some English can read the text. See [How to write](docs/community/writing.mdx).
