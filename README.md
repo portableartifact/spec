@@ -6,6 +6,21 @@
 
 Site: [portableartifact.org](https://portableartifact.org)
 
+![Terminal recording of npm install and npm run demo in the reference home. The demo shows one edit rejected with a conflict, because it started from an old version.](https://raw.githubusercontent.com/portableartifact/reference-home/main/docs/demo.gif)
+
+*The recording shows `npm install` and `npm run demo` in the reference home. The output is not edited. The playback is paced so that you can read it.*
+
+## Try it in 2 minutes
+
+You need Git and Node.js 22.18 or later. The demo plays out the worked example of the specification on a small development home. Three people, each with an assistant, make and edit one artifact. One edit starts from an old version, and the home rejects it with a `conflict` error. The edits are scripted. No AI model is involved.
+
+```bash
+git clone https://github.com/portableartifact/reference-home
+cd reference-home
+npm install
+npm run demo
+```
+
 ## The problem
 
 AI assistants make complete work: reports, slides, spreadsheets, diagrams, small apps. Each item stays in the assistant that made it. A person who uses a different assistant can see the work, but that assistant cannot change it. Thus teams go back to documents.
