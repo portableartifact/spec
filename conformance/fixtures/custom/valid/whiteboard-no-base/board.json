@@ -1,4 +1,0 @@
-{
-  "format": "com.example/whiteboard",
-  "shapes": [{ "type": "note", "x": 10, "y": 10, "text": "A note" }]
-}

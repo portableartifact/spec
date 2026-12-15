@@ -1,6 +1,0 @@
-label,cell
-sum,=SUM(B2:B3)
-link,"=HYPERLINK(""https://www.example.com/"",""Open"")"
-command,=cmd|' /C calc'!A0
-plus,+1+1
-at,"@SUM(1,1)"

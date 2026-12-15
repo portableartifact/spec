@@ -212,7 +212,7 @@ The field `access` has these parts:
 
 The value of `user_id` is a string that has no meaning for a client. It stays the same for one person on one artifact, and it is different on each other artifact. It is not an email address. It is equal to `user.id` of the page runtime. A client that is the host gives this value to the page as `user.id`. See [The `user` object](/specification/0.2/runtime#the-user-object).
 
-A client MUST ignore each field that it does not know. The name of an experimental field starts with `x-`. The schema is in [`schemas/descriptor.schema.json`](/specification/0.2/schema).
+A client MUST ignore each field that it does not know. The name of an experimental field starts with `x-`. The schema is in [`descriptor.schema.json`](/specification/0.2/schema).
 
 This example is the descriptor of a document:
 

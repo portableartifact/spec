@@ -8,7 +8,7 @@ This guide is for a developer who adds the protocol to an assistant. It gives th
 This guide is not the standard. The [specification](/specification/0.2) gives the rules, and each step has a link to them. [The steps of a connection](/specification/0.2/architecture#the-steps-of-a-connection) gives the same sequence in a short form.
 
 <Note>
-  Version 0.2 is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. For your tests, run the [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) or the test home on your computer. See [Status](/docs/getting-started/status).
+  Version 0.2 is a proposal. One reference home implements most of it. No assistant and no public service implements it at this time. For your tests, run the [reference home](https://github.com/portableartifact/reference-home) or the test home on your computer. See [Status](/docs/getting-started/status).
 </Note>
 
 <Steps>
@@ -455,7 +455,7 @@ This list gives the idea of the most important rules. The link after each item g
 
 ## Test your work
 
-The conformance suite is in the folder `conformance` of the [repository](https://github.com/portableartifact/spec). It has a test home for the developer of a client. The test home has scenarios for the client requirements that a home can see.
+The conformance suite is in the [conformance repository](https://github.com/portableartifact/conformance). It has a test home for the developer of a client. The test home has scenarios for the client requirements that a home can see.
 
 You must have Node.js 22 or a subsequent version.
 
@@ -464,8 +464,8 @@ You must have Node.js 22 or a subsequent version.
 3. Start the test home.
 
 ```bash
-git clone https://github.com/portableartifact/spec
-cd spec/conformance
+git clone https://github.com/portableartifact/conformance
+cd conformance
 npm install
 node bin/pa-conformance.mjs test-home
 ```
@@ -489,4 +489,4 @@ Make sure that your client can do these tasks with the test home:
 - Get a `conflict` error and make the change again.
 - Upload a file that is not text.
 
-A client conforms when it obeys each client requirement of the specification. The test home cannot see all of them. [Conformance](/specification/0.2/conformance#a-client) lists the requirements. The page [Conformance suite](/docs/tools/conformance) tells what the suite does. The [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) is a second home for your tests.
+A client conforms when it obeys each client requirement of the specification. The test home cannot see all of them. [Conformance](/specification/0.2/conformance#a-client) lists the requirements. The page [Conformance suite](/docs/tools/conformance) tells what the suite does. The [reference home](https://github.com/portableartifact/reference-home) is a second home for your tests.

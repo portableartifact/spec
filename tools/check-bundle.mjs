@@ -59,7 +59,7 @@ const KEYWORDS = new Set([
 
 const schemaFiles = new Map();
 function schemaFile(name) {
-  if (!schemaFiles.has(name)) schemaFiles.set(name, JSON.parse(readFileSync(join(repo, 'schemas', name), 'utf8')));
+  if (!schemaFiles.has(name)) schemaFiles.set(name, JSON.parse(readFileSync(join(repo, 'docs', 'schemas', '0.2', name), 'utf8')));
   return schemaFiles.get(name);
 }
 

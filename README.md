@@ -2,7 +2,7 @@
 
 **An open protocol that lets an AI assistant open and edit the work that a different assistant made.**
 
-> **Status: version 0.2 is a proposal.** The text is released. The project looks for implementers. A [reference home](reference-home) implements most of the protocol, for developers. No assistant and no public service implements it at this time.
+> **Status: version 0.2 is a proposal.** The text is released. The project looks for implementers. A [reference home](https://github.com/portableartifact/reference-home) implements most of the protocol, for developers. No assistant and no public service implements it at this time.
 
 Site: [portableartifact.org](https://portableartifact.org)
 
@@ -39,12 +39,15 @@ The protocol operates as email does. Your provider hosts your artifact. Each per
 |---|---|
 | [`docs/`](docs) | The site: guides, the specification and the community pages. |
 | [`docs/specification/0.2/`](docs/specification/0.2) | The protocol. Start with [`index.mdx`](docs/specification/0.2/index.mdx). |
-| [`schemas/`](schemas) | JSON Schemas for the descriptor, the history file, the home metadata, the tools and the page runtime. |
+| [`docs/schemas/0.2/`](docs/schemas/0.2) | JSON Schemas for the descriptor, the history file, the home metadata, the tools and the page runtime. The site serves these files. |
 | [`examples/`](examples) | Eight example bundles, one for each standard kind. |
 | [`tools/check-bundle.mjs`](tools/check-bundle.mjs) | A tool that examines a bundle. The tool uses no other software. |
 | [`tools/check-ste.mjs`](tools/check-ste.mjs) | A tool that examines the text for the rules of Simplified Technical English. |
-| [`reference-home/`](reference-home) | A small home for developers. Do not use it as a public service. |
-| [`conformance/`](conformance) | The conformance suite: tests for a home, a test home for clients, and fixtures. |
+
+Two other repositories have the software for implementers:
+
+- [`portableartifact/reference-home`](https://github.com/portableartifact/reference-home): a small home for developers. Do not use it as a public service.
+- [`portableartifact/conformance`](https://github.com/portableartifact/conformance): the conformance suite. It has tests for a home, a test home for clients, and fixtures.
 
 Examine an example:
 
@@ -60,7 +63,7 @@ The site in `docs/` uses [Mintlify](https://mintlify.com). To see it on your com
 cd docs && npx mint dev
 ```
 
-After you change a file in `schemas/`, make the schema page and the served copies again:
+After you change a file in `docs/schemas/0.2/`, make the schema page and the tool schemas again:
 
 ```bash
 node tools/sync-site.mjs

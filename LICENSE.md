@@ -7,7 +7,7 @@ Different parts of this repository are under different licenses, because a speci
 | Part | Paths | License | Full text |
 |---|---|---|---|
 | The specification, documentation and project documents | `docs/` without `docs/schemas/`, `README.md`, `Scope.md`, `Notices.md` | Community Specification License 1.0 | [`LICENSES/Community-Spec-1.0.md`](LICENSES/Community-Spec-1.0.md) |
-| Source code, including the schemas | `tools/`, `schemas/`, `docs/schemas/`, `reference-home/`, `conformance/` | Apache License 2.0 | [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
+| Source code, including the schemas | `tools/`, `docs/schemas/` | Apache License 2.0 | [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) |
 | Examples | `examples/` | CC0 1.0 Universal (public domain) | [`LICENSES/CC0-1.0.txt`](LICENSES/CC0-1.0.txt) |
 
 A file that states its own license is under that license.

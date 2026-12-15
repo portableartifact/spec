@@ -1,4 +1,0 @@
-flowchart TD
-  A[Draft] --> B{Review}
-  B -->|ok| C[Publish]
-  B -->|changes| A

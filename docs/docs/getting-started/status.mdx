@@ -27,7 +27,7 @@ A change to the data that a home or a client sends or accepts gets a new version
 
 ## What is there at this time
 
-The [repository](https://github.com/portableartifact/spec) has these items:
+The project has these items. The [specification repository](https://github.com/portableartifact/spec) has the specification, the schemas, the examples and the bundle checker. The reference home and the conformance suite each have a different repository.
 
 | Item | What it is |
 |---|---|
@@ -35,7 +35,7 @@ The [repository](https://github.com/portableartifact/spec) has these items:
 | [JSON Schemas](/specification/0.2/schema) | The schemas of the descriptor, the history, the home metadata, the operations and the page runtime. |
 | [Eight example bundles](/examples) | One bundle for each standard kind, with its files and its history. |
 | [The bundle checker](/docs/tools/bundle-checker) | A script that tells you if a bundle is valid. |
-| [A reference home](https://github.com/portableartifact/spec/tree/main/reference-home) | A small home that implements most of version 0.2. It is for developers only. |
+| [A reference home](https://github.com/portableartifact/reference-home) | A small home that implements most of version 0.2. It is for developers only. |
 | [A conformance suite](/docs/tools/conformance) | Tests for a home, a test home for a client, test files for each kind, and a test page for a host. |
 
 ## What is not there
@@ -79,21 +79,21 @@ If the home accepts the sign-in of the assistant, the assistant can then call th
 
 A developer can run the reference home on one computer. `Node.js` 22.18 or a subsequent version is necessary.
 
-1. Get the repository.
-2. Go to the folder `reference-home`.
+1. Get the repository of the reference home.
+2. Go to the folder of that repository.
 3. Install the software that the reference home uses.
 4. Start the reference home.
 
 ```bash
-git clone https://github.com/portableartifact/spec
-cd spec/reference-home
+git clone https://github.com/portableartifact/reference-home
+cd reference-home
 npm install
 npm start
 ```
 
 The MCP endpoint of the reference home is `http://localhost:8787/mcp`. This address obeys the rules in [Addresses for development](/specification/0.2/addressing#addresses-for-development). It names the home only on your computer.
 
-The reference home is for development and for tests only. Its users are test users from a settings file. Do not run it as a public service. The file `README.md` in that folder gives the details.
+The reference home is for development and for tests only. Its users are test users from a settings file. Do not run it as a public service. The file `README.md` in that repository gives the details.
 
 The reference home has no failure in the [conformance suite](/docs/tools/conformance). But it does not have all the features of the protocol, and the suite did not examine each requirement with it. These features are not there:
 

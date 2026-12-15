@@ -1,3 +1,0 @@
-# Résumé
-
-Un café crème.

@@ -8,7 +8,7 @@ This guide gives the steps to make a service a home. The steps are in the sequen
 The [specification](/specification/0.2) gives the rules. Each step has a link to the applicable rules. Before you start, make sure that your service can store files and can sign people in.
 
 <Note>
-  Version 0.2 of the specification is a proposal. One [reference home](https://github.com/portableartifact/spec/tree/main/reference-home) implements most of it. Look at its source code when a step is not clear. The reference home is for development and for tests only. See [Status](/docs/getting-started/status).
+  Version 0.2 of the specification is a proposal. One [reference home](https://github.com/portableartifact/reference-home) implements most of it. Look at its source code when a step is not clear. The reference home is for development and for tests only. See [Status](/docs/getting-started/status).
 </Note>
 
 <Steps>
@@ -475,22 +475,24 @@ The sandbox gives a page no network access and no browser storage. Thus a page s
 
 <Step title="Run the bundle checker and the conformance suite">
 
-Two tools in the [repository](https://github.com/portableartifact/spec) test your work.
+Two tools test your work. The bundle checker is in the [specification repository](https://github.com/portableartifact/spec). The conformance suite is in the [conformance repository](https://github.com/portableartifact/conformance).
 
-- Get a copy of the repository.
+- Get a copy of the two repositories, with the first two commands of the sample.
 - Export a bundle from your home.
 - Put the content of the ZIP file into a folder.
 - Run the [bundle checker](/docs/tools/bundle-checker) with the path of that folder.
-- Install the software that the conformance suite uses, with the second command of the sample.
+- Install the software that the conformance suite uses, with the command `npm install --prefix conformance`.
 - Run the [conformance suite](/docs/tools/conformance) with the origin of your home.
 
 ```bash
-node tools/check-bundle.mjs path/to/folder
+git clone https://github.com/portableartifact/spec
+git clone https://github.com/portableartifact/conformance
+node spec/tools/check-bundle.mjs path/to/folder
 npm install --prefix conformance
 node conformance/bin/pa-conformance.mjs home https://artifacts.example.com
 ```
 
-Run the commands in the top folder of the repository. `Node.js` 22 or a subsequent version is necessary for the conformance suite.
+Run all the commands in the same folder. `Node.js` 22 or a subsequent version is necessary for the conformance suite.
 
 The conformance suite tests a home through HTTP and MCP. Each test gives the identifier of its requirement, for example `H-001`. If you give no token, the suite shows an address for the sign-in. Open that address in a browser and sign in.
 

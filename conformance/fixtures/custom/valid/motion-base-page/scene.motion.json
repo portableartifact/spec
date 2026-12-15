@@ -1,5 +1,0 @@
-{
-  "name": "Fixture scene",
-  "duration": 2,
-  "layers": [{ "shape": "circle", "from": [0, 90], "to": [320, 90] }]
-}
