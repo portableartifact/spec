@@ -39,7 +39,7 @@
     {
       "id": "H-006",
       "role": "home",
-      "text": "The home sends status `405` for a request to the MCP endpoint with a method other than `POST`.",
+      "text": "The home sends status `405` for a request to the MCP endpoint with a method other than `POST`, apart from a browser `OPTIONS` request.",
       "section": "/specification/0.2/architecture#sessions",
       "label": "tested"
     },
@@ -1296,14 +1296,14 @@
       "id": "H-180",
       "role": "home",
       "text": "In an exported bundle, the last record of `history.json` is the record of the version in `manifest.json`.",
-      "section": "/specification/0.2/bundle#historyjson",
+      "section": "/specification/0.2/bundle#the-files-of-a-bundle",
       "label": "tested"
     },
     {
       "id": "H-181",
       "role": "home",
       "text": "In an exported bundle, `updated` in `manifest.json` is equal to `created` in the last record.",
-      "section": "/specification/0.2/bundle#historyjson",
+      "section": "/specification/0.2/bundle#the-files-of-a-bundle",
       "label": "tested"
     },
     {
@@ -3225,7 +3225,7 @@
       "id": "R-026",
       "role": "runtime",
       "text": "The host sends no request to an address in the schema of a model request.",
-      "section": "/specification/0.2/runtime#modelgenerate",
+      "section": "/specification/0.2/runtime#model",
       "label": "tested",
       "optional_feature": "The page runtime"
     },
@@ -3233,7 +3233,7 @@
       "id": "R-027",
       "role": "runtime",
       "text": "The host accepts a schema only if each `$ref` and each `$dynamicRef` starts with `#`.",
-      "section": "/specification/0.2/runtime#modelgenerate",
+      "section": "/specification/0.2/runtime#model",
       "label": "tested",
       "optional_feature": "The page runtime"
     },
@@ -3241,7 +3241,7 @@
       "id": "R-028",
       "role": "runtime",
       "text": "The host sets a limit for the size of the schema and a limit for its number of levels.",
-      "section": "/specification/0.2/runtime#modelgenerate",
+      "section": "/specification/0.2/runtime#model",
       "label": "attested",
       "optional_feature": "The page runtime"
     },
@@ -3249,7 +3249,7 @@
       "id": "R-029",
       "role": "runtime",
       "text": "The host sets a limit for the time that it uses to compare the output with the schema.",
-      "section": "/specification/0.2/runtime#modelgenerate",
+      "section": "/specification/0.2/runtime#model",
       "label": "attested",
       "optional_feature": "The page runtime"
     },
@@ -3425,7 +3425,7 @@
       "id": "R-051",
       "role": "runtime",
       "text": "The home puts the keys of a list in the sequence of their UTF-16 code units.",
-      "section": "/specification/0.2/runtime#storagelist",
+      "section": "/specification/0.2/runtime#storage",
       "label": "tested",
       "optional_feature": "The page runtime"
     },

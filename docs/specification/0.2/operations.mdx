@@ -482,7 +482,7 @@ The `artifact_edit` call that uses the upload, after the client sent the bytes:
 {
   "id": "https://artifacts.example.com/a/7f3c9e21",
   "base_version": "v3",
-  "message": "Add the logo",
+  "message": "Replace the logo",
   "agent": { "provider": "assistant-a.example", "client": "Assistant A" },
   "changes": [
     { "op": "write", "path": "logo.png", "upload": "up_5c1d7a90" }
@@ -565,11 +565,13 @@ A home MUST obey these rules for the software that renders:
 - The software has limits on time, memory and CPU.
 - The software does not run on the computers that serve the application of the home.
 
+This call gets images of the first two slides of a deck. The deck has 12 slides.
+
 The call:
 
 ```json
 {
-  "id": "https://artifacts.example.com/a/7f3c9e21",
+  "id": "https://artifacts.example.com/a/4a9c2f71",
   "format": "image/png",
   "from": 1,
   "count": 2,

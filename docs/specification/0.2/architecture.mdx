@@ -88,7 +88,7 @@ No operation uses a session. Each tool call is independent of the calls before i
 - A home MUST NOT serve a tool call with data from a previous MCP request, apart from data that this specification defines.
 - Examples of that data are the versions of an artifact and an upload.
 - In each revision, a home MUST NOT send an `Mcp-Session-Id` header.
-- In each revision, a home MUST send status `405` for a request to the MCP endpoint with a method other than `POST`. A browser sends an `OPTIONS` request before a cross-origin request. A home that lets a client in a browser use the endpoint CAN accept that `OPTIONS` request. See [Clients in a browser](/specification/0.2/access#clients-in-a-browser).
+- In each revision, a home MUST send status `405` for a request to the MCP endpoint with a method other than `POST`. This rule does not apply to an `OPTIONS` request that a home accepts for a client in a browser. A browser sends an `OPTIONS` request before a cross-origin request. A home that lets a client in a browser use the endpoint CAN accept that `OPTIONS` request. See [Clients in a browser](/specification/0.2/access#clients-in-a-browser).
 
 ### Requests with no access token
 

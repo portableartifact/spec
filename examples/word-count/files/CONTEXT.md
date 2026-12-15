@@ -12,5 +12,5 @@ A command-line script that counts the words in a text file. A writing team uses 
 ## Rules
 
 - The script uses only the modules of Node.js. Do not add a dependency.
-- Keep the output format: one line with the totals, then one line for each word.
+- Keep the output format: one line with the totals, then one line for each of the ten most frequent words.
 - The script needs Node.js 18 or a subsequent version.

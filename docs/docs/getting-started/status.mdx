@@ -59,7 +59,7 @@ A service can be a home at this time. A home is an MCP server. It serves home me
 
 Some assistants let a user add an MCP server. The limits are different for each assistant and for each plan.
 
-At this time, no public service is a home. The only home is the reference home, which a developer runs on one computer. With its default settings, only an assistant that runs on that same computer can connect to it. The project did not do a test of this procedure with an assistant.
+At this time, no public service is a home. The only home is the reference home, which a developer runs on one computer. With its default settings, only an assistant that runs on that same computer can connect to it. The project tested this procedure with the reference home and two assistants from two different providers.
 
 The MCP endpoint of a home is the address to which an assistant sends its MCP requests. The field `mcp` in the [home metadata](/specification/0.2/addressing#home-metadata) gives this address. The home metadata is a JSON document that describes the home. For a link that starts with `https://artifacts.example.com/`, the document is at `https://artifacts.example.com/.well-known/portable-artifact`.
 

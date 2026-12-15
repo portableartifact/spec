@@ -478,7 +478,7 @@ The test home shows one link for each scenario, with the steps to do. For each s
 
 The test home runs on your computer, and its links have the host name `127.0.0.1`. Thus the rules in [Addresses for development](/specification/0.2/addressing#addresses-for-development) apply to its addresses. Run your client on the same computer. A client MUST NOT send a request to such an address from the servers of its provider.
 
-If your client runs on servers, use the option `--origin-pattern`. With this option, each scenario has a public `https` address on a server that you operate. That server sends the requests to the test home. The option `--help` gives the details.
+If your client runs on servers, use the options `--origin-pattern` and `--port`, for example `node bin/pa-conformance.mjs test-home --origin-pattern 'https://{name}.test-home.example' --port 20800`. With these options, each scenario has a public `https` address on a server that you operate. That server sends the requests to the test home. The command `node bin/pa-conformance.mjs test-home --help` gives the details.
 
 Make sure that your client can do these tasks with the test home:
 

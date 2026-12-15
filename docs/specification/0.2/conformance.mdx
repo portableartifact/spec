@@ -45,7 +45,7 @@ These rules give the label of a requirement:
 - In all other cases, the requirement is "attested".
 - A requirement is also "attested" if the suite has no test for it at the release of this version.
 
-The list of the suite is the file `https://portableartifact.org/conformance/requirements.json`.
+The list of the tests of the suite is the file [`lib/requirements.json`](https://github.com/portableartifact/conformance/blob/main/lib/requirements.json) in the repository `https://github.com/portableartifact/conformance`.
 
 Thus a requirement about the data that a client shows to its user, or gives to its model, is "attested". A requirement about an approval is also "attested". A scenario of the test home can also help a person to examine an attested requirement. Then the label does not change.
 
@@ -62,7 +62,7 @@ The table has 246 requirements.
 | H-003 | The home serves the legacy revision of MCP, `2025-11-25`, until 28 July 2027. | [MCP revisions](/specification/0.2/architecture#mcp-revisions) | tested |
 | H-004 | The home serves each tool call with only that request, the access token and its stored data, and uses no data from a previous request. | [Sessions](/specification/0.2/architecture#sessions) | tested |
 | H-005 | The home sends no `Mcp-Session-Id` header. | [Sessions](/specification/0.2/architecture#sessions) | tested |
-| H-006 | The home sends status `405` for a request to the MCP endpoint with a method other than `POST`. | [Sessions](/specification/0.2/architecture#sessions) | tested |
+| H-006 | The home sends status `405` for a request to the MCP endpoint with a method other than `POST`, apart from a browser `OPTIONS` request. | [Sessions](/specification/0.2/architecture#sessions) | tested |
 | H-007 | The home serves `server/discover`, `initialize`, `notifications/initialized` and `tools/list` when the request has no access token. | [Requests with no access token](/specification/0.2/architecture#requests-with-no-access-token) | tested |
 | H-008 | The home serves each tool call without a request from the home to the client. | [Requests from a home to a client](/specification/0.2/architecture#requests-from-a-home-to-a-client) | tested |
 | H-009 | The home declares the MCP extension in the `extensions` object of its server capabilities. | [The declaration of a home](/specification/0.2/architecture#the-declaration-of-a-home) | tested |
@@ -236,8 +236,8 @@ The table has 246 requirements.
 | H-177 | A bundle that the home exports holds only `manifest.json`, `history.json`, and the files in `files/` and `versions/`. | [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle) | tested |
 | H-178 | In an exported bundle, `files/` holds each file of `manifest.json`, with the correct size and the correct hash. | [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle) | tested |
 | H-179 | In an exported bundle, `files/` holds no file that `manifest.json` does not list. | [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle) | tested |
-| H-180 | In an exported bundle, the last record of `history.json` is the record of the version in `manifest.json`. | [`history.json`](/specification/0.2/bundle#historyjson) | tested |
-| H-181 | In an exported bundle, `updated` in `manifest.json` is equal to `created` in the last record. | [`history.json`](/specification/0.2/bundle#historyjson) | tested |
+| H-180 | In an exported bundle, the last record of `history.json` is the record of the version in `manifest.json`. | [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle) | tested |
+| H-181 | In an exported bundle, `updated` in `manifest.json` is equal to `created` in the last record. | [The files of a bundle](/specification/0.2/bundle#the-files-of-a-bundle) | tested |
 | H-182 | An exported bundle contains no encrypted item. | [The ZIP file](/specification/0.2/bundle#the-zip-file) | tested |
 | H-183 | An exported bundle does not contain two items with the same name. | [The ZIP file](/specification/0.2/bundle#the-zip-file) | tested |
 | H-184 | The home ignores each folder item of a bundle before it does the other checks. | [How to read a bundle safely](/specification/0.2/bundle#how-to-read-a-bundle-safely) | tested |
@@ -522,10 +522,10 @@ In this table, the host is the software that shows the page: the home or a clien
 | R-023 | The `user.id` value of a person is different on each other artifact. | [The `user` object](/specification/0.2/runtime#the-user-object) | tested |
 | R-024 | The `user.id` value is not an email address. | [The `user` object](/specification/0.2/runtime#the-user-object) | tested |
 | R-025 | A client that is the host sends `null` for `user` if the descriptor has no `user_id`. | [The `user` object](/specification/0.2/runtime#the-user-object) | tested |
-| R-026 | The host sends no request to an address in the schema of a model request. | [`model/generate`](/specification/0.2/runtime#modelgenerate) | tested |
-| R-027 | The host accepts a schema only if each `$ref` and each `$dynamicRef` starts with `#`. | [`model/generate`](/specification/0.2/runtime#modelgenerate) | tested |
-| R-028 | The host sets a limit for the size of the schema and a limit for its number of levels. | [`model/generate`](/specification/0.2/runtime#modelgenerate) | attested |
-| R-029 | The host sets a limit for the time that it uses to compare the output with the schema. | [`model/generate`](/specification/0.2/runtime#modelgenerate) | attested |
+| R-026 | The host sends no request to an address in the schema of a model request. | [Model](/specification/0.2/runtime#model) | tested |
+| R-027 | The host accepts a schema only if each `$ref` and each `$dynamicRef` starts with `#`. | [Model](/specification/0.2/runtime#model) | tested |
+| R-028 | The host sets a limit for the size of the schema and a limit for its number of levels. | [Model](/specification/0.2/runtime#model) | attested |
+| R-029 | The host sets a limit for the time that it uses to compare the output with the schema. | [Model](/specification/0.2/runtime#model) | attested |
 | R-030 | The host makes each request a new and independent model call. | [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request) | attested |
 | R-031 | The host gives no tools, no memory and no conversation to the model call. | [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request) | attested |
 | R-032 | The host gives no data about the person and no instructions of the person to the model call. | [Rules for a model request](/specification/0.2/runtime#rules-for-a-model-request) | attested |
@@ -547,7 +547,7 @@ In this table, the host is the software that shows the page: the home or a clien
 | R-048 | For a person who is not signed in, the host sends `null` as the `storage` capability. | [Scopes](/specification/0.2/runtime#scopes) | tested |
 | R-049 | The home does not accept an empty key. | [Keys](/specification/0.2/runtime#keys) | tested |
 | R-050 | The home does not accept a key that contains a character in the list of this section. | [Keys](/specification/0.2/runtime#keys) | tested |
-| R-051 | The home puts the keys of a list in the sequence of their UTF-16 code units. | [`storage/list`](/specification/0.2/runtime#storagelist) | tested |
+| R-051 | The home puts the keys of a list in the sequence of their UTF-16 code units. | [Storage](/specification/0.2/runtime#storage) | tested |
 | R-052 | A home that gives the `storage` capability at the address of an artifact gives the two storage tools. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
 | R-053 | A home that gives the two storage tools declares the page runtime extension in its server capabilities. | [Home tools](/specification/0.2/runtime#home-tools) | tested |
 | R-054 | The home sends `unsupported` for a storage tool if the descriptor of the current version does not declare `storage`. | [Home tools](/specification/0.2/runtime#home-tools) | tested |

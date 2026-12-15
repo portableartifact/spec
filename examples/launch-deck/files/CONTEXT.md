@@ -18,4 +18,4 @@ Four slides for the meeting that approves the reading room pilot. The speaker ha
 - Put only `section` elements in `body`. The host supplies the navigation.
 - Keep the text of a slide short. Put the details in the speaker notes.
 - Use no file from a different site: no fonts, no images, no scripts.
-- The numbers come from the project brief. Change them there first.
+- The numbers of the pilot (seats, weeks, phases, measures and the monthly cost) come from the project brief. The cost of the lamps comes from the budget. The survey numbers come from the November survey. Change a number in its source first.
